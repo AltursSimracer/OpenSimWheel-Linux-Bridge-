@@ -32,3 +32,10 @@ molto benvenuti, in particolare per:
 - supportare altri volanti e display.
 
 Puoi aprire una issue o una pull request, oppure fare un fork del progetto.
+
+## Aggiornamento Core C++20 Universale (v1.5.0-dev)
+
+- **Motore Nativo C++20 (`cpp/`):** Implementato hub ad alte prestazioni con gestione memoria PMR e suite di unit test (`./cpp/build/test_osw`).
+- **Maschera Universale Pulita:** Rimosso ogni IP precompilato all'avvio; supporto al rilevamento automatico dell'IP locale e alla selezione diretta della **Modalità Output** (*Auto / Tutti*, *Solo Web Live Dash*, *Dispositivo UDP*, *Periferica USB HID*, *Dispositivo Seriale*).
+- **Auto-Sniffer UDP `0.0.0.0`:** Ascolto simultaneo su `127.0.0.1` (Proton/locale) e interfaccia LAN fisica per agganciare automaticamente le porte telemetriche dei simulatori.
+- **Avvio Rapido:** Script dedicato `./avvia_cpp.sh` con compilazione automatica CMake Release.

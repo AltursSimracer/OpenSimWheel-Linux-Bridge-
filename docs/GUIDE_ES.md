@@ -50,3 +50,9 @@ Durante la instalación (`./installer.sh`), se te preguntará si deseas aplicar 
 - `kernel.yama.ptrace_scope = 0`: permite que los bridges externos accedan a la memoria compartida expuesta por los procesos Wine/Proton en distribuciones con políticas IPC estrictas (ej. Ubuntu/Debian).
 
 > **Nota:** Si ya usas un kernel optimizado para gaming (ej. CachyOS, Liquorix) o prefieres no modificar `sysctl`, puedes elegir **No** sin problema. Si se activa, `./uninstaller.sh` elimina automáticamente `/etc/sysctl.d/99-opensimwheel-shm.conf`.
+
+## Motor Universal C++20 (`./avvia_cpp.sh`)
+
+Además de la versión en Python, puedes iniciar el núcleo nativo **C++20** mediante `./avvia_cpp.sh`:
+1. **Campos vacíos = Detección automática:** Deja vacíos los campos de IP/Puerto en la ventana inicial para detectar automáticamente la IP de red del PC y el puerto UDP activo del simulador (`0.0.0.0`).
+2. **Modo de salida modular:** Selecciona en el menú desplegable si deseas enviar la telemetría a todos los canales (*Auto*), solo al **Web Live Dash**, a un **Dispositivo UDP**, a un **Periférico USB HID** o a una **MCU Serie**.

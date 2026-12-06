@@ -61,3 +61,9 @@ Durante l'installazione (`./installer.sh`), viene chiesto se applicare un profil
 - `kernel.yama.ptrace_scope = 0`: consente ai bridge esterni di leggere la memoria condivisa esposta dai processi Wine/Proton sulle distribuzioni con restrizioni IPC attive (es. Ubuntu/Debian).
 
 > **Nota:** Se utilizzi già un kernel ottimizzato per il gaming (es. CachyOS, Liquorix) o preferisci non modificare `sysctl`, puoi scegliere **No** in sicurezza. Se attivato, `./uninstaller.sh` rimuove automaticamente `/etc/sysctl.d/99-opensimwheel-shm.conf`.
+
+## Motore C++20 Universale (`./avvia_cpp.sh`)
+
+Oltre alla versione Python, puoi avviare il core nativo **C++20** tramite `./avvia_cpp.sh`:
+1. **Campi vuoti = Auto-rilevamento:** Lascia vuote le caselle IP/Porta nella maschera iniziale per rilevare automaticamente la scheda di rete e la porta UDP del simulatore (`0.0.0.0`).
+2. **Modalità Output Modulare:** Scegli dal menu a tendina se inviare i dati a tutti i canali (*Auto*), solo alla **Web Live Dash**, a un **Dispositivo UDP**, a una **Periferica USB HID** o a una **Seriale MCU**.

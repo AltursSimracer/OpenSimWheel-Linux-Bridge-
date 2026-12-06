@@ -47,3 +47,9 @@ Während der Installation (`./installer.sh`) wirst du gefragt, ob ein optionales
 - `kernel.yama.ptrace_scope = 0`: erlaubt externen Telemetrie-Bridges den Zugriff auf den Shared Memory von Wine/Proton-Prozessen auf Distributionen mit restriktiven IPC-Regeln (z. B. Ubuntu/Debian).
 
 > **Hinweis:** Wenn du bereits einen Gaming-Kernel verwendest (z. B. CachyOS, Liquorix) oder `sysctl` nicht ändern möchtest, kannst du bedenkenlos **Nein** wählen. Bei Aktivierung entfernt `./uninstaller.sh` die Datei `/etc/sysctl.d/99-opensimwheel-shm.conf` automatisch.
+
+## Universelle C++20 Core-Engine (`./avvia_cpp.sh`)
+
+Zusätzlich zur Python-Version kannst du den nativen **C++20**-Kern über `./avvia_cpp.sh` starten:
+1. **Leere Felder = Automatische Erkennung:** Lasse die IP-/Port-Felder im Startdialog leer, um die PC-Netzwerkschnittstelle und den aktiven Simulator-UDP-Port (`0.0.0.0`) automatisch zu erkennen.
+2. **Modularer Ausgabemodus:** Wähle im Dropdown-Menü, ob die Telemetrie an alle Kanäle (*Auto*), nur an das **Web Live Dash**, ein **UDP-Gerät**, ein **USB-HID-Gerät** oder eine **serielle MCU** gesendet werden soll.

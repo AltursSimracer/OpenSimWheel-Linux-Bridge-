@@ -31,3 +31,10 @@ welcome, especially for:
 - supporting other wheels and displays.
 
 Feel free to open an issue or a pull request, or to fork the project.
+
+## Universal C++20 Core Update (v1.5.0-dev)
+
+- **Native C++20 Engine (`cpp/`):** Added high-performance telemetry hub with PMR memory management and automated unit test suite (`./cpp/build/test_osw`).
+- **Clean Universal Launcher:** Removed hardcoded/prefilled IP prompts at startup; added automatic NIC IP detection and selectable **Output Mode** (*Auto / All*, *Web Live Dash Only*, *UDP Device*, *USB HID Peripheral*, *Serial MCU*).
+- **Universal UDP Auto-Sniffer (`0.0.0.0`):** Listens simultaneously on `127.0.0.1` (local/Proton) and physical LAN interfaces to auto-detect active simulator ports.
+- **Quick Launch:** Dedicated `./avvia_cpp.sh` script with automatic CMake Release build.
