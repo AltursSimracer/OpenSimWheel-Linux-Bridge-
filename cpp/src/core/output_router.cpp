@@ -167,19 +167,42 @@ namespace osw {
             }
         }
 
+        // Calcolo colore dinamico per i 18 pulsanti frontali (Bandiere FIA, DRS/ERS, Riserva Fuel)
+        uint8_t btn_r = 0x00, btn_g = 0x45, btn_b = 0xA5; // Base ciano/blu
+        const bool blink_fast = ((frame_ / 4) % 2 == 0);
+        const bool blink_slow = ((frame_ / 8) % 2 == 0);
+
+        if (dash_state.flag.find("yellow") != std::string::npos) {
+            btn_r = blink_fast ? 0xFF : 0x20; btn_g = blink_fast ? 0xB0 : 0x15; btn_b = 0x00;
+        } else if (dash_state.flag.find("blue") != std::string::npos) {
+            btn_r = 0x00; btn_g = blink_fast ? 0x50 : 0x05; btn_b = blink_fast ? 0xFF : 0x25;
+        } else if (dash_state.flag.find("red") != std::string::npos || dash_state.flag.find("black") != std::string::npos) {
+            btn_r = blink_fast ? 0xFF : 0x20; btn_g = 0x00; btn_b = 0x00;
+        } else if (dash_state.flag.find("green") != std::string::npos) {
+            btn_r = 0x00; btn_g = 0xC0; btn_b = 0x20;
+        } else if (dash_state.flag.find("white") != std::string::npos) {
+            btn_r = 0xC0; btn_g = 0xC0; btn_b = 0xC0;
+        } else if (dash_state.drs > 0 || dash_state.ers_active > 0) {
+            btn_r = 0x00; btn_g = 0xE0; btn_b = 0x30; // DRS / Boost attivo
+        } else if (dash_state.drs_avail > 0) {
+            btn_r = 0x00; btn_g = 0x90; btn_b = 0x70; // DRS disponibile
+        } else if (dash_state.fuel_laps > 0.05 && dash_state.fuel_laps < 2.0) {
+            btn_r = blink_slow ? 0xFF : 0x40; btn_g = blink_slow ? 0x55 : 0x10; btn_b = 0x00; // Riserva carburante (< 2 giri)
+        }
+
         // Pacchetto 2 e 3: 18 LED pulsanti (d1 00 0c 11 + d1 0c 06 11)
         std::array<uint8_t, 64> rep_btn1{};
         rep_btn1[0] = 0xD1; rep_btn1[1] = 0x00; rep_btn1[2] = 0x0C; rep_btn1[3] = 0x11;
         for (int i = 0; i < 12; ++i) {
             const std::size_t off = 4 + static_cast<std::size_t>(i) * 3;
-            rep_btn1[off] = 0x00; rep_btn1[off+1] = 0x50; rep_btn1[off+2] = 0xB0;
+            rep_btn1[off] = btn_r; rep_btn1[off+1] = btn_g; rep_btn1[off+2] = btn_b;
         }
 
         std::array<uint8_t, 64> rep_btn2{};
         rep_btn2[0] = 0xD1; rep_btn2[1] = 0x0C; rep_btn2[2] = 0x06; rep_btn2[3] = 0x11;
         for (int i = 0; i < 6; ++i) {
             const std::size_t off = 4 + static_cast<std::size_t>(i) * 3;
-            rep_btn2[off] = 0x00; rep_btn2[off+1] = 0x50; rep_btn2[off+2] = 0xB0;
+            rep_btn2[off] = btn_r; rep_btn2[off+1] = btn_g; rep_btn2[off+2] = btn_b;
         }
 
 #ifdef _WIN32
