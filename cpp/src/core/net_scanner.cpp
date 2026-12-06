@@ -182,19 +182,19 @@ namespace osw {
         }
 #endif
 
-        if (all_cmds.find("3058630") != std::string::npos || all_cmds.find("assettocorsaevo") != std::string::npos || all_cmds.find("assetto corsa evo") != std::string::npos)
+        if (all_cmds.find("assettocorsaevo.exe") != std::string::npos)
             return "ACE (Assetto Corsa EVO)";
-        if (all_cmds.find("244210") != std::string::npos || all_cmds.find("acs.exe") != std::string::npos || all_cmds.find("assettocorsa.exe") != std::string::npos)
+        if (all_cmds.find("acs.exe") != std::string::npos || all_cmds.find("acs_pro.exe") != std::string::npos)
             return "AC (Assetto Corsa)";
-        if (all_cmds.find("211500") != std::string::npos || all_cmds.find("rrre64.exe") != std::string::npos || all_cmds.find("raceroom") != std::string::npos)
+        if (all_cmds.find("rrre64.exe") != std::string::npos || all_cmds.find("rrre.exe") != std::string::npos)
             return "RRRE (RaceRoom)";
-        if (all_cmds.find("365960") != std::string::npos || all_cmds.find("rfactor2.exe") != std::string::npos || all_cmds.find("rfactor 2") != std::string::npos)
+        if (all_cmds.find("rfactor2.exe") != std::string::npos)
             return "rF2 (rFactor 2)";
-        if (all_cmds.find("2399420") != std::string::npos || all_cmds.find("le mans ultimate") != std::string::npos || all_cmds.find("lemansultimate") != std::string::npos)
+        if (all_cmds.find("le mans ultimate.exe") != std::string::npos || all_cmds.find("lemansultimate.exe") != std::string::npos)
             return "LMU (Le Mans Ultimate)";
-        if (all_cmds.find("805550") != std::string::npos || all_cmds.find("ac2-win64") != std::string::npos || all_cmds.find("acc.exe") != std::string::npos || all_cmds.find("assetto corsa competizione") != std::string::npos)
+        if (all_cmds.find("ac2-win64-shipping.exe") != std::string::npos || all_cmds.find("acc.exe") != std::string::npos)
             return "ACC (Assetto Corsa Competizione)";
-        if (all_cmds.find("projectmotorracing") != std::string::npos || all_cmds.find("project motor racing") != std::string::npos || all_cmds.find("pmr.exe") != std::string::npos)
+        if (all_cmds.find("projectmotorracing.exe") != std::string::npos || all_cmds.find("pmr.exe") != std::string::npos)
             return "PMR (Project Motor Racing)";
 
         return "Nessuno (seleziona sotto)";

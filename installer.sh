@@ -228,3 +228,13 @@ else
         echo "[OK] Parametri kernel applicati (/etc/sysctl.d/99-opensimwheel-shm.conf)"
     fi
 fi
+
+# Regola udev automatica per PXN VD10 + GT ONE LED (36e6:4003)
+if [ -d /etc/udev/rules.d ]; then
+    sudo tee /etc/udev/rules.d/99-pxn-vd10.rules > /dev/null << 'UDEV'
+KERNEL=="hidraw*", ATTRS{idVendor}=="36e6", ATTRS{idProduct}=="4003", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="36e6", ATTR{idProduct}=="4003", MODE="0666", TAG+="uaccess"
+UDEV
+    sudo udevadm control --reload-rules 2>/dev/null || true
+    sudo udevadm trigger 2>/dev/null || true
+fi

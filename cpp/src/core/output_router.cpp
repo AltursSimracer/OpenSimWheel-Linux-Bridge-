@@ -123,18 +123,17 @@ namespace osw {
             if (fd < 0) continue;
             hidraw_devinfo info{};
             int desc_size = 0;
-            if (::ioctl(fd, HIDIOCGRAWINFO, &info) >= 0 && info.vendor == 0x36E6 && info.product == 0x4003 && ::ioctl(fd, HIDIOCGRDESCSIZE, &desc_size) >= 0 && desc_size > 0 && desc_size < 512) {
-                hidraw_report_descriptor rdesc{};
-                rdesc.size = static_cast<uint32_t>(desc_size);
-                bool has_d1 = false;
-                if (::ioctl(fd, HIDIOCGRDESC, &rdesc) >= 0) {
-                    for (uint32_t j = 0; j + 1 < rdesc.size; ++j) {
-                        if (rdesc.value[j] == 0x85 && rdesc.value[j + 1] == 0xD1) { has_d1 = true; break; }
-                    }
-                }
-                if (!has_d1 && desc_size > 120) { ::close(fd); continue; }
+            if (::ioctl(fd, HIDIOCGRAWINFO, &info) >= 0 && info.vendor == 0x36E6 && info.product == 0x4003 && ::ioctl(fd, HIDIOCGRDESCSIZE, &desc_size) >= 0 && desc_size >= 1000) {
                 ::closedir(dir);
                 pxn_hid_fd_ = fd;
+                // Handshake SimHub-exact per sbloccare la modalita LED esterni sul PXN GT ONE
+                std::array<uint8_t, 64> init1{}; init1[0] = 0xD2; init1[1] = 0x01;
+                std::array<uint8_t, 64> init2{}; init2[0] = 0xD2; init2[1] = 0x02; init2[2] = 0x01;
+                std::array<uint8_t, 64> init3{}; init3[0] = 0xD0; init3[1] = 0x03;
+                ::write(pxn_hid_fd_, init1.data(), 64);
+                ::write(pxn_hid_fd_, init2.data(), 64);
+                ::write(pxn_hid_fd_, init3.data(), 64);
+                std::printf("[PXN GT ONE] Connesso e sbloccato su %s\n", path.c_str());
                 return pxn_hid_fd_;
             }
             ::close(fd);
@@ -155,23 +154,43 @@ namespace osw {
         int active_leds = static_cast<int>(std::round(pct * 15.0));
         bool shift_flash = (pct >= 0.96) && ((frame_ / 3) % 2 == 0);
 
-        std::array<uint8_t, 64> report{};
-        report[0] = 0xD1; report[1] = 0x00; report[2] = 0x0F; report[3] = 0x01; report[4] = 0x00;
-
+        // Pacchetto 1: 15 LED RPM (d1 00 0f 01 + 15xRGB dall'offset 4)
+        std::array<uint8_t, 64> rep_rpm{};
+        rep_rpm[0] = 0xD1; rep_rpm[1] = 0x00; rep_rpm[2] = 0x0F; rep_rpm[3] = 0x01;
         for (int i = 0; i < 15; ++i) {
-            const std::size_t off = 5 + static_cast<std::size_t>(i) * 3;
-            if (shift_flash) { report[off] = 0x00; report[off+1] = 0x20; report[off+2] = 0xB0; }
+            const std::size_t off = 4 + static_cast<std::size_t>(i) * 3;
+            if (shift_flash) { rep_rpm[off] = 0x00; rep_rpm[off+1] = 0x40; rep_rpm[off+2] = 0xFF; }
             else if (i < active_leds) {
-                if (i < 5)       { report[off] = 0x00; report[off+1] = 0x75; report[off+2] = 0x00; }
-                else if (i < 10) { report[off] = 0x90; report[off+1] = 0x55; report[off+2] = 0x00; }
-                else             { report[off] = 0xA0; report[off+1] = 0x00; report[off+2] = 0x00; }
+                if (i < 5)       { rep_rpm[off] = 0x00; rep_rpm[off+1] = 0xB0; rep_rpm[off+2] = 0x00; }
+                else if (i < 10) { rep_rpm[off] = 0xD0; rep_rpm[off+1] = 0x80; rep_rpm[off+2] = 0x00; }
+                else             { rep_rpm[off] = 0xE0; rep_rpm[off+1] = 0x00; rep_rpm[off+2] = 0x00; }
             }
         }
+
+        // Pacchetto 2 e 3: 18 LED pulsanti (d1 00 0c 11 + d1 0c 06 11)
+        std::array<uint8_t, 64> rep_btn1{};
+        rep_btn1[0] = 0xD1; rep_btn1[1] = 0x00; rep_btn1[2] = 0x0C; rep_btn1[3] = 0x11;
+        for (int i = 0; i < 12; ++i) {
+            const std::size_t off = 4 + static_cast<std::size_t>(i) * 3;
+            rep_btn1[off] = 0x00; rep_btn1[off+1] = 0x50; rep_btn1[off+2] = 0xB0;
+        }
+
+        std::array<uint8_t, 64> rep_btn2{};
+        rep_btn2[0] = 0xD1; rep_btn2[1] = 0x0C; rep_btn2[2] = 0x06; rep_btn2[3] = 0x11;
+        for (int i = 0; i < 6; ++i) {
+            const std::size_t off = 4 + static_cast<std::size_t>(i) * 3;
+            rep_btn2[off] = 0x00; rep_btn2[off+1] = 0x50; rep_btn2[off+2] = 0xB0;
+        }
+
 #ifdef _WIN32
         DWORD written = 0;
-        if (!::WriteFile(h, report.data(), 64, &written, nullptr) || written != 64) close_pxn_hid();
+        if (!::WriteFile(h, rep_rpm.data(), 64, &written, nullptr) || written != 64) { close_pxn_hid(); return; }
+        ::WriteFile(h, rep_btn1.data(), 64, &written, nullptr);
+        ::WriteFile(h, rep_btn2.data(), 64, &written, nullptr);
 #else
-        if (::write(h, report.data(), 64) < 0) close_pxn_hid();
+        if (::write(h, rep_rpm.data(), 64) < 0) { close_pxn_hid(); return; }
+        ::write(h, rep_btn1.data(), 64);
+        ::write(h, rep_btn2.data(), 64);
 #endif
     }
 

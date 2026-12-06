@@ -154,7 +154,7 @@ int main(int argc, char* argv[]) {
     }
 
     std::string gioco_rilevato = osw::rileva_gioco_attivo();
-    std::string sim_selezionato = (gioco_rilevato != "Nessuno (seleziona sotto)") ? gioco_rilevato : "PMR (Project Motor Racing)";
+    std::string sim_selezionato = gioco_rilevato;
 
     const std::vector<std::string> elenco_sim = {
         "PMR (Project Motor Racing)",
