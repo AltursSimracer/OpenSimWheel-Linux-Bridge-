@@ -168,7 +168,7 @@ namespace osw {
         }
 
         // Calcolo colore dinamico per i 18 pulsanti frontali (Bandiere FIA, DRS/ERS, Riserva Fuel)
-        uint8_t btn_r = 0x00, btn_g = 0x45, btn_b = 0xA5; // Base ciano/blu
+        uint8_t btn_r = 0xC0, btn_g = 0xC0, btn_b = 0xC0; // Base ciano/blu
         const bool blink_fast = ((frame_ / 4) % 2 == 0);
         const bool blink_slow = ((frame_ / 8) % 2 == 0);
 
