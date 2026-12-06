@@ -7,3 +7,5 @@ build/
 .vscode/
 cpp/build/
 OpenSimWheel-Linux-Bridge-/
+*.zip
+*.tar.gz
