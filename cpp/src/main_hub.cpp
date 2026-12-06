@@ -271,6 +271,10 @@ int main(int argc, char* argv[]) {
         want_usb,
         want_ser
     );
+    if (want_usb) {
+        osw::DashState init_dash{};
+        router.send_pxn_gt_one_leds(init_dash);
+    }
 
     osw::DashState dash_state;
     std::mutex dash_mtx;

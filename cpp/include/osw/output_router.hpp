@@ -49,13 +49,13 @@ namespace osw {
                         const DashState& dash_state,
                         const std::vector<std::vector<uint8_t>>& f1_packets = {});
 
+        void send_pxn_gt_one_leds(const DashState& dash_state);
     private:
         SerialHandle get_serial_fd();
         void close_serial();
 
         SerialHandle get_pxn_hid_fd();
         void close_pxn_hid();
-        void send_pxn_gt_one_leds(const DashState& dash_state);
 
         uint32_t frame_{0};
         SerialHandle serial_fd_{INVALID_SERIAL};

@@ -38,7 +38,7 @@ cbcc2b11d1ff74ccea85f60d2ef43fe0bb8e119a834088e18c17bc931f526607  ./CHANGELOG.md
 a5a7bc304ee072bda5b5f8c68d6c28eeb880f72f7619185f849b68028a50c17f  ./config.ini
 29fcbed09d57e8f9cfa7561aad3ea84c8b3f4495ee2ed1d2c86c262a1f814892  ./CONTRIBUTING.md
 fc4192875ce109db50c3823cca1fe5f7597e411e3084756f849bf9c30d774430  ./cpp/CMakeLists.txt
-1f8355cca198fc7a6db627e7151d8dc36ed55ced856d6e8e71fbef5c06ac19d6  ./cpp/src/main_hub.cpp
+33d05e62ebd94e77f35d47788e5dfa545e5f785a593cb9d8c096b1a9e7748733  ./cpp/src/main_hub.cpp
 b3bff4b66082d5babb396be403f168bd2ce65b7ec64c9634c6c36d95be13b3bf  ./cpp/tests/test_osw.cpp
 510744398d0a11887fb22a9946bd95c9de3f9aa89cb617a780ba831c8435edad  ./dev_deploy.sh
 d446da99ddc0ccdb7d9e6a97cf52cf12d9de87e1702c5c6e8137577f811377d7  ./docs/GUIDE_DE.md

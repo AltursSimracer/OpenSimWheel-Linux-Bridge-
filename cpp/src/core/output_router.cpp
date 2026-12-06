@@ -1,4 +1,5 @@
-﻿#include "osw/output_router.hpp"
+#include <thread>
+#include "osw/output_router.hpp"
 #include <cstdio>
 #include <algorithm>
 #include <cmath>
@@ -126,13 +127,45 @@ namespace osw {
             if (::ioctl(fd, HIDIOCGRAWINFO, &info) >= 0 && info.vendor == 0x36E6 && info.product == 0x4003 && ::ioctl(fd, HIDIOCGRDESCSIZE, &desc_size) >= 0 && desc_size >= 1000) {
                 ::closedir(dir);
                 pxn_hid_fd_ = fd;
+                // 0. Commuta la base VD10 in SimHub Mode (interfaccia controllo 29 byte: 01 FD 0B)
+                DIR* cdir = ::opendir("/dev");
+                if (cdir) {
+                    struct dirent* cent = nullptr;
+                    while ((cent = ::readdir(cdir)) != nullptr) {
+                        if (std::strncmp(cent->d_name, "hidraw", 6) != 0) continue;
+                        std::string cpath = std::string("/dev/") + cent->d_name;
+                        int cfd = ::open(cpath.c_str(), O_RDWR | O_NONBLOCK);
+                        if (cfd < 0) continue;
+                        hidraw_devinfo cinfo{}; int csz = 0;
+                        if (::ioctl(cfd, HIDIOCGRAWINFO, &cinfo) >= 0 && cinfo.vendor == 0x36E6 && cinfo.product == 0x4003 && ::ioctl(cfd, HIDIOCGRDESCSIZE, &csz) >= 0 && csz == 29) {
+                            std::array<uint8_t, 63> mode_pkt{};
+                            mode_pkt[0] = 0x01; mode_pkt[1] = 0xFD; mode_pkt[2] = 0x0B;
+                            ::write(cfd, mode_pkt.data(), 63);
+                            ::close(cfd);
+                            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+                            break;
+                        }
+                        ::close(cfd);
+                    }
+                    ::closedir(cdir);
+                }
                 // Handshake SimHub-exact per sbloccare la modalita LED esterni sul PXN GT ONE
                 std::array<uint8_t, 64> init1{}; init1[0] = 0xD2; init1[1] = 0x01;
                 std::array<uint8_t, 64> init2{}; init2[0] = 0xD2; init2[1] = 0x02; init2[2] = 0x01;
                 std::array<uint8_t, 64> init3{}; init3[0] = 0xD0; init3[1] = 0x03;
                 ::write(pxn_hid_fd_, init1.data(), 64);
+                std::this_thread::sleep_for(std::chrono::milliseconds(15));
                 ::write(pxn_hid_fd_, init2.data(), 64);
+                std::this_thread::sleep_for(std::chrono::milliseconds(15));
                 ::write(pxn_hid_fd_, init3.data(), 64);
+                std::this_thread::sleep_for(std::chrono::milliseconds(15));
+                // Imposta subito i 18 pulsanti in bianco all'avvio del bridge
+                std::array<uint8_t, 64> b1{}; b1[0] = 0xD1; b1[1] = 0x00; b1[2] = 0x0C; b1[3] = 0x11;
+                std::array<uint8_t, 64> b2{}; b2[0] = 0xD1; b2[1] = 0x0C; b2[2] = 0x06; b2[3] = 0x11;
+                for (int i = 0; i < 12; ++i) { b1[4+i*3] = 0xC0; b1[5+i*3] = 0xC0; b1[6+i*3] = 0xC0; }
+                for (int i = 0; i < 6; ++i)  { b2[4+i*3] = 0xC0; b2[5+i*3] = 0xC0; b2[6+i*3] = 0xC0; }
+                ::write(pxn_hid_fd_, b1.data(), 64);
+                ::write(pxn_hid_fd_, b2.data(), 64);
                 std::printf("[PXN GT ONE] Connesso e sbloccato su %s\n", path.c_str());
                 return pxn_hid_fd_;
             }
@@ -143,6 +176,11 @@ namespace osw {
 #endif
     }
     void MultiProtocolRouter::send_pxn_gt_one_leds(const DashState& dash_state) {
+        static auto last_led_send = std::chrono::steady_clock::now() - std::chrono::milliseconds(100);
+        auto now = std::chrono::steady_clock::now();
+        if (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_led_send).count() < 50) return;
+        last_led_send = now;
+
         SerialHandle h = get_pxn_hid_fd();
         if (h == INVALID_SERIAL) return;
 
@@ -205,15 +243,31 @@ namespace osw {
             rep_btn2[off] = btn_r; rep_btn2[off+1] = btn_g; rep_btn2[off+2] = btn_b;
         }
 
+        static uint8_t prev_r = 0xFF, prev_g = 0xFF, prev_b = 0xFF;
+        static int btn_refresh_cnt = 0;
+        bool update_btns = (btn_r != prev_r || btn_g != prev_g || btn_b != prev_b || (++btn_refresh_cnt >= 40));
+        if (update_btns) {
+            prev_r = btn_r; prev_g = btn_g; prev_b = btn_b;
+            btn_refresh_cnt = 0;
+        }
+
 #ifdef _WIN32
         DWORD written = 0;
         if (!::WriteFile(h, rep_rpm.data(), 64, &written, nullptr) || written != 64) { close_pxn_hid(); return; }
-        ::WriteFile(h, rep_btn1.data(), 64, &written, nullptr);
-        ::WriteFile(h, rep_btn2.data(), 64, &written, nullptr);
+        if (update_btns) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            ::WriteFile(h, rep_btn1.data(), 64, &written, nullptr);
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            ::WriteFile(h, rep_btn2.data(), 64, &written, nullptr);
+        }
 #else
         if (::write(h, rep_rpm.data(), 64) < 0) { close_pxn_hid(); return; }
-        ::write(h, rep_btn1.data(), 64);
-        ::write(h, rep_btn2.data(), 64);
+        if (update_btns) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            ::write(h, rep_btn1.data(), 64);
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            ::write(h, rep_btn2.data(), 64);
+        }
 #endif
     }
 
