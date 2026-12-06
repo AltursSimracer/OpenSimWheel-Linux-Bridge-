@@ -1,0 +1,69 @@
+#pragma once
+#include <string>
+#include <array>
+#include <vector>
+#include <cstdint>
+
+namespace osw {
+
+struct StandingsEntry {
+    int pos{1};
+    std::string driver;
+    std::string car;
+    int lap{1};
+    double best_lap{0.0};
+    double last_lap{0.0};
+};
+
+struct DashState {
+    std::string sim{"In attesa..."};
+    int rpm{0};
+    int max_rpm{8500};
+    int speed{0};
+    std::string gear{"N"};
+    int led_pct{0};
+
+    double fuel{0.0};
+    double fuel_cap{100.0};
+    double fuel_laps{0.0};
+
+    int tc{0};
+    int abs{0};
+    double bias{58.0};
+    double brake_bias{58.0};
+    std::string flag{"none"};
+
+    double ers{0.0};
+    int ers_active{0};
+    int ers_charging{0};
+    int ers_mode{0};
+
+    int drs{0};
+    int drs_avail{0};
+    int engine_temp{0};
+
+    double tyre_fl{0.0}, tyre_fr{0.0}, tyre_rl{0.0}, tyre_rr{0.0};
+    bool has_imo{false};
+    std::array<double, 3> tyre_fl_imo{0.0, 0.0, 0.0};
+    std::array<double, 3> tyre_fr_imo{0.0, 0.0, 0.0};
+    std::array<double, 3> tyre_rl_imo{0.0, 0.0, 0.0};
+    std::array<double, 3> tyre_rr_imo{0.0, 0.0, 0.0};
+    std::array<double, 4> tyre_press{0.0, 0.0, 0.0, 0.0};
+    std::array<double, 4> tyre_wear{100.0, 100.0, 100.0, 100.0};
+
+    double cur_lap{0.0};
+    double best_lap{0.0};
+    double last_lap{0.0};
+    double s1{0.0};
+    double s2{0.0};
+    double s3{0.0};
+    int lap{1};
+    int pos{1};
+    std::vector<StandingsEntry> standings;
+
+    uint64_t packets{0};
+    double last_ts{0.0};
+    double hz{0.0};
+};
+
+} // namespace osw

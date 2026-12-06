@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+logs/
+_archive/
+backup_config_*/
+build/
+.vscode/
+cpp/build/
+OpenSimWheel-Linux-Bridge-/

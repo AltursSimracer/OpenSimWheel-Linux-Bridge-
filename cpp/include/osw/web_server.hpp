@@ -1,0 +1,43 @@
+#pragma once
+#include "osw/dash_state.hpp"
+#include "osw/udp_socket.hpp"
+#include <string>
+#include <vector>
+#include <mutex>
+#include <thread>
+#include <atomic>
+#include <cstdint>
+
+namespace osw {
+
+    struct LapHistoryEntry {
+        int lap{1};
+        double time{0.0};
+        double s1{0.0};
+        double s2{0.0};
+        double s3{0.0};
+    };
+
+    class LiveDashServer {
+    public:
+        LiveDashServer(DashState& shared_state, std::mutex& state_mutex, const std::string& web_dir);
+        ~LiveDashServer();
+
+        bool start(uint16_t port = 8080);
+        void stop();
+
+    private:
+        void accept_loop();
+        void handle_client(SocketHandle client_fd);
+        std::string build_telemetry_json();
+
+        DashState& state_;
+        std::mutex& mtx_;
+        std::string web_dir_;
+        SocketHandle server_fd_{INVALID_SOCK};
+        std::atomic<bool> running_{false};
+        std::thread accept_thread_;
+        std::vector<LapHistoryEntry> lap_history_;
+    };
+
+} // namespace osw

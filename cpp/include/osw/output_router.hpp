@@ -1,0 +1,76 @@
+#pragma once
+#include "osw/udp_socket.hpp"
+#include "osw/dash_state.hpp"
+#include <string>
+#include <vector>
+#include <cstdint>
+#include <chrono>
+
+#ifdef _WIN32
+    #include <windows.h>
+#endif
+
+namespace osw {
+
+    #pragma pack(push, 1)
+    struct McuSerialFrame {
+        uint8_t  magic1{0xAA};
+        uint8_t  magic2{0x55};
+        uint16_t rpm{0};
+        uint16_t max_rpm{8500};
+        uint16_t speed{0};
+        uint8_t  gear{0};
+        uint8_t  ers_pct{0};
+        uint8_t  ers_flags{0};
+    };
+    #pragma pack(pop)
+    static_assert(sizeof(McuSerialFrame) == 11, "McuSerialFrame deve essere esattamente 11 byte");
+
+#ifdef _WIN32
+    using SerialHandle = HANDLE;
+    inline const SerialHandle INVALID_SERIAL = INVALID_HANDLE_VALUE;
+#else
+    using SerialHandle = int;
+    constexpr SerialHandle INVALID_SERIAL = -1;
+#endif
+
+    class MultiProtocolRouter {
+    public:
+        MultiProtocolRouter() = default;
+        ~MultiProtocolRouter();
+
+        void configure(bool enable_f1, bool enable_json, uint16_t json_port,
+                       const std::string& serial_port, int serial_baud,
+                       bool enable_usb_hid = true, bool enable_serial = true);
+
+        void send_frame(const UdpSocket& out_sock,
+                        const std::string& ip_display,
+                        uint16_t porta_display,
+                        const DashState& dash_state,
+                        const std::vector<std::vector<uint8_t>>& f1_packets = {});
+
+    private:
+        SerialHandle get_serial_fd();
+        void close_serial();
+
+        SerialHandle get_pxn_hid_fd();
+        void close_pxn_hid();
+        void send_pxn_gt_one_leds(const DashState& dash_state);
+
+        uint32_t frame_{0};
+        SerialHandle serial_fd_{INVALID_SERIAL};
+        std::chrono::steady_clock::time_point ser_last_try_{};
+
+        SerialHandle pxn_hid_fd_{INVALID_SERIAL};
+        std::chrono::steady_clock::time_point pxn_last_try_{};
+
+        bool enable_f1_udp_{true};
+        bool enable_open_json_udp_{true};
+        bool enable_usb_hid_{true};
+        bool enable_serial_{true};
+        uint16_t open_json_port_{20778};
+        std::string serial_port_;
+        int serial_baud_{115200};
+    };
+
+} // namespace osw
