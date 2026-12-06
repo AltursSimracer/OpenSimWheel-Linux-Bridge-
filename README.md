@@ -6,6 +6,17 @@ Routes real-time telemetry (**RPM, shift LEDs, gears, speed, fuel & remaining la
 - **Any Wi-Fi / UDP Steering Wheel or DDU Display** supporting the F1 2020/2023 UDP standard (`port 20777` — including Thrustmaster SF1000, ESP32/VoCore custom wheels, and mobile/tablet apps like SimHub, SimDashboard, DashPanel, RS Dash).
 - **Built-in Web Live Dash + PitWall Timing** (`http://<PC-IP>:8080` and `/timing`), accessible from any PC, tablet, or smartphone browser with zero extra hardware.
 
+## Native C++20 Core Engine (New)
+
+Alongside the Python bridge, **OpenSimWheel Linux Bridge** now includes a high-performance **C++20 core (`cpp/`)** designed for zero-overhead, deterministic telemetry routing:
+
+- **Universal Clean Launcher & Modular Output:** Blank-field startup dialog with automatic LAN/localhost (`0.0.0.0`) UDP sniffing and selectable output routing (**Auto / All**, **Web Live Dash only**, **UDP Device**, **USB HID Wheel/LEDs**, or **Serial MCU**).
+- **Quick Build & Run (C++20):**
+  ```bash
+  ./avvia_cpp.sh
+  ```
+  *(Automatically configures CMake in `Release` mode, builds `opensimwheel_hub`, and runs the unit test suite via `./cpp/build/test_osw`.)*
+
 ## Key Features
 - **Smart Auto-Sniffer & Self-Healing:** Automatically detects your PC's local LAN/Wi-Fi IP, scans the network for UDP display wheels/tablets, validates `config.ini`, and repairs Proton SHM scripts on startup.
 - **Unified Telemetry Across All 7 Sims:** Consistent TC, ABS, Brake Bias, FIA Flags, and pit-stop-aware Fuel calculations across both hardware displays and the Web Live Dash.
