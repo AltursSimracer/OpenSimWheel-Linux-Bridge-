@@ -25,6 +25,7 @@ String curGear = "N", prevGear = "", curFlag = "none", prevFlag = "", curDelta =
 int curSpeed = 0, prevSpeed = -1, curRpm = 0, prevRpm = -1, curMaxRpm = 8500;
 int curDsign = 0, prevDsign = -9, curDrs = 0, prevDrs = -1, curAbs = 0, prevAbs = -1, curTc = 0, prevTc = -1, curActive = 0, prevActive = -1;
 int curT[4] = {0,0,0,0}, prevT[4] = {-1,-1,-1,-1};
+float curP[4] = {0.0f,0.0f,0.0f,0.0f}, prevP[4] = {-1.0f,-1.0f,-1.0f,-1.0f};
 float curFuel = 0.0f, prevFuel = -1.0f, curFuelLaps = 0.0f, prevFuelLaps = -1.0f, curBias = 58.0f, prevBias = -1.0f;
 
 String nextTok(const String& s, int& pos) {
@@ -52,26 +53,30 @@ void drawStaticLayout() {
   drawGridBox(8, 108, 142, 92, "LIGHTS / FLAG", 0x1926);
   drawGridBox(8, 208, 142, 102, "LAP DELTA", 0x1926);
 
-  drawGridBox(158, 8, 164, 62, "SPEED KM/H", COL_CARD);
-  gfx->fillRoundRect(158, 74, 164, 108, 8, COL_BG);
-  gfx->drawRoundRect(158, 74, 164, 108, 8, RGB565_WHITE);
-  drawGridBox(158, 186, 164, 96, "TYRES (C)", 0x1926);
-  gfx->fillRoundRect(158, 286, 164, 24, 5, COL_CARD);
+  drawGridBox(158, 8, 164, 60, "SPEED KM/H", COL_CARD);
+  gfx->fillRoundRect(158, 72, 164, 108, 8, COL_BG);
+  gfx->drawRoundRect(158, 72, 164, 108, 8, RGB565_WHITE);
+  drawGridBox(158, 184, 164, 100, "TYRES (C / PSI)", 0x1926);
+  gfx->fillRoundRect(158, 288, 164, 22, 5, COL_CARD);
 
   drawGridBox(330, 8, 142, 92, "ENGINE RPM", 0x4000);
   drawGridBox(330, 108, 142, 92, "DRS / BIAS", 0x1926);
   drawGridBox(330, 208, 142, 102, "ABS  |  TC", 0x1926);
 }
 
-void drawTyreCell(int idx, int x, int y, int temp) {
-  char buf[10];
+void drawTyreCell(int x, int y, int temp, float psi) {
+  char buf[16];
   uint16_t bg = (temp <= 0) ? 0x18E3 : ((temp < 60) ? COL_BLUE : ((temp <= 95) ? COL_GREEN : COL_RED));
   uint16_t fg = (bg == COL_GREEN) ? COL_BG : RGB565_WHITE;
-  gfx->fillRoundRect(x, y, 74, 30, 4, bg);
+  gfx->fillRoundRect(x, y, 74, 33, 4, bg);
   gfx->setTextColor(fg, bg);
   gfx->setTextSize(2);
   snprintf(buf, sizeof(buf), "%3dC", temp);
-  gfx->setCursor(x + 13, y + 7);
+  gfx->setCursor(x + 13, y + 2);
+  gfx->print(buf);
+  gfx->setTextSize(1);
+  snprintf(buf, sizeof(buf), "%4.1f PSI", psi);
+  gfx->setCursor(x + 13, y + 21);
   gfx->print(buf);
 }
 
@@ -119,20 +124,20 @@ void renderTelemetry() {
     prevSpeed = curSpeed;
     snprintf(buf, sizeof(buf), "%3d", curSpeed);
     gfx->setTextColor(RGB565_WHITE, COL_BG);
-    gfx->setTextSize(3); gfx->setCursor(213, 36); gfx->print(buf);
+    gfx->setTextSize(3); gfx->setCursor(213, 35); gfx->print(buf);
   }
   if (curGear != prevGear) {
     prevGear = curGear;
-    gfx->fillRect(184, 84, 112, 88, COL_BG);
+    gfx->fillRect(184, 82, 112, 88, COL_BG);
     uint16_t gCol = (curGear == "R" || curGear == "-1") ? COL_AMBER : ((curGear == "N" || curGear.length() == 0) ? COL_CYAN : COL_GEAR_LIME);
     gfx->setTextColor(gCol, COL_BG);
-    gfx->setTextSize(9); gfx->setCursor(214, 93);
+    gfx->setTextSize(9); gfx->setCursor(214, 91);
     gfx->print((curGear == "-1") ? "R" : ((curGear.length() == 0) ? "N" : curGear));
   }
   for (int i = 0; i < 4; i++) {
-    if (curT[i] != prevT[i]) {
-      prevT[i] = curT[i];
-      drawTyreCell(i, (i % 2 == 0) ? 164 : 242, (i < 2) ? 213 : 247, curT[i]);
+    if (curT[i] != prevT[i] || fabs(curP[i] - prevP[i]) >= 0.05f) {
+      prevT[i] = curT[i]; prevP[i] = curP[i];
+      drawTyreCell((i % 2 == 0) ? 164 : 242, (i < 2) ? 211 : 247, curT[i], curP[i]);
     }
   }
   if (curRpm != prevRpm) {
@@ -159,9 +164,9 @@ void renderTelemetry() {
   }
   if (curActive != prevActive) {
     prevActive = curActive;
-    gfx->fillRoundRect(158, 286, 164, 24, 5, COL_CARD);
+    gfx->fillRoundRect(158, 288, 164, 22, 5, COL_CARD);
     gfx->setTextColor(curActive ? COL_GREEN : COL_AMBER, COL_CARD);
-    gfx->setTextSize(2); gfx->setCursor(192, 291);
+    gfx->setTextSize(2); gfx->setCursor(192, 292);
     gfx->print(curActive ? "OSW LIVE" : "STANDBY");
   }
 }
@@ -187,6 +192,7 @@ void loop() {
     curTc = nextTok(raw, pos).toInt();
     curBias = nextTok(raw, pos).toFloat();
     for (int i = 0; i < 4; i++) curT[i] = nextTok(raw, pos).toInt();
+    for (int i = 0; i < 4; i++) curP[i] = nextTok(raw, pos).toFloat();
     renderTelemetry();
   }
   delay(20);

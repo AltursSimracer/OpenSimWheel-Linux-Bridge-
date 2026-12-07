@@ -5,7 +5,7 @@ sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 sock.bind(("0.0.0.0", 20778))
 sock.settimeout(0.2)
 
-state = {"rpm": 0, "max_rpm": 8500, "speed": 0, "gear": "N", "fuel": 0.0, "fuel_laps": 0.0, "flag": "none", "drs": 0, "abs": 0, "tc": 0, "bias": 58.0, "delta": "-.---", "d_sign": 0, "tfl": 0, "tfr": 0, "trl": 0, "trr": 0, "active": 0}
+state = {"rpm": 0, "max_rpm": 8500, "speed": 0, "gear": "N", "fuel": 0.0, "fuel_laps": 0.0, "flag": "none", "drs": 0, "abs": 0, "tc": 0, "bias": 58.0, "delta": "-.---", "d_sign": 0, "tfl": 0, "tfr": 0, "trl": 0, "trr": 0, "pfl": 0.0, "pfr": 0.0, "prl": 0.0, "prr": 0.0, "active": 0}
 ref = {"best_s1": 0.0, "best_s12": 0.0, "prev_best": 0.0, "last_seen_lap": 0.0}
 last_rx = 0.0
 lock = threading.Lock()
@@ -48,6 +48,7 @@ def udp_loop():
             if msg.get("protocol") == "OSW_OPEN_TELEMETRY_V1":
                 with lock:
                     for k in ("rpm", "speed", "drs", "abs", "tc", "tfl", "tfr", "trl", "trr"): state[k] = int(msg.get(k, 0))
+                    for k in ("pfl", "pfr", "prl", "prr"): state[k] = float(msg.get(k, 0.0))
                     state["max_rpm"] = max(1, int(msg.get("max_rpm", 8500)))
                     state["gear"] = str(msg.get("gear", "N"))
                     state["fuel"] = float(msg.get("fuel", 0.0))
@@ -67,7 +68,7 @@ threading.Thread(target=udp_loop, daemon=True).start()
 
 def get_telemetry() -> str:
     with lock:
-        return f"{state['active']}|{state['gear']}|{state['rpm']}|{state['max_rpm']}|{state['speed']}|{state['fuel']:.2f}|{state['fuel_laps']:.1f}|{state['flag']}|{state['delta']}|{state['d_sign']}|{state['drs']}|{state['abs']}|{state['tc']}|{state['bias']:.1f}|{state['tfl']}|{state['tfr']}|{state['trl']}|{state['trr']}"
+        return f"{state['active']}|{state['gear']}|{state['rpm']}|{state['max_rpm']}|{state['speed']}|{state['fuel']:.2f}|{state['fuel_laps']:.1f}|{state['flag']}|{state['delta']}|{state['d_sign']}|{state['drs']}|{state['abs']}|{state['tc']}|{state['bias']:.1f}|{state['tfl']}|{state['tfr']}|{state['trl']}|{state['trr']}|{state['pfl']:.1f}|{state['pfr']:.1f}|{state['prl']:.1f}|{state['prr']:.1f}"
 
 Bridge.provide("get_telemetry", get_telemetry)
 App.run()
