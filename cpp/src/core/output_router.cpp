@@ -369,11 +369,12 @@ namespace osw {
         if (enable_open_json_udp_ && !ip_display.empty() && (frame_ % 2 == 0)) {
             char json_buf[512];
             int len = std::snprintf(json_buf, sizeof(json_buf),
-                "{\"protocol\":\"OSW_OPEN_TELEMETRY_V1\",\"gear\":\"%s\",\"speed\":%d,\"rpm\":%d,\"max_rpm\":%d,\"fuel\":%.2f,\"fuel_laps\":%.1f,\"flag\":\"%s\",\"drs\":%d,\"abs\":%d,\"tc\":%d,\"bias\":%.1f,\"best_lap\":%.3f,\"last_lap\":%.3f,\"s1\":%.3f,\"s2\":%.3f,\"tfl\":%.0f,\"tfr\":%.0f,\"trl\":%.0f,\"trr\":%.0f,\"pfl\":%.1f,\"pfr\":%.1f,\"prl\":%.1f,\"prr\":%.1f}",
+                "{\"protocol\":\"OSW_OPEN_TELEMETRY_V1\",\"gear\":\"%s\",\"speed\":%d,\"rpm\":%d,\"max_rpm\":%d,\"fuel\":%.1f,\"fuel_laps\":%.0f,\"flag\":\"%s\",\"drs\":%d,\"abs\":%d,\"tc\":%d,\"bias\":%.1f,\"cur_lap\":%.3f,\"last_lap\":%.3f,\"best_lap\":%.3f,\"s1\":%.3f,\"s2\":%.3f,\"pos\":%d,\"lap\":%d,\"tfl\":%.0f,\"tfr\":%.0f,\"trl\":%.0f,\"trr\":%.0f,\"pfl\":%.1f,\"pfr\":%.1f,\"prl\":%.1f,\"prr\":%.1f}",
                 dash_state.gear.c_str(), dash_state.speed, dash_state.rpm, dash_state.max_rpm,
                 dash_state.fuel, dash_state.fuel_laps, dash_state.flag.c_str(),
                 dash_state.drs, dash_state.abs, dash_state.tc, dash_state.bias,
-                dash_state.best_lap, dash_state.last_lap, dash_state.s1, dash_state.s2,
+                dash_state.cur_lap, dash_state.last_lap, dash_state.best_lap, dash_state.s1, dash_state.s2,
+                dash_state.pos, dash_state.lap,
                 dash_state.tyre_fl, dash_state.tyre_fr, dash_state.tyre_rl, dash_state.tyre_rr,
                 dash_state.tyre_press[0], dash_state.tyre_press[1], dash_state.tyre_press[2], dash_state.tyre_press[3]);
             if (len > 0 && len < static_cast<int>(sizeof(json_buf))) out_sock.send_to(json_buf, static_cast<size_t>(len), ip_display, open_json_port_);
