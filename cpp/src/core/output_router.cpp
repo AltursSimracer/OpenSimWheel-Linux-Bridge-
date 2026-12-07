@@ -189,28 +189,48 @@ namespace osw {
     }
     void MultiProtocolRouter::send_pxn_gt_one_leds(const DashState& dash_state) {
         static int last_leds = -1;
+        static int smooth_rpm = 0;
+        static int session_max_rpm = 7500;
         static auto last_usb_t = std::chrono::steady_clock::now();
+        static auto last_hb_t = std::chrono::steady_clock::now();
         auto now = std::chrono::steady_clock::now();
 
-        double ratio = (dash_state.max_rpm > 1500 && dash_state.rpm > 1200)
-            ? (static_cast<double>(dash_state.rpm - 1200) / static_cast<double>(dash_state.max_rpm - 1200))
+        int raw_rpm = dash_state.rpm;
+        if (raw_rpm <= 0) {
+            smooth_rpm = 0;
+            session_max_rpm = 7500;
+        } else {
+            if (smooth_rpm == 0 || std::abs(raw_rpm - smooth_rpm) < 1800) {
+                smooth_rpm = raw_rpm;
+            }
+            if (dash_state.max_rpm > 4500 && dash_state.max_rpm < 18000) {
+                session_max_rpm = std::max(session_max_rpm, dash_state.max_rpm);
+            }
+        }
+
+        double ratio = (session_max_rpm > 2000 && smooth_rpm > 1200)
+            ? (static_cast<double>(smooth_rpm - 1200) / static_cast<double>(session_max_rpm - 1200))
             : 0.0;
         double pct = std::clamp((ratio - 0.35) / 0.62, 0.0, 1.0);
-        int active_leds = (dash_state.rpm > 1200) ? static_cast<int>(std::round(pct * 15.0)) : 0;
-        bool shift_flash = (pct >= 0.97) && ((std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count() / 80) % 2 == 0);
+        int active_leds = (smooth_rpm > 1200) ? static_cast<int>(std::round(pct * 15.0)) : 0;
+        bool shift_flash = (pct >= 0.97) && ((std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count() / 90) % 2 == 0);
         int state_key = shift_flash ? 99 : active_leds;
 
-        if (state_key == last_leds) return;
-        if (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_usb_t).count() < 70) return;
+        bool changed = (state_key != last_leds);
+        bool heartbeat = (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_hb_t).count() >= 400);
+        if (!changed && !heartbeat) return;
+        if (changed && !heartbeat && std::chrono::duration_cast<std::chrono::milliseconds>(now - last_usb_t).count() < 75) return;
+
         last_leds = state_key;
         last_usb_t = now;
+        last_hb_t = now;
 
         SerialHandle h = get_pxn_hid_fd();
         if (h == INVALID_SERIAL) return;
 
 #ifndef _WIN32
         static auto last_keepalive = std::chrono::steady_clock::now();
-        if (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_keepalive).count() >= 2500) {
+        if (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_keepalive).count() >= 1200) {
             last_keepalive = now;
             if (pxn_ctrl_fd_ != INVALID_SERIAL) {
                 std::array<uint8_t, 63> ka_pkt{};
@@ -220,7 +240,6 @@ namespace osw {
         }
 #endif
 
-        // Solo i 15 LED RPM: 5 Verdi -> 5 Rossi -> 5 Blu (tasti lasciati stabili in bianco)
         std::array<uint8_t, 64> rep_rpm{};
         rep_rpm[0] = 0xD1; rep_rpm[1] = 0x00; rep_rpm[2] = 0x0F; rep_rpm[3] = 0x01;
         for (int i = 0; i < 15; ++i) {
@@ -236,8 +255,22 @@ namespace osw {
 #ifdef _WIN32
         DWORD w = 0; ::WriteFile(h, rep_rpm.data(), 64, &w, nullptr);
 #else
-        if (::write(h, rep_rpm.data(), 64) < 0) close_pxn_hid();
+        if (::write(h, rep_rpm.data(), 64) < 0) { close_pxn_hid(); return; }
 #endif
+        // Mantiene i 18 tasti fissi in BIANCO ad ogni heartbeat (impedisce il ritorno ad arancione)
+        if (heartbeat) {
+            std::array<uint8_t, 64> b1{}; b1[0] = 0xD1; b1[1] = 0x00; b1[2] = 0x0C; b1[3] = 0x11;
+            std::array<uint8_t, 64> b2{}; b2[0] = 0xD1; b2[1] = 0x0C; b2[2] = 0x06; b2[3] = 0x11;
+            for (int i = 0; i < 12; ++i) { b1[4+i*3] = 0xFF; b1[5+i*3] = 0xFF; b1[6+i*3] = 0xFF; }
+            for (int i = 0; i < 6; ++i)  { b2[4+i*3] = 0xFF; b2[5+i*3] = 0xFF; b2[6+i*3] = 0xFF; }
+#ifdef _WIN32
+            ::WriteFile(h, b1.data(), 64, &w, nullptr);
+            ::WriteFile(h, b2.data(), 64, &w, nullptr);
+#else
+            ::write(h, b1.data(), 64);
+            ::write(h, b2.data(), 64);
+#endif
+        }
     }
 
     void MultiProtocolRouter::send_frame(const UdpSocket& out_sock, const std::string& ip_display, uint16_t porta_display,
