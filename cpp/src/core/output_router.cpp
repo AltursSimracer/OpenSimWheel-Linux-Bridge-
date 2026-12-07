@@ -161,6 +161,8 @@ namespace osw {
             ka_pkt[0] = 0x01; ka_pkt[1] = 0x81; ka_pkt[2] = 0x02;
             ::write(pxn_ctrl_fd_, ka_pkt.data(), 63);
             std::this_thread::sleep_for(std::chrono::milliseconds(30));
+            ::close(pxn_ctrl_fd_);
+            pxn_ctrl_fd_ = INVALID_SERIAL;
         }
 
         // 2. Sblocca il controller LED del GT ONE (0xD2 0x01 -> 0xD2 0x02 0x01 -> 0xD0 0x03)
@@ -228,17 +230,7 @@ namespace osw {
         SerialHandle h = get_pxn_hid_fd();
         if (h == INVALID_SERIAL) return;
 
-#ifndef _WIN32
-        static auto last_keepalive = std::chrono::steady_clock::now();
-        if (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_keepalive).count() >= 1200) {
-            last_keepalive = now;
-            if (pxn_ctrl_fd_ != INVALID_SERIAL) {
-                std::array<uint8_t, 63> ka_pkt{};
-                ka_pkt[0] = 0x01; ka_pkt[1] = 0x81; ka_pkt[2] = 0x02;
-                ::write(pxn_ctrl_fd_, ka_pkt.data(), 63);
-            }
-        }
-#endif
+
 
         std::array<uint8_t, 64> rep_rpm{};
         rep_rpm[0] = 0xD1; rep_rpm[1] = 0x00; rep_rpm[2] = 0x0F; rep_rpm[3] = 0x01;
