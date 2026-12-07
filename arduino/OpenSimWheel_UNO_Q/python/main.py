@@ -5,9 +5,39 @@ sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 sock.bind(("0.0.0.0", 20778))
 sock.settimeout(0.2)
 
-state = {"rpm": 0, "max_rpm": 8500, "speed": 0, "gear": "N", "fuel": 0.0, "fuel_laps": 0.0, "flag": "none", "ers": 0, "drs": 0, "abs": 0, "tc": 0, "bias": 58.0, "active": 0}
+state = {"rpm": 0, "max_rpm": 8500, "speed": 0, "gear": "N", "fuel": 0.0, "fuel_laps": 0.0, "flag": "none", "drs": 0, "abs": 0, "tc": 0, "bias": 58.0, "delta": "-.---", "d_sign": 0, "active": 0}
+ref = {"best_s1": 0.0, "best_s12": 0.0, "prev_best": 0.0, "last_seen_lap": 0.0}
 last_rx = 0.0
 lock = threading.Lock()
+
+def compute_delta(best_lap, last_lap, s1, s2):
+    if best_lap <= 0.0 and last_lap <= 0.0 and s1 <= 0.0:
+        ref["best_s1"] = ref["best_s12"] = ref["prev_best"] = ref["last_seen_lap"] = 0.0
+        return "-.---", 0
+    if last_lap > 0.0 and abs(last_lap - ref["last_seen_lap"]) > 0.001:
+        base = ref["prev_best"] if ref["prev_best"] > 0.0 else best_lap
+        ref["last_seen_lap"] = last_lap
+        if best_lap > 0.0 and (ref["prev_best"] == 0.0 or best_lap < ref["prev_best"]):
+            ref["prev_best"] = best_lap
+        if base > 0.0:
+            d = last_lap - base
+            return f"{d:+.3f}", (-1 if d < -0.001 else (1 if d > 0.001 else 0))
+    if s1 > 0.0 and s2 > 0.0:
+        s12 = s1 + s2
+        if ref["best_s12"] <= 0.0:
+            ref["best_s12"] = s12
+            return "-.---", 0
+        d = s12 - ref["best_s12"]
+        if d < 0.0: ref["best_s12"] = s12
+        return f"{d:+.3f}", (-1 if d < -0.001 else (1 if d > 0.001 else 0))
+    if s1 > 0.0 and s2 <= 0.0:
+        if ref["best_s1"] <= 0.0:
+            ref["best_s1"] = s1
+            return "-.---", 0
+        d = s1 - ref["best_s1"]
+        if d < 0.0: ref["best_s1"] = s1
+        return f"{d:+.3f}", (-1 if d < -0.001 else (1 if d > 0.001 else 0))
+    return state["delta"], state["d_sign"]
 
 def udp_loop():
     global last_rx
@@ -17,13 +47,14 @@ def udp_loop():
             msg = json.loads(data.decode("utf-8", errors="ignore"))
             if msg.get("protocol") == "OSW_OPEN_TELEMETRY_V1":
                 with lock:
-                    for k in ("rpm", "speed", "ers", "drs", "abs", "tc"): state[k] = int(msg.get(k, 0))
+                    for k in ("rpm", "speed", "drs", "abs", "tc"): state[k] = int(msg.get(k, 0))
                     state["max_rpm"] = max(1, int(msg.get("max_rpm", 8500)))
                     state["gear"] = str(msg.get("gear", "N"))
                     state["fuel"] = float(msg.get("fuel", 0.0))
                     state["fuel_laps"] = float(msg.get("fuel_laps", 0.0))
                     state["flag"] = str(msg.get("flag", "none"))
                     state["bias"] = float(msg.get("bias", 58.0))
+                    state["delta"], state["d_sign"] = compute_delta(float(msg.get("best_lap", 0.0)), float(msg.get("last_lap", 0.0)), float(msg.get("s1", 0.0)), float(msg.get("s2", 0.0)))
                     state["active"] = 1
                     last_rx = time.monotonic()
         except socket.timeout:
@@ -36,7 +67,7 @@ threading.Thread(target=udp_loop, daemon=True).start()
 
 def get_telemetry() -> str:
     with lock:
-        return f"{state['active']}|{state['gear']}|{state['rpm']}|{state['max_rpm']}|{state['speed']}|{state['fuel']:.2f}|{state['fuel_laps']:.1f}|{state['flag']}|{state['ers']}|{state['drs']}|{state['abs']}|{state['tc']}|{state['bias']:.1f}"
+        return f"{state['active']}|{state['gear']}|{state['rpm']}|{state['max_rpm']}|{state['speed']}|{state['fuel']:.2f}|{state['fuel_laps']:.1f}|{state['flag']}|{state['delta']}|{state['d_sign']}|{state['drs']}|{state['abs']}|{state['tc']}|{state['bias']:.1f}"
 
 Bridge.provide("get_telemetry", get_telemetry)
 App.run()

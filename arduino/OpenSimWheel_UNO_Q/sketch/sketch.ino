@@ -21,9 +21,9 @@ Arduino_GFX *gfx = new Arduino_ILI9486(bus, TFT_RST, 1);
 #define COL_RED 0xF800
 #define COL_BLUE 0x1C9F
 
-String curGear = "N", prevGear = "", curFlag = "none", prevFlag = "";
+String curGear = "N", prevGear = "", curFlag = "none", prevFlag = "", curDelta = "-.---", prevDelta = "";
 int curSpeed = 0, prevSpeed = -1, curRpm = 0, prevRpm = -1, curMaxRpm = 8500;
-int curErs = 0, prevErs = -1, curDrs = 0, prevDrs = -1, curAbs = 0, prevAbs = -1, curTc = 0, prevTc = -1, curActive = 0, prevActive = -1;
+int curDsign = 0, prevDsign = -9, curDrs = 0, prevDrs = -1, curAbs = 0, prevAbs = -1, curTc = 0, prevTc = -1, curActive = 0, prevActive = -1;
 float curFuel = 0.0f, prevFuel = -1.0f, curFuelLaps = 0.0f, prevFuelLaps = -1.0f, curBias = 58.0f, prevBias = -1.0f;
 
 String nextTok(const String& s, int& pos) {
@@ -49,7 +49,7 @@ void drawStaticLayout() {
   gfx->drawRect(2, 2, 476, 316, COL_BORDER);
   drawGridBox(8, 8, 142, 92, "FUEL / LAPS", 0x1926);
   drawGridBox(8, 108, 142, 92, "LIGHTS / FLAG", 0x1926);
-  drawGridBox(8, 208, 142, 102, "ERS BATTERY", 0x1926);
+  drawGridBox(8, 208, 142, 102, "LAP DELTA", 0x1926);
   drawGridBox(158, 8, 164, 76, "SPEED KM/H", COL_CARD);
   gfx->fillRoundRect(158, 92, 164, 166, 10, COL_BG);
   gfx->drawRoundRect(158, 92, 164, 166, 10, RGB565_WHITE);
@@ -90,15 +90,16 @@ void renderTelemetry() {
     gfx->setTextColor(fFg, fBg);
     gfx->setTextSize(2); gfx->setCursor(20, 173); gfx->print(fTxt);
   }
-  if (curErs != prevErs) {
-    prevErs = curErs;
-    snprintf(buf, sizeof(buf), "%3d%%", curErs);
-    gfx->setTextColor(COL_GREEN, COL_BG);
-    gfx->setTextSize(3); gfx->setCursor(44, 244); gfx->print(buf);
-    int barW = map(constrain(curErs, 0, 100), 0, 100, 0, 118);
-    gfx->drawRect(19, 280, 120, 16, COL_BORDER);
-    gfx->fillRect(20, 281, barW, 14, COL_GREEN);
-    gfx->fillRect(20 + barW, 281, 118 - barW, 14, COL_BG);
+  if (curDelta != prevDelta || curDsign != prevDsign) {
+    prevDelta = curDelta; prevDsign = curDsign;
+    uint16_t dBg = (curDsign < 0) ? COL_GREEN : ((curDsign > 0) ? COL_RED : 0x18E3);
+    uint16_t dFg = (curDsign < 0) ? COL_BG : ((curDsign > 0) ? RGB565_WHITE : COL_LABEL);
+    gfx->fillRoundRect(16, 238, 126, 62, 6, dBg);
+    gfx->setTextColor(dFg, dBg);
+    gfx->setTextSize(3);
+    int tx = 16 + max(4, (126 - (int)curDelta.length() * 18) / 2);
+    gfx->setCursor(tx, 258);
+    gfx->print(curDelta);
   }
   if (curSpeed != prevSpeed) {
     prevSpeed = curSpeed;
@@ -159,7 +160,8 @@ void loop() {
     curFuel = nextTok(raw, pos).toFloat();
     curFuelLaps = nextTok(raw, pos).toFloat();
     curFlag = nextTok(raw, pos);
-    curErs = nextTok(raw, pos).toInt();
+    curDelta = nextTok(raw, pos);
+    curDsign = nextTok(raw, pos).toInt();
     curDrs = nextTok(raw, pos).toInt();
     curAbs = nextTok(raw, pos).toInt();
     curTc = nextTok(raw, pos).toInt();
