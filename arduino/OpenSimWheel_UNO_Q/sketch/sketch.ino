@@ -164,10 +164,10 @@ void renderTelemetry() {
     prevFlag = curFlag;
     uint16_t fBg = COL_GREEN, fFg = COL_BG;
     const char* fTxt = "GRN";
-    if (curFlag == "yellow") { fBg = COL_YELLOW; fTxt = "YEL"; }
-    else if (curFlag == "blue") { fBg = COL_BLUE; fFg = RGB565_WHITE; fTxt = "BLU"; }
-    else if (curFlag == "red") { fBg = COL_RED; fFg = RGB565_WHITE; fTxt = "RED"; }
-    else if (curFlag == "pit") { fBg = COL_GOLD; fTxt = "PIT"; }
+    if (curFlag == "y") { fBg = COL_YELLOW; fTxt = "YEL"; }
+    else if (curFlag == "b") { fBg = COL_BLUE; fFg = RGB565_WHITE; fTxt = "BLU"; }
+    else if (curFlag == "r") { fBg = COL_RED; fFg = RGB565_WHITE; fTxt = "RED"; }
+    else if (curFlag == "p") { fBg = COL_GOLD; fTxt = "PIT"; }
     gfx->fillRoundRect(220, 228, 40, 16, 3, fBg);
     gfx->setTextColor(fFg, fBg);
     gfx->setTextSize(1);
@@ -254,7 +254,7 @@ void loop() {
     curRpm = nextTok(raw, pos).toInt();
     curMaxRpm = nextTok(raw, pos).toInt();
     curSpeed = nextTok(raw, pos).toInt();
-    curFuel = nextTok(raw, pos).toFloat();
+    curFuel = nextTok(raw, pos).toInt() / 10.0f;
     curFuelLaps = nextTok(raw, pos).toInt();
     curFlag = nextTok(raw, pos);
     curDelta = nextTok(raw, pos);
@@ -262,15 +262,15 @@ void loop() {
     curDrs = nextTok(raw, pos).toInt();
     curAbs = nextTok(raw, pos).toInt();
     curTc = nextTok(raw, pos).toInt();
-    curBias = nextTok(raw, pos).toFloat();
+    curBias = nextTok(raw, pos).toInt() / 10.0f;
     curLapStr = nextTok(raw, pos);
     lastLapStr = nextTok(raw, pos);
     bestLapStr = nextTok(raw, pos);
     curPos = nextTok(raw, pos).toInt();
     curLapNum = nextTok(raw, pos).toInt();
     for (int i = 0; i < 4; i++) curT[i] = nextTok(raw, pos).toInt();
-    for (int i = 0; i < 4; i++) curP[i] = nextTok(raw, pos).toFloat();
+    for (int i = 0; i < 4; i++) curP[i] = nextTok(raw, pos).toInt() / 10.0f;
     renderTelemetry();
   }
-  delay(20);
+  delay(120);
 }
