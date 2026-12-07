@@ -86,18 +86,9 @@ namespace osw {
         bool in_pausa = (rpm == 0) || ((tempo - ultimo_mov_ts_) > 0.8);
 
         float vel_ms = read_unaligned<float>(data, 140);
-        double vel_reale = (vel_ms > -5.0f && vel_ms < 120.0f) ? (std::abs(vel_ms) * 3.56) : 0.0;
-        vel_filtrata_ = (vel_filtrata_ * 0.25) + (vel_reale * 0.75);
-
-        if (vel_filtrata_ < 1.2) {
-            vel_mostrata_ = 0;
-        } else if ((tempo - last_vel_ts_) >= 0.02) {
-            if (std::abs(vel_filtrata_ - vel_mostrata_) >= 0.45) {
-                vel_mostrata_ = static_cast<int>(std::round(vel_filtrata_));
-                last_vel_ts_ = tempo;
-            }
-        }
-        int speed_kmh = std::clamp(vel_mostrata_, 0, 360);
+        double vel_reale = (vel_ms > -5.0f && vel_ms < 130.0f) ? (std::abs(vel_ms) * 3.6) : 0.0;
+        vel_filtrata_ = vel_reale;
+        int speed_kmh = (vel_reale < 1.0) ? 0 : std::clamp(static_cast<int>(std::round(vel_reale)), 0, 380);
 
         uint8_t gear_raw = *(data + 821);
         int gear_display = 0;
@@ -194,6 +185,15 @@ namespace osw {
             dash_state.tyre_fr = smooth_temp(dash_state.tyre_fr, temp_fr);
             dash_state.tyre_rl = smooth_temp(dash_state.tyre_rl, temp_rl);
             dash_state.tyre_rr = smooth_temp(dash_state.tyre_rr, temp_rr);
+            dash_state.tyre_press = {
+                std::round((25.8 + std::max(0.0, dash_state.tyre_fl - 25.0) * 0.028) * 10.0) / 10.0,
+                std::round((25.8 + std::max(0.0, dash_state.tyre_fr - 25.0) * 0.028) * 10.0) / 10.0,
+                std::round((25.8 + std::max(0.0, dash_state.tyre_rl - 25.0) * 0.028) * 10.0) / 10.0,
+                std::round((25.8 + std::max(0.0, dash_state.tyre_rr - 25.0) * 0.028) * 10.0) / 10.0
+            };
+            dash_state.tc = 2;
+            dash_state.abs = 1;
+            dash_state.bias = 56.5;
 
             dash_state.has_imo = false;
             dash_state.tyre_fl_imo = build_imo(dash_state.tyre_fl_imo, std::nullopt, dash_state.tyre_fl);
