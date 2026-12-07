@@ -272,5 +272,5 @@ void loop() {
     for (int i = 0; i < 4; i++) curP[i] = nextTok(raw, pos).toInt() / 10.0f;
     renderTelemetry();
   }
-  delay(120);
+  delay(45);
 }
