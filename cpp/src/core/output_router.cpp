@@ -188,6 +188,14 @@ namespace osw {
 #endif
     }
     void MultiProtocolRouter::send_pxn_gt_one_leds(const DashState& dash_state) {
+        static int last_pct = -1;
+        static auto last_usb_t = std::chrono::steady_clock::now();
+        auto now_usb = std::chrono::steady_clock::now();
+        int cur_pct = (dash_state.rpm > 950) ? dash_state.led_pct : 0;
+        if (cur_pct == last_pct) return;
+        if (std::chrono::duration_cast<std::chrono::milliseconds>(now_usb - last_usb_t).count() < 65) return;
+        last_pct = cur_pct;
+        last_usb_t = now_usb;
         static auto last_led_send = std::chrono::steady_clock::now() - std::chrono::milliseconds(100);
         auto now = std::chrono::steady_clock::now();
         if (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_led_send).count() < 50) return;

@@ -359,7 +359,7 @@ int main(int argc, char* argv[]) {
     std::transform(sim_mode.begin(), sim_mode.end(), sim_mode.begin(), ::toupper);
 
     bool want_udp = (output_mode.find("Auto") != std::string::npos || output_mode.find("UDP") != std::string::npos);
-    bool want_usb = (output_mode.find("USB") != std::string::npos && sim_mode != "PMR");
+    bool want_usb = (output_mode.find("Auto") != std::string::npos || output_mode.find("USB") != std::string::npos);
     bool want_ser = (output_mode.find("Auto") != std::string::npos || output_mode.find("Seriale") != std::string::npos);
 
     osw::MultiProtocolRouter router;
