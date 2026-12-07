@@ -1,0 +1,170 @@
+#include <Arduino_GFX_Library.h>
+#include <Arduino_RouterBridge.h>
+
+#define TFT_RD A0
+#define TFT_WR A1
+#define TFT_DC A2
+#define TFT_CS A3
+#define TFT_RST A4
+
+Arduino_DataBus *bus = new Arduino_SWPAR8(TFT_DC, TFT_CS, TFT_WR, TFT_RD, 8, 9, 2, 3, 4, 5, 6, 7);
+Arduino_GFX *gfx = new Arduino_ILI9486(bus, TFT_RST, 1);
+
+#define COL_BG 0x0000
+#define COL_CARD 0x10A2
+#define COL_BORDER 0x4228
+#define COL_LABEL 0x9CD3
+#define COL_GEAR_LIME 0x9FE0
+#define COL_AMBER 0xFD20
+#define COL_CYAN 0x07FF
+#define COL_GREEN 0x07E0
+#define COL_RED 0xF800
+#define COL_BLUE 0x1C9F
+
+String curGear = "N", prevGear = "", curFlag = "none", prevFlag = "";
+int curSpeed = 0, prevSpeed = -1, curRpm = 0, prevRpm = -1, curMaxRpm = 8500;
+int curErs = 0, prevErs = -1, curDrs = 0, prevDrs = -1, curAbs = 0, prevAbs = -1, curTc = 0, prevTc = -1, curActive = 0, prevActive = -1;
+float curFuel = 0.0f, prevFuel = -1.0f, curFuelLaps = 0.0f, prevFuelLaps = -1.0f, curBias = 58.0f, prevBias = -1.0f;
+
+String nextTok(const String& s, int& pos) {
+  int sep = s.indexOf('|', pos);
+  if (sep < 0) { String out = s.substring(pos); pos = s.length(); return out; }
+  String out = s.substring(pos, sep);
+  pos = sep + 1;
+  return out;
+}
+
+void drawGridBox(int x, int y, int w, int h, const char* title, uint16_t hdrCol = COL_CARD) {
+  gfx->fillRoundRect(x, y, w, h, 6, COL_BG);
+  gfx->drawRoundRect(x, y, w, h, 6, COL_BORDER);
+  gfx->fillRoundRect(x + 1, y + 1, w - 2, 22, 5, hdrCol);
+  gfx->setTextColor(RGB565_WHITE, hdrCol);
+  gfx->setTextSize(1);
+  gfx->setCursor(x + (w - (int)strlen(title) * 6) / 2, y + 7);
+  gfx->print(title);
+}
+
+void drawStaticLayout() {
+  gfx->fillScreen(COL_BG);
+  gfx->drawRect(2, 2, 476, 316, COL_BORDER);
+  drawGridBox(8, 8, 142, 92, "FUEL / LAPS", 0x1926);
+  drawGridBox(8, 108, 142, 92, "LIGHTS / FLAG", 0x1926);
+  drawGridBox(8, 208, 142, 102, "ERS BATTERY", 0x1926);
+  drawGridBox(158, 8, 164, 76, "SPEED KM/H", COL_CARD);
+  gfx->fillRoundRect(158, 92, 164, 166, 10, COL_BG);
+  gfx->drawRoundRect(158, 92, 164, 166, 10, RGB565_WHITE);
+  gfx->fillRoundRect(158, 266, 164, 44, 6, COL_CARD);
+  gfx->drawRoundRect(158, 266, 164, 44, 6, COL_BORDER);
+  drawGridBox(330, 8, 142, 92, "ENGINE RPM", 0x4000);
+  drawGridBox(330, 108, 142, 92, "DRS / BIAS", 0x1926);
+  drawGridBox(330, 208, 142, 102, "ABS  |  TC", 0x1926);
+}
+
+void renderTelemetry() {
+  char buf[20];
+  if (fabs(curFuel - prevFuel) >= 0.05f || fabs(curFuelLaps - prevFuelLaps) >= 0.1f) {
+    prevFuel = curFuel; prevFuelLaps = curFuelLaps;
+    snprintf(buf, sizeof(buf), "%5.2f", curFuel);
+    gfx->setTextColor((curFuel > 0.0f && curFuel < 3.0f) ? COL_RED : RGB565_WHITE, COL_BG);
+    gfx->setTextSize(3); gfx->setCursor(26, 40); gfx->print(buf);
+    snprintf(buf, sizeof(buf), "EST: %4.1f LAPS", curFuelLaps);
+    gfx->setTextColor(COL_CYAN, COL_BG);
+    gfx->setTextSize(1); gfx->setCursor(34, 76); gfx->print(buf);
+  }
+  if (curFlag != prevFlag || curActive != prevActive) {
+    prevFlag = curFlag;
+    gfx->fillRect(14, 134, 130, 60, COL_BG);
+    uint16_t lBg = curActive ? COL_BLUE : 0x18E3;
+    gfx->fillRoundRect(18, 138, 122, 24, 4, lBg);
+    gfx->setTextColor(RGB565_WHITE, lBg);
+    gfx->setTextSize(2); gfx->setCursor(24, 143);
+    gfx->print(curActive ? "LIGHTS ON" : "LIGHTS OFF");
+
+    uint16_t fBg = COL_GREEN, fFg = COL_BG;
+    const char* fTxt = "GREEN FLAG";
+    if (curFlag == "yellow") { fBg = COL_AMBER; fTxt = "YELLOW FLG"; }
+    else if (curFlag == "blue") { fBg = COL_BLUE; fFg = RGB565_WHITE; fTxt = "BLUE FLAG"; }
+    else if (curFlag == "red") { fBg = COL_RED; fFg = RGB565_WHITE; fTxt = "RED FLAG"; }
+    else if (curFlag == "pit") { fBg = COL_AMBER; fTxt = "PIT LIMIT"; }
+    gfx->fillRoundRect(18, 168, 122, 24, 4, fBg);
+    gfx->setTextColor(fFg, fBg);
+    gfx->setTextSize(2); gfx->setCursor(20, 173); gfx->print(fTxt);
+  }
+  if (curErs != prevErs) {
+    prevErs = curErs;
+    snprintf(buf, sizeof(buf), "%3d%%", curErs);
+    gfx->setTextColor(COL_GREEN, COL_BG);
+    gfx->setTextSize(3); gfx->setCursor(44, 244); gfx->print(buf);
+    int barW = map(constrain(curErs, 0, 100), 0, 100, 0, 118);
+    gfx->drawRect(19, 280, 120, 16, COL_BORDER);
+    gfx->fillRect(20, 281, barW, 14, COL_GREEN);
+    gfx->fillRect(20 + barW, 281, 118 - barW, 14, COL_BG);
+  }
+  if (curSpeed != prevSpeed) {
+    prevSpeed = curSpeed;
+    snprintf(buf, sizeof(buf), "%3d", curSpeed);
+    gfx->setTextColor(RGB565_WHITE, COL_BG);
+    gfx->setTextSize(4); gfx->setCursor(204, 42); gfx->print(buf);
+  }
+  if (curGear != prevGear) {
+    prevGear = curGear;
+    gfx->fillRect(176, 110, 128, 132, COL_BG);
+    uint16_t gCol = (curGear == "R" || curGear == "-1") ? COL_AMBER : ((curGear == "N" || curGear.length() == 0) ? COL_CYAN : COL_GEAR_LIME);
+    gfx->setTextColor(gCol, COL_BG);
+    gfx->setTextSize(13); gfx->setCursor(204, 126);
+    gfx->print((curGear == "-1") ? "R" : ((curGear.length() == 0) ? "N" : curGear));
+  }
+  if (curRpm != prevRpm) {
+    prevRpm = curRpm;
+    snprintf(buf, sizeof(buf), "%5d", curRpm);
+    gfx->setTextColor((curMaxRpm > 0 && curRpm >= (int)(curMaxRpm * 0.94f)) ? COL_RED : COL_AMBER, COL_BG);
+    gfx->setTextSize(3); gfx->setCursor(352, 50); gfx->print(buf);
+  }
+  if (curDrs != prevDrs || fabs(curBias - prevBias) >= 0.1f) {
+    prevDrs = curDrs; prevBias = curBias;
+    uint16_t dBg = (curDrs > 0) ? COL_GREEN : 0x18E3;
+    gfx->fillRoundRect(342, 138, 118, 28, 5, dBg);
+    gfx->setTextColor((curDrs > 0) ? COL_BG : COL_LABEL, dBg);
+    gfx->setTextSize(2); gfx->setCursor(382, 145); gfx->print("DRS");
+    snprintf(buf, sizeof(buf), "BB: %4.1f%%", curBias);
+    gfx->setTextColor(RGB565_WHITE, COL_BG);
+    gfx->setTextSize(2); gfx->setCursor(344, 174); gfx->print(buf);
+  }
+  if (curAbs != prevAbs || curTc != prevTc) {
+    prevAbs = curAbs; prevTc = curTc;
+    snprintf(buf, sizeof(buf), "%2d | %-2d", curAbs, curTc);
+    gfx->setTextColor(COL_CYAN, COL_BG);
+    gfx->setTextSize(3); gfx->setCursor(338, 252); gfx->print(buf);
+  }
+  if (curActive != prevActive) {
+    prevActive = curActive;
+    gfx->fillRect(166, 274, 148, 28, COL_CARD);
+    gfx->setTextColor(curActive ? COL_GREEN : COL_AMBER, COL_CARD);
+    gfx->setTextSize(2); gfx->setCursor(178, 281);
+    gfx->print(curActive ? "OSW LIVE" : "STANDBY");
+  }
+}
+
+void setup() { gfx->begin(); drawStaticLayout(); renderTelemetry(); Bridge.begin(); }
+
+void loop() {
+  String raw;
+  if (Bridge.call("get_telemetry").result(raw)) {
+    int pos = 0;
+    curActive = nextTok(raw, pos).toInt();
+    curGear = nextTok(raw, pos);
+    curRpm = nextTok(raw, pos).toInt();
+    curMaxRpm = nextTok(raw, pos).toInt();
+    curSpeed = nextTok(raw, pos).toInt();
+    curFuel = nextTok(raw, pos).toFloat();
+    curFuelLaps = nextTok(raw, pos).toFloat();
+    curFlag = nextTok(raw, pos);
+    curErs = nextTok(raw, pos).toInt();
+    curDrs = nextTok(raw, pos).toInt();
+    curAbs = nextTok(raw, pos).toInt();
+    curTc = nextTok(raw, pos).toInt();
+    curBias = nextTok(raw, pos).toFloat();
+    renderTelemetry();
+  }
+  delay(20);
+}

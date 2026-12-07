@@ -369,8 +369,10 @@ namespace osw {
         if (enable_open_json_udp_ && !ip_display.empty() && (frame_ % 2 == 0)) {
             char json_buf[512];
             int len = std::snprintf(json_buf, sizeof(json_buf),
-                "{\"protocol\":\"OSW_OPEN_TELEMETRY_V1\",\"gear\":\"%s\",\"speed\":%d,\"rpm\":%d,\"max_rpm\":%d}",
-                dash_state.gear.c_str(), dash_state.speed, dash_state.rpm, dash_state.max_rpm);
+                "{\"protocol\":\"OSW_OPEN_TELEMETRY_V1\",\"gear\":\"%s\",\"speed\":%d,\"rpm\":%d,\"max_rpm\":%d,\"fuel\":%.2f,\"fuel_laps\":%.1f,\"flag\":\"%s\",\"ers\":%.0f,\"drs\":%d,\"abs\":%d,\"tc\":%d,\"bias\":%.1f}",
+                dash_state.gear.c_str(), dash_state.speed, dash_state.rpm, dash_state.max_rpm,
+                dash_state.fuel, dash_state.fuel_laps, dash_state.flag.c_str(),
+                dash_state.ers, dash_state.drs, dash_state.abs, dash_state.tc, dash_state.bias);
             if (len > 0 && len < static_cast<int>(sizeof(json_buf))) out_sock.send_to(json_buf, static_cast<size_t>(len), ip_display, open_json_port_);
         }
         SerialHandle sfd = enable_serial_ ? get_serial_fd() : INVALID_SERIAL;

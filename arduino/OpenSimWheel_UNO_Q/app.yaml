@@ -1,0 +1,3 @@
+name: OpenSimWheel Telemetry
+icon: 🏎️
+description: Live SimRacing RPM & Gear Telemetry from OpenSimWheel Hub via Wi-Fi UDP (port 20778).
