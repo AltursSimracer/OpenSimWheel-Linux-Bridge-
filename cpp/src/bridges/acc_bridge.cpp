@@ -62,6 +62,8 @@ void AccBridge::poll_shm_socket() {
         if (n >= 40 && std::memcmp(pkt.data(), "ACCS", 4) == 0) {
             int32_t rpms = read_unaligned<int32_t>(pkt.data(), 4);
             int32_t max_rpm = read_unaligned<int32_t>(pkt.data(), 8);
+            int32_t gear = read_unaligned<int32_t>(pkt.data(), 12);
+            float speed_kmh = read_unaligned<float>(pkt.data(), 16);
             float fuel = read_unaligned<float>(pkt.data(), 20);
             float t_fl = read_unaligned<float>(pkt.data(), 24);
             float t_fr = read_unaligned<float>(pkt.data(), 28);
@@ -70,6 +72,8 @@ void AccBridge::poll_shm_socket() {
 
             if (rpms >= 0 && rpms <= 18000) shm_rpm_ = rpms;
             if (max_rpm >= 5000 && max_rpm <= 18000) shm_max_rpm_ = max_rpm;
+            shm_gear_ = gear;
+            shm_speed_ = std::clamp(static_cast<int>(std::round(speed_kmh)), 0, 450);
             if (fuel >= 0.0f && fuel <= 200.0f) shm_fuel_ = fuel;
 
             int fl_f = ema_main_.filter(0, t_fl, 75.0);
@@ -188,12 +192,63 @@ void AccBridge::process_packet(const uint8_t* data, size_t len,
                                DashState& dash_state,
                                std::mutex& dash_mtx,
                                MultiProtocolRouter& router) {
-    if (!data || len < 2) return;
     double tempo = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
     float session_time = std::chrono::duration<float>(std::chrono::steady_clock::now() - start_mono_).count();
 
-    last_rx_ts_ = tempo;
     poll_shm_socket();
+    if (data && len >= 84 && std::memcmp(data, "ACCS", 4) == 0) {
+        int32_t rpms = read_unaligned<int32_t>(data, 4);
+        int32_t max_rpm = read_unaligned<int32_t>(data, 8);
+        int32_t gear = read_unaligned<int32_t>(data, 12);
+        float speed_kmh = read_unaligned<float>(data, 16);
+        float fuel = read_unaligned<float>(data, 20);
+        int32_t tc = read_unaligned<int32_t>(data, 72);
+        int32_t abs_v = read_unaligned<int32_t>(data, 76);
+        float bb = read_unaligned<float>(data, 80);
+
+        DashState snapshot{};
+        snapshot.rpm = std::clamp(rpms, 0, 18000);
+        snapshot.max_rpm = (max_rpm > 1000) ? max_rpm : 8200;
+        snapshot.speed = std::clamp(static_cast<int>(std::round(speed_kmh)), 0, 450);
+        if (gear == 0) snapshot.gear = "R";
+        else if (gear == 1) snapshot.gear = "N";
+        else snapshot.gear = std::to_string(gear - 1);
+        snapshot.fuel = fuel;
+        snapshot.tc = tc;
+        snapshot.abs = abs_v;
+        snapshot.brake_bias = bb;
+        {
+            std::lock_guard<std::mutex> lk(dash_mtx);
+            dash_state = snapshot;
+        }
+        std::vector<std::vector<uint8_t>> empty_pkts;
+        router.send_frame(out_sock, ip_display, porta_display, snapshot, empty_pkts);
+        return;
+    }
+    if (!data || len < 2) {
+        if (shm_rpm_ > 0 || (tempo - shm_ts_) < 2.0) {
+            DashState snapshot{};
+            snapshot.rpm = shm_rpm_;
+            snapshot.max_rpm = (shm_max_rpm_ > 1000) ? shm_max_rpm_ : 8200;
+            snapshot.speed = shm_speed_;
+            if (shm_gear_ == 0) snapshot.gear = "R";
+            else if (shm_gear_ == 1) snapshot.gear = "N";
+            else snapshot.gear = std::to_string(shm_gear_ - 1);
+            snapshot.fuel = shm_fuel_;
+            snapshot.tc = shm_tc_;
+            snapshot.abs = shm_abs_;
+            snapshot.brake_bias = shm_bb_;
+            snapshot.flag = shm_flag_;
+            {
+                std::lock_guard<std::mutex> lk(dash_mtx);
+                dash_state = snapshot;
+            }
+            std::vector<std::vector<uint8_t>> empty_pkts;
+            router.send_frame(out_sock, ip_display, porta_display, snapshot, empty_pkts);
+        }
+        return;
+    }
+    last_rx_ts_ = tempo;
     uint8_t msg_type = *data;
 
     if (msg_type == 1 && len >= 6) {

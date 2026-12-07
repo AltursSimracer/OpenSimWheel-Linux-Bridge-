@@ -54,9 +54,12 @@ namespace osw {
             if (!entry.is_directory(ec)) continue;
             std::string fname = entry.path().filename().string();
             if (!std::all_of(fname.begin(), fname.end(), ::isdigit)) continue;
-            std::ifstream f(entry.path() / "cmdline", std::ios::binary);
-            if (!f.is_open()) continue;
-            std::string cmd((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+            std::string cmd;
+            try {
+                std::ifstream f(entry.path() / "cmdline", std::ios::binary);
+                if (!f.is_open()) continue;
+                cmd.assign((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+            } catch (...) { continue; }
             if (cmd.find("--type=") != std::string::npos) continue;
             if (cmd.find("Le Mans Ultimate.exe") != std::string::npos) return {static_cast<ProcessId>(std::stoi(fname)), true};
             if (cmd.find("rFactor2.exe") != std::string::npos) return {static_cast<ProcessId>(std::stoi(fname)), false};

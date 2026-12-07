@@ -1,3 +1,4 @@
+#include <fstream>
 #include <thread>
 #include "osw/output_router.hpp"
 #include <cstdio>
@@ -114,65 +115,75 @@ namespace osw {
         ::SetupDiDestroyDeviceInfoList(devInfo);
         return INVALID_SERIAL;
 #else
-        DIR* dir = ::opendir("/dev");
-        if (!dir) return INVALID_SERIAL;
-        struct dirent* ent = nullptr;
-        while ((ent = ::readdir(dir)) != nullptr) {
-            if (std::strncmp(ent->d_name, "hidraw", 6) != 0) continue;
-            std::string path = std::string("/dev/") + ent->d_name;
-            int fd = ::open(path.c_str(), O_RDWR | O_NONBLOCK);
-            if (fd < 0) continue;
-            hidraw_devinfo info{};
-            int desc_size = 0;
-            if (::ioctl(fd, HIDIOCGRAWINFO, &info) >= 0 && info.vendor == 0x36E6 && info.product == 0x4003 && ::ioctl(fd, HIDIOCGRDESCSIZE, &desc_size) >= 0 && desc_size >= 1000) {
-                ::closedir(dir);
-                pxn_hid_fd_ = fd;
-                // 0. Commuta la base VD10 in SimHub Mode (interfaccia controllo 29 byte: 01 FD 0B)
-                DIR* cdir = ::opendir("/dev");
-                if (cdir) {
-                    struct dirent* cent = nullptr;
-                    while ((cent = ::readdir(cdir)) != nullptr) {
-                        if (std::strncmp(cent->d_name, "hidraw", 6) != 0) continue;
-                        std::string cpath = std::string("/dev/") + cent->d_name;
-                        int cfd = ::open(cpath.c_str(), O_RDWR | O_NONBLOCK);
-                        if (cfd < 0) continue;
-                        hidraw_devinfo cinfo{}; int csz = 0;
-                        if (::ioctl(cfd, HIDIOCGRAWINFO, &cinfo) >= 0 && cinfo.vendor == 0x36E6 && cinfo.product == 0x4003 && ::ioctl(cfd, HIDIOCGRDESCSIZE, &csz) >= 0 && csz == 29) {
-                            std::array<uint8_t, 63> mode_pkt{};
-                            mode_pkt[0] = 0x01; mode_pkt[1] = 0xFD; mode_pkt[2] = 0x0B;
-                            ::write(cfd, mode_pkt.data(), 63);
-                            ::close(cfd);
-                            std::this_thread::sleep_for(std::chrono::milliseconds(50));
-                            break;
-                        }
-                        ::close(cfd);
-                    }
-                    ::closedir(cdir);
-                }
-                // Handshake SimHub-exact per sbloccare la modalita LED esterni sul PXN GT ONE
-                std::array<uint8_t, 64> init1{}; init1[0] = 0xD2; init1[1] = 0x01;
-                std::array<uint8_t, 64> init2{}; init2[0] = 0xD2; init2[1] = 0x02; init2[2] = 0x01;
-                std::array<uint8_t, 64> init3{}; init3[0] = 0xD0; init3[1] = 0x03;
-                ::write(pxn_hid_fd_, init1.data(), 64);
-                std::this_thread::sleep_for(std::chrono::milliseconds(15));
-                ::write(pxn_hid_fd_, init2.data(), 64);
-                std::this_thread::sleep_for(std::chrono::milliseconds(15));
-                ::write(pxn_hid_fd_, init3.data(), 64);
-                std::this_thread::sleep_for(std::chrono::milliseconds(15));
-                // Imposta subito i 18 pulsanti in bianco all'avvio del bridge
-                std::array<uint8_t, 64> b1{}; b1[0] = 0xD1; b1[1] = 0x00; b1[2] = 0x0C; b1[3] = 0x11;
-                std::array<uint8_t, 64> b2{}; b2[0] = 0xD1; b2[1] = 0x0C; b2[2] = 0x06; b2[3] = 0x11;
-                for (int i = 0; i < 12; ++i) { b1[4+i*3] = 0xC0; b1[5+i*3] = 0xC0; b1[6+i*3] = 0xC0; }
-                for (int i = 0; i < 6; ++i)  { b2[4+i*3] = 0xC0; b2[5+i*3] = 0xC0; b2[6+i*3] = 0xC0; }
-                ::write(pxn_hid_fd_, b1.data(), 64);
-                ::write(pxn_hid_fd_, b2.data(), 64);
-                std::printf("[PXN GT ONE] Connesso e sbloccato su %s\n", path.c_str());
-                return pxn_hid_fd_;
+        int fd_main = -1;
+        int fd_ctrl = -1;
+        std::string main_path;
+
+        for (int idx = 0; idx < 64; ++idx) {
+            std::string hname = "hidraw" + std::to_string(idx);
+            std::string uev_path = "/sys/class/hidraw/" + hname + "/device/uevent";
+            std::string rdesc_path = "/sys/class/hidraw/" + hname + "/device/report_descriptor";
+            std::ifstream uev(uev_path);
+            if (!uev.is_open()) continue;
+            std::string txt((std::istreambuf_iterator<char>(uev)), std::istreambuf_iterator<char>());
+            std::transform(txt.begin(), txt.end(), txt.begin(), [](unsigned char c){ return std::toupper(c); });
+            if (txt.find("36E6") == std::string::npos || txt.find("4003") == std::string::npos) continue;
+
+            std::ifstream rdesc(rdesc_path, std::ios::binary | std::ios::ate);
+            if (!rdesc.is_open()) continue;
+            std::streamsize sz = rdesc.tellg();
+
+            std::string dev_path = "/dev/" + hname;
+            if (sz >= 1000 && fd_main < 0) {
+                fd_main = ::open(dev_path.c_str(), O_RDWR | O_NONBLOCK);
+                main_path = dev_path;
+            } else if (sz == 29 && fd_ctrl < 0) {
+                fd_ctrl = ::open(dev_path.c_str(), O_RDWR | O_NONBLOCK);
             }
-            ::close(fd);
         }
-        ::closedir(dir);
-        return INVALID_SERIAL;
+
+        if (fd_main < 0) {
+            if (fd_ctrl >= 0) ::close(fd_ctrl);
+            return INVALID_SERIAL;
+        }
+
+        pxn_hid_fd_ = fd_main;
+
+        // 1. Commuta la base VD10 in SimHub Mode (01 FD 0B + 01 81 02 su interfaccia 29 byte) e tienila aperta
+        if (fd_ctrl >= 0) {
+            pxn_ctrl_fd_ = fd_ctrl;
+            std::array<uint8_t, 63> mode_pkt{};
+            mode_pkt[0] = 0x01; mode_pkt[1] = 0xFD; mode_pkt[2] = 0x0B;
+            ::write(pxn_ctrl_fd_, mode_pkt.data(), 63);
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            std::array<uint8_t, 63> ka_pkt{};
+            ka_pkt[0] = 0x01; ka_pkt[1] = 0x81; ka_pkt[2] = 0x02;
+            ::write(pxn_ctrl_fd_, ka_pkt.data(), 63);
+            std::this_thread::sleep_for(std::chrono::milliseconds(30));
+        }
+
+        // 2. Sblocca il controller LED del GT ONE (0xD2 0x01 -> 0xD2 0x02 0x01 -> 0xD0 0x03)
+        std::array<uint8_t, 64> init1{}; init1[0] = 0xD2; init1[1] = 0x01;
+        std::array<uint8_t, 64> init2{}; init2[0] = 0xD2; init2[1] = 0x02; init2[2] = 0x01;
+        std::array<uint8_t, 64> init3{}; init3[0] = 0xD0; init3[1] = 0x03;
+        ::write(pxn_hid_fd_, init1.data(), 64);
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        ::write(pxn_hid_fd_, init2.data(), 64);
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        ::write(pxn_hid_fd_, init3.data(), 64);
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+
+        // 3. Accende subito i 18 pulsanti in BIANCO all'apertura
+        std::array<uint8_t, 64> b1{}; b1[0] = 0xD1; b1[1] = 0x00; b1[2] = 0x0C; b1[3] = 0x11;
+        std::array<uint8_t, 64> b2{}; b2[0] = 0xD1; b2[1] = 0x0C; b2[2] = 0x06; b2[3] = 0x11;
+        for (int i = 0; i < 12; ++i) { b1[4+i*3] = 0xFF; b1[5+i*3] = 0xFF; b1[6+i*3] = 0xFF; }
+        for (int i = 0; i < 6; ++i)  { b2[4+i*3] = 0xFF; b2[5+i*3] = 0xFF; b2[6+i*3] = 0xFF; }
+        ::write(pxn_hid_fd_, b1.data(), 64);
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        ::write(pxn_hid_fd_, b2.data(), 64);
+
+        std::printf("[PXN GT ONE] Connesso e sbloccato su %s\n", main_path.c_str());
+        return pxn_hid_fd_;
 #endif
     }
     void MultiProtocolRouter::send_pxn_gt_one_leds(const DashState& dash_state) {
@@ -183,6 +194,18 @@ namespace osw {
 
         SerialHandle h = get_pxn_hid_fd();
         if (h == INVALID_SERIAL) return;
+
+#ifndef _WIN32
+        static auto last_keepalive = std::chrono::steady_clock::now();
+        if (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_keepalive).count() >= 2000) {
+            last_keepalive = now;
+            if (pxn_ctrl_fd_ != INVALID_SERIAL) {
+                std::array<uint8_t, 63> ka_pkt{};
+                ka_pkt[0] = 0x01; ka_pkt[1] = 0x81; ka_pkt[2] = 0x02;
+                ::write(pxn_ctrl_fd_, ka_pkt.data(), 63);
+            }
+        }
+#endif
 
         double pct = (dash_state.led_pct > 0)
             ? (static_cast<double>(dash_state.led_pct) / 100.0)
@@ -200,8 +223,8 @@ namespace osw {
             if (shift_flash) { rep_rpm[off] = 0x00; rep_rpm[off+1] = 0x40; rep_rpm[off+2] = 0xFF; }
             else if (i < active_leds) {
                 if (i < 5)       { rep_rpm[off] = 0x00; rep_rpm[off+1] = 0xB0; rep_rpm[off+2] = 0x00; }
-                else if (i < 10) { rep_rpm[off] = 0xD0; rep_rpm[off+1] = 0x80; rep_rpm[off+2] = 0x00; }
-                else             { rep_rpm[off] = 0xE0; rep_rpm[off+1] = 0x00; rep_rpm[off+2] = 0x00; }
+                else if (i < 10) { rep_rpm[off] = 0xE0; rep_rpm[off+1] = 0x00; rep_rpm[off+2] = 0x00; }
+                else             { rep_rpm[off] = 0x00; rep_rpm[off+1] = 0xB0; rep_rpm[off+2] = 0x00; }
             }
         }
 
@@ -271,6 +294,33 @@ namespace osw {
 #endif
     }
 
+    void MultiProtocolRouter::clear_pxn_gt_one_leds() {
+        SerialHandle h = pxn_hid_fd_;
+        if (h != INVALID_SERIAL) {
+            std::array<uint8_t, 64> off_rpm{};
+            off_rpm[0] = 0xD1; off_rpm[1] = 0x00; off_rpm[2] = 0x0F; off_rpm[3] = 0x01;
+            std::array<uint8_t, 64> off_b1{};
+            off_b1[0] = 0xD1; off_b1[1] = 0x00; off_b1[2] = 0x0C; off_b1[3] = 0x11;
+            std::array<uint8_t, 64> off_b2{};
+            off_b2[0] = 0xD1; off_b2[1] = 0x0C; off_b2[2] = 0x06; off_b2[3] = 0x11;
+#ifdef _WIN32
+            DWORD written = 0;
+            ::WriteFile(h, off_rpm.data(), 64, &written, nullptr);
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            ::WriteFile(h, off_b1.data(), 64, &written, nullptr);
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            ::WriteFile(h, off_b2.data(), 64, &written, nullptr);
+#else
+            ::write(h, off_rpm.data(), 64);
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            ::write(h, off_b1.data(), 64);
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            ::write(h, off_b2.data(), 64);
+#endif
+        }
+        close_pxn_hid();
+    }
+
     SerialHandle MultiProtocolRouter::get_serial_fd() {
         if (serial_port_.empty()) return INVALID_SERIAL;
         if (serial_fd_ != INVALID_SERIAL) return serial_fd_;
@@ -291,6 +341,19 @@ namespace osw {
 #else
         int fd = ::open(serial_port_.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK);
         if (fd < 0) return INVALID_SERIAL;
+        struct termios tty{};
+        if (::tcgetattr(fd, &tty) == 0) {
+            ::cfmakeraw(&tty);
+            ::cfsetispeed(&tty, B115200);
+            ::cfsetospeed(&tty, B115200);
+            tty.c_cflag |= (CLOCAL | CREAD | CS8);
+            tty.c_cflag &= ~(PARENB | CSTOPB | CRTSCTS);
+            ::tcsetattr(fd, TCSANOW, &tty);
+        }
+        int modem_bits = TIOCM_DTR | TIOCM_RTS;
+        ::ioctl(fd, TIOCMBIS, &modem_bits);
+        ::tcflush(fd, TCIOFLUSH);
+        ser_ready_after_ = std::chrono::steady_clock::now() + std::chrono::milliseconds(1500);
         serial_fd_ = fd;
         return serial_fd_;
 #endif
@@ -311,11 +374,19 @@ namespace osw {
             if (len > 0 && len < static_cast<int>(sizeof(json_buf))) out_sock.send_to(json_buf, static_cast<size_t>(len), ip_display, open_json_port_);
         }
         SerialHandle sfd = enable_serial_ ? get_serial_fd() : INVALID_SERIAL;
-        if (sfd != INVALID_SERIAL && (frame_ % 2 == 0)) {
+        if (sfd != INVALID_SERIAL && (frame_ % 3 == 0) && std::chrono::steady_clock::now() >= ser_ready_after_) {
             McuSerialFrame mcu{};
             mcu.rpm = static_cast<uint16_t>(std::clamp(dash_state.rpm, 0, 65535));
             mcu.max_rpm = static_cast<uint16_t>(std::clamp(dash_state.max_rpm, 1, 65535));
             mcu.speed = static_cast<uint16_t>(std::clamp(dash_state.speed, 0, 65535));
+            if (dash_state.gear == "R" || dash_state.gear == "-1") mcu.gear = 255;
+            else if (dash_state.gear == "N" || dash_state.gear.empty()) mcu.gear = 0;
+            else {
+                try { mcu.gear = static_cast<uint8_t>(std::clamp(std::stoi(dash_state.gear), 0, 254)); }
+                catch (...) { mcu.gear = 0; }
+            }
+            mcu.ers_pct = static_cast<uint8_t>(std::clamp(static_cast<int>(std::round(dash_state.ers)), 0, 100));
+            mcu.ers_flags = static_cast<uint8_t>((dash_state.ers_active > 0 ? 1 : 0) | (dash_state.ers_charging > 0 ? 2 : 0) | (dash_state.drs > 0 ? 4 : 0));
 #ifdef _WIN32
             DWORD written = 0;
             if (!::WriteFile(sfd, &mcu, sizeof(mcu), &written, nullptr) || written != sizeof(mcu)) close_serial();

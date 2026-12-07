@@ -42,6 +42,8 @@ namespace osw {
         double shm_ts_{0.0};
         int shm_rpm_{0};
         int shm_max_rpm_{8200};
+        int shm_gear_{1};
+        int shm_speed_{0};
         double shm_fuel_{50.0};
         std::array<int, 4> shm_tyres_{75, 75, 75, 75};
         bool shm_has_imo_{false};

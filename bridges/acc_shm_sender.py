@@ -21,9 +21,23 @@ while True:
         sys.exit(0)
     try:
         if shm_phys is None:
-            shm_phys = mmap.mmap(-1, 712, tagname="Local\\acpmf_physics", access=mmap.ACCESS_READ)
+            for tn in ("Local\\acpmf_physics", "acpmf_physics"):
+                try:
+                    shm_phys = mmap.mmap(-1, 712, tagname=tn, access=mmap.ACCESS_READ)
+                    break
+                except Exception:
+                    pass
+            if shm_phys is None:
+                raise RuntimeError("acpmf_physics non pronta")
         if shm_stat is None:
-            shm_stat = mmap.mmap(-1, 712, tagname="Local\\acpmf_static", access=mmap.ACCESS_READ)
+            for tn in ("Local\\acpmf_static", "acpmf_static"):
+                try:
+                    shm_stat = mmap.mmap(-1, 712, tagname=tn, access=mmap.ACCESS_READ)
+                    break
+                except Exception:
+                    pass
+            if shm_stat is None:
+                raise RuntimeError("acpmf_static non pronta")
 
         shm_phys.seek(0)
         p = shm_phys.read(512)

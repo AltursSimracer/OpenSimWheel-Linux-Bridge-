@@ -50,6 +50,7 @@ namespace osw {
                         const std::vector<std::vector<uint8_t>>& f1_packets = {});
 
         void send_pxn_gt_one_leds(const DashState& dash_state);
+        void clear_pxn_gt_one_leds();
     private:
         SerialHandle get_serial_fd();
         void close_serial();
@@ -60,8 +61,10 @@ namespace osw {
         uint32_t frame_{0};
         SerialHandle serial_fd_{INVALID_SERIAL};
         std::chrono::steady_clock::time_point ser_last_try_{};
+        std::chrono::steady_clock::time_point ser_ready_after_{};
 
         SerialHandle pxn_hid_fd_{INVALID_SERIAL};
+        SerialHandle pxn_ctrl_fd_{INVALID_SERIAL};
         std::chrono::steady_clock::time_point pxn_last_try_{};
 
         bool enable_f1_udp_{true};

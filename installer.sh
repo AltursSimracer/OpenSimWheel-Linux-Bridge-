@@ -37,9 +37,9 @@ cat << EOD > "$DESKTOP_FILE"
 [Desktop Entry]
 Version=1.4.0
 Type=Application
-Name=OpenSimWheel Linux
+Name=OpenSimWheel Hub
 Comment=Universal Telemetry Bridge for Sim-Racing Wheels, Wi-Fi Displays & Web LiveDash
-Exec=/usr/bin/env python3 "$INSTALL_DIR/OpenSimWheel_Linux_Bridge.py"
+Exec=$INSTALL_DIR/avvia_cpp.sh
 Path=$INSTALL_DIR
 Icon=$INSTALL_DIR/web/zenity_simracing.png
 Terminal=false

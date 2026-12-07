@@ -54,7 +54,13 @@ namespace osw {
         } else {
             if (::inet_pton(AF_INET, ip.c_str(), &addr.sin_addr) <= 0) return false;
         }
-        return ::bind(fd_, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) == 0;
+        if (::bind(fd_, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) != 0) return false;
+        ip_mreq mreq{};
+        if (::inet_pton(AF_INET, "224.0.0.1", &mreq.imr_multiaddr) == 1) {
+            mreq.imr_interface.s_addr = INADDR_ANY;
+            ::setsockopt(fd_, IPPROTO_IP, IP_ADD_MEMBERSHIP, reinterpret_cast<const char*>(&mreq), sizeof(mreq));
+        }
+        return true;
     }
 
     void UdpSocket::set_non_blocking(bool non_blocking) {

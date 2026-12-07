@@ -122,7 +122,7 @@ namespace osw {
         double avg_fuel = fuel_history_.empty()
         ? 2.2
         : (std::accumulate(fuel_history_.begin(), fuel_history_.end(), 0.0) / fuel_history_.size());
-        double fuel_laps = (fuel_in_tank > 0.0 && avg_fuel > 0.05) ? std::round((fuel_in_tank / avg_fuel) * 10.0) / 10.0 : 0.0;
+        double fuel_laps = (in_pista_attiva && fuel_in_tank > 0.0 && avg_fuel > 0.05) ? std::round((fuel_in_tank / avg_fuel) * 10.0) / 10.0 : 0.0;
 
         float t_fl = read_unaligned<float>(data, 76);
         float t_fr = read_unaligned<float>(data, 200);
@@ -145,7 +145,7 @@ namespace osw {
         int wear_fl = (u_fl >= 0.0f && u_fl <= 1.0f) ? std::clamp(static_cast<int>(std::round((1.0f - u_fl) * 100.0f)), 0, 100) : 0;
         int wear_fr = (u_fr >= 0.0f && u_fr <= 1.0f) ? std::clamp(static_cast<int>(std::round((1.0f - u_fr) * 100.0f)), 0, 100) : 0;
 
-        int idle_rpm = 1500;
+        int idle_rpm = 900;
         int led_pct = 0;
         uint16_t led_bits = 0;
         bool in_fuorigiri = false;

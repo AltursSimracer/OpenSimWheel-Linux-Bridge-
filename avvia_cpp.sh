@@ -4,9 +4,9 @@ cd "$(dirname "$0")"
 export MESA_LOG_LEVEL=error
 export RADV_DEBUG=noverbose
 
-if [ ! -d "./cpp/build" ]; then
+if [ ! -x "./cpp/build/opensimwheel_hub" ]; then
     cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release
+    cmake --build cpp/build -j$(nproc)
 fi
 
-cmake --build cpp/build -j$(nproc)
 exec ./cpp/build/opensimwheel_hub "$@"

@@ -24,6 +24,9 @@
 #ifndef _WIN32
 #include <glob.h>
 #include <unistd.h>
+#include <fcntl.h>
+#include <sys/ioctl.h>
+#include <linux/input.h>
 #endif
 
 namespace fs = std::filesystem;
@@ -121,6 +124,99 @@ namespace {
         }
         return 7576;
     }
+
+    #ifndef _WIN32
+    class PxnVd10Damper {
+        int fd_{-1};
+        int damper_id_{-1};
+        int inertia_id_{-1};
+    public:
+        void start(int damper_pct, int inertia_pct = 10) {
+            if (damper_pct <= 0 && inertia_pct <= 0) return;
+            for (int i = 0; i < 64; ++i) {
+                std::string ev = "/dev/input/event" + std::to_string(i);
+                int fd = ::open(ev.c_str(), O_RDWR | O_NONBLOCK);
+                if (fd < 0) continue;
+                struct input_id id{};
+                if (::ioctl(fd, EVIOCGID, &id) == 0 && id.vendor == 0x36e6 && id.product == 0x4003) {
+                    unsigned long ff_bits[(FF_MAX + 7) / 8] = {0};
+                    if (::ioctl(fd, EVIOCGBIT(EV_FF, sizeof(ff_bits)), ff_bits) >= 0) {
+                        fd_ = fd;
+                        break;
+                    }
+                }
+                ::close(fd);
+            }
+            if (fd_ < 0) return;
+
+            if (damper_pct > 0) {
+                struct ff_effect damper{};
+                damper.type = FF_DAMPER;
+                damper.id = -1;
+                damper.u.condition[0].right_coeff = static_cast<int16_t>((std::clamp(damper_pct, 0, 100) * 32767) / 100);
+                damper.u.condition[0].left_coeff  = damper.u.condition[0].right_coeff;
+                damper.u.condition[0].right_saturation = 0x4FFF;
+                damper.u.condition[0].left_saturation  = 0x4FFF;
+                damper.u.condition[0].deadband = 1200;
+                if (::ioctl(fd_, EVIOCSFF, &damper) == 0) {
+                    damper_id_ = damper.id;
+                    struct input_event play{};
+                    play.type = EV_FF;
+                    play.code = static_cast<uint16_t>(damper_id_);
+                    play.value = 1;
+                    ::write(fd_, &play, sizeof(play));
+                }
+            }
+
+            if (inertia_pct > 0) {
+                struct ff_effect inertia{};
+                inertia.type = FF_INERTIA;
+                inertia.id = -1;
+                inertia.u.condition[0].right_coeff = static_cast<int16_t>((std::clamp(inertia_pct, 0, 100) * 32767) / 100);
+                inertia.u.condition[0].left_coeff  = inertia.u.condition[0].right_coeff;
+                inertia.u.condition[0].right_saturation = 0x5FFF;
+                inertia.u.condition[0].left_saturation  = 0x5FFF;
+                if (::ioctl(fd_, EVIOCSFF, &inertia) == 0) {
+                    inertia_id_ = inertia.id;
+                    struct input_event play{};
+                    play.type = EV_FF;
+                    play.code = static_cast<uint16_t>(inertia_id_);
+                    play.value = 1;
+                    ::write(fd_, &play, sizeof(play));
+                }
+            }
+
+            std::cout << "[PXN VD10] Damper=" << damper_pct << "% (deadband=1200, id=" << damper_id_
+                      << "), Inertia=" << inertia_pct << "% (id=" << inertia_id_ << ")" << std::endl;
+        }
+        void stop() {
+            if (fd_ >= 0) {
+                for (int eid : {damper_id_, inertia_id_}) {
+                    if (eid >= 0) {
+                        struct input_event play{};
+                        play.type = EV_FF;
+                        play.code = static_cast<uint16_t>(eid);
+                        play.value = 0;
+                        ::write(fd_, &play, sizeof(play));
+                        ::ioctl(fd_, EVIOCRMFF, eid);
+                    }
+                }
+                damper_id_ = -1;
+                inertia_id_ = -1;
+                ::close(fd_);
+                fd_ = -1;
+                std::cout << "[PXN VD10] Effetti FFB disattivati." << std::endl;
+            }
+        }
+        ~PxnVd10Damper() { stop(); }
+    };
+    #else
+    class PxnVd10Damper {
+    public:
+        void start(int, int = 0) {}
+        void stop() {}
+    };
+    #endif
 } // namespace
 int main(int argc, char* argv[]) {
     std::signal(SIGINT, signal_handler);
@@ -228,15 +324,20 @@ int main(int argc, char* argv[]) {
             try { porta_gioco = static_cast<uint16_t>(std::stoi(campi.at(3))); } catch (...) {}
         }
 
+        if (campi.size() >= 5 && !campi.at(4).empty()) output_mode = campi.at(4);
         std::string nuova_lingua = lc;
-        if (campi.size() >= 5 && !campi.at(4).empty()) {
-            size_t dash = campi.at(4).find('-');
-            std::string cod = (dash != std::string::npos) ? campi.at(4).substr(0, dash) : campi.at(4);
+        if (campi.size() >= 6 && !campi.at(5).empty()) {
+            size_t dash = campi.at(5).find('-');
+            std::string cod = (dash != std::string::npos) ? campi.at(5).substr(0, dash) : campi.at(5);
             while (!cod.empty() && std::isspace(static_cast<unsigned char>(cod.back()))) cod.pop_back();
             std::transform(cod.begin(), cod.end(), cod.begin(), ::tolower);
             if (mappa_lingue.count(cod)) nuova_lingua = cod;
         }
-        if (campi.size() >= 6 && !campi.at(5).empty()) sim_selezionato = campi.at(5);
+        if (campi.size() >= 7 && !campi.at(6).empty()) sim_selezionato = campi.at(6);
+        if (sim_selezionato.find("Nessuno") != std::string::npos) {
+            std::string recheck = osw::rileva_gioco_attivo();
+            sim_selezionato = (recheck.find("Nessuno") == std::string::npos) ? recheck : "LMU (Le Mans Ultimate)";
+        }
 
         cfg.set("SETTINGS", "language", nuova_lingua);
         cfg.set("HARDWARE", "nic_ip", ip_nic);
@@ -274,6 +375,11 @@ int main(int argc, char* argv[]) {
     if (want_usb) {
         osw::DashState init_dash{};
         router.send_pxn_gt_one_leds(init_dash);
+    }
+
+    PxnVd10Damper vd10_damper;
+    if (sim_mode != "RRRE") {
+        vd10_damper.start(bridge_cfg.get_int("HUB_SETTINGS", "pxn_vd10_damper_pct", 12), bridge_cfg.get_int("HUB_SETTINGS", "pxn_vd10_inertia_pct", 10));
     }
 
     osw::DashState dash_state;
@@ -335,6 +441,9 @@ int main(int argc, char* argv[]) {
     } else if (sim_mode == "RF2") {
         bind_ok = true;
     } else {
+        if (porta_gioco == 9001 || porta_gioco == 9003 || porta_gioco == 9005 || porta_gioco == 9007 || porta_gioco == 9009 || porta_gioco == 0) {
+            porta_gioco = 7576;
+        }
         bind_ok = udp_sock_game.bind("0.0.0.0", porta_gioco);
     }
 
@@ -354,7 +463,18 @@ int main(int argc, char* argv[]) {
     std::array<uint8_t, 4096> rx_buf{};
     std::cout << "=== OpenSimWheel C++20 Core Attivo (" << sim_mode << ") ===" << std::endl;
 
+    auto last_idle_led = std::chrono::steady_clock::now();
     while (g_running) {
+        auto now_loop = std::chrono::steady_clock::now();
+        if (std::chrono::duration_cast<std::chrono::milliseconds>(now_loop - last_idle_led).count() >= 250) {
+            last_idle_led = now_loop;
+            osw::DashState snap_idle;
+            {
+                std::lock_guard<std::mutex> lk(dash_mtx);
+                snap_idle = dash_state;
+            }
+            router.send_pxn_gt_one_leds(snap_idle);
+        }
         if (sim_mode == "RF2") {
             rf2_bridge.tick(out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
@@ -384,7 +504,10 @@ int main(int argc, char* argv[]) {
                 pmr_bridge.process_packet(rx_buf.data(), static_cast<size_t>(n), out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
             }
         } else {
-            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            if (sim_mode == "ACC") {
+                acc_bridge.process_packet(nullptr, 0, out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(16));
         }
     }
 
@@ -395,11 +518,13 @@ int main(int argc, char* argv[]) {
     p7_end.m_header.m_packetId = 7;
     out_sock.send_to(osw::f1udp::to_bytes(p6_end), ip_display, porta_disp);
     out_sock.send_to(osw::f1udp::to_bytes(p7_end), ip_display, porta_disp);
+    router.clear_pxn_gt_one_leds();
 
     set_proton_stop_flag(true);
     web_server.stop();
     rf2_bridge.stop();
     lmu_bridge.stop_rest_poller();
+    vd10_damper.stop();
     return 0;
 }
 

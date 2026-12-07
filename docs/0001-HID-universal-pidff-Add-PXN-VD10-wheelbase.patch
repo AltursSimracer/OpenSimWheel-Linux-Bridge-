@@ -1,0 +1,45 @@
+From: Alex <alex@cachyos.local>
+Date: Mon, 7 Dec 2026 10:15:00 +0100
+Subject: [PATCH] HID: universal-pidff: Add PXN VD10 Direct Drive wheelbase
+
+Add device ID for the PXN VD10 Direct Drive wheelbase (VID 0x36e6,
+PID 0x4003) to hid-universal-pidff so it benefits from extended button
+range (>80 buttons for rims such as PXN GT ONE) and high-precision
+axis fuzz/flat defaults.
+
+Note: Interfaces 01 and 02 expose vendor-specific HID reports used in
+userspace for rim RGB LEDs and telemetry keep-alive.
+
+Tested-on: Linux 7.3.7-2-cachyos x86_64
+Signed-off-by: Alex <alex@cachyos.local>
+---
+ drivers/hid/hid-ids.h             | 1 +
+ drivers/hid/hid-universal-pidff.c | 2 ++
+ 2 files changed, 3 insertions(+)
+
+diff --git a/drivers/hid/hid-ids.h b/drivers/hid/hid-ids.h
+index 111111111111..222222222222 100644
+--- a/drivers/hid/hid-ids.h
++++ b/drivers/hid/hid-ids.h
+@@ -1120,6 +1120,7 @@
+ #define USB_VENDOR_ID_PXN		0x36e6
+ #define USB_DEVICE_ID_PXN_V10		0x0010
+ #define USB_DEVICE_ID_PXN_V12		0x0012
++#define USB_DEVICE_ID_PXN_VD10		0x4003
+ 
+ #define USB_VENDOR_ID_QANBA		0x2c22
+ 
+diff --git a/drivers/hid/hid-universal-pidff.c b/drivers/hid/hid-universal-pidff.c
+index 333333333333..444444444444 100644
+--- a/drivers/hid/hid-universal-pidff.c
++++ b/drivers/hid/hid-universal-pidff.c
+@@ -150,6 +150,8 @@ static const struct hid_device_id universal_pidff_devices[] = {
+ 	{ HID_USB_DEVICE(USB_VENDOR_ID_PXN, USB_DEVICE_ID_PXN_V10) },
+ 	{ HID_USB_DEVICE(USB_VENDOR_ID_PXN, USB_DEVICE_ID_PXN_V12) },
++	{ HID_USB_DEVICE(USB_VENDOR_ID_PXN, USB_DEVICE_ID_PXN_VD10),
++		.driver_data = HID_PIDFF_QUIRK_FIX_CONDITIONAL_DIRECTION },
+ 	{ }
+ };
+ MODULE_DEVICE_TABLE(hid, universal_pidff_devices);
+-- 
+2.47.0

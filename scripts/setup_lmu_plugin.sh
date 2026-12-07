@@ -41,7 +41,7 @@ data = {}
 if os.path.exists(cfg):
     try:
         with open(cfg, "r", encoding="utf-8") as f:
-            data = json.load(f)
+            data = json.load(f) or {}
     except Exception:
         data = {}
 data["rFactor2SharedMemoryMapPlugin64.dll"] = {" Enabled": 1, "EnableDirectMemoryAccess": 1}
