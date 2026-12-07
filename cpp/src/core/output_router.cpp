@@ -1,3 +1,4 @@
+#include <chrono>
 #include <fstream>
 #include <thread>
 #include "osw/output_router.hpp"
@@ -361,6 +362,10 @@ namespace osw {
 
     void MultiProtocolRouter::send_frame(const UdpSocket& out_sock, const std::string& ip_display, uint16_t porta_display,
                                          const DashState& dash_state, const std::vector<std::vector<uint8_t>>& f1_packets) {
+        static auto last_send = std::chrono::steady_clock::now();
+        auto now = std::chrono::steady_clock::now();
+        if (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_send).count() < 50) return;
+        last_send = now;
         frame_ = (frame_ + 1) & 0xFFFFFFFF;
         if (enable_usb_hid_) send_pxn_gt_one_leds(dash_state);
         if (enable_f1_udp_ && !ip_display.empty() && !f1_packets.empty()) {
