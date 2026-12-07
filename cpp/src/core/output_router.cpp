@@ -188,25 +188,29 @@ namespace osw {
 #endif
     }
     void MultiProtocolRouter::send_pxn_gt_one_leds(const DashState& dash_state) {
-        static int last_pct = -1;
+        static int last_leds = -1;
         static auto last_usb_t = std::chrono::steady_clock::now();
-        auto now_usb = std::chrono::steady_clock::now();
-        int cur_pct = (dash_state.rpm > 950) ? dash_state.led_pct : 0;
-        if (cur_pct == last_pct) return;
-        if (std::chrono::duration_cast<std::chrono::milliseconds>(now_usb - last_usb_t).count() < 65) return;
-        last_pct = cur_pct;
-        last_usb_t = now_usb;
-        static auto last_led_send = std::chrono::steady_clock::now() - std::chrono::milliseconds(100);
         auto now = std::chrono::steady_clock::now();
-        if (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_led_send).count() < 50) return;
-        last_led_send = now;
+
+        double ratio = (dash_state.max_rpm > 1500 && dash_state.rpm > 1200)
+            ? (static_cast<double>(dash_state.rpm - 1200) / static_cast<double>(dash_state.max_rpm - 1200))
+            : 0.0;
+        double pct = std::clamp((ratio - 0.35) / 0.62, 0.0, 1.0);
+        int active_leds = (dash_state.rpm > 1200) ? static_cast<int>(std::round(pct * 15.0)) : 0;
+        bool shift_flash = (pct >= 0.97) && ((std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count() / 80) % 2 == 0);
+        int state_key = shift_flash ? 99 : active_leds;
+
+        if (state_key == last_leds) return;
+        if (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_usb_t).count() < 70) return;
+        last_leds = state_key;
+        last_usb_t = now;
 
         SerialHandle h = get_pxn_hid_fd();
         if (h == INVALID_SERIAL) return;
 
 #ifndef _WIN32
         static auto last_keepalive = std::chrono::steady_clock::now();
-        if (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_keepalive).count() >= 2000) {
+        if (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_keepalive).count() >= 2500) {
             last_keepalive = now;
             if (pxn_ctrl_fd_ != INVALID_SERIAL) {
                 std::array<uint8_t, 63> ka_pkt{};
@@ -216,155 +220,23 @@ namespace osw {
         }
 #endif
 
-        double pct = (dash_state.led_pct > 0)
-            ? (static_cast<double>(dash_state.led_pct) / 100.0)
-            : ((dash_state.max_rpm > 0 && dash_state.rpm > 0) ? ((static_cast<double>(dash_state.rpm) / dash_state.max_rpm - 0.55) / 0.43) : 0.0);
-        pct = std::clamp(pct, 0.0, 1.0);
-
-        int active_leds = static_cast<int>(std::round(pct * 15.0));
-        bool shift_flash = (pct >= 0.96) && ((frame_ / 3) % 2 == 0);
-
-        // Pacchetto 1: 15 LED RPM (d1 00 0f 01 + 15xRGB dall'offset 4)
+        // Solo i 15 LED RPM: 5 Verdi -> 5 Rossi -> 5 Blu (tasti lasciati stabili in bianco)
         std::array<uint8_t, 64> rep_rpm{};
         rep_rpm[0] = 0xD1; rep_rpm[1] = 0x00; rep_rpm[2] = 0x0F; rep_rpm[3] = 0x01;
         for (int i = 0; i < 15; ++i) {
             const std::size_t off = 4 + static_cast<std::size_t>(i) * 3;
-            if (shift_flash) { rep_rpm[off] = 0x00; rep_rpm[off+1] = 0x40; rep_rpm[off+2] = 0xFF; }
-            else if (i < active_leds) {
-                if (i < 5)       { rep_rpm[off] = 0x00; rep_rpm[off+1] = 0xB0; rep_rpm[off+2] = 0x00; }
+            if (shift_flash) {
+                rep_rpm[off] = 0x00; rep_rpm[off+1] = 0x40; rep_rpm[off+2] = 0xFF;
+            } else if (i < active_leds) {
+                if (i < 5)       { rep_rpm[off] = 0x00; rep_rpm[off+1] = 0xC0; rep_rpm[off+2] = 0x00; }
                 else if (i < 10) { rep_rpm[off] = 0xE0; rep_rpm[off+1] = 0x00; rep_rpm[off+2] = 0x00; }
-                else             { rep_rpm[off] = 0x00; rep_rpm[off+1] = 0xB0; rep_rpm[off+2] = 0x00; }
+                else             { rep_rpm[off] = 0x00; rep_rpm[off+1] = 0x50; rep_rpm[off+2] = 0xFF; }
             }
         }
-
-        // Calcolo colore dinamico per i 18 pulsanti frontali (Bandiere FIA, DRS/ERS, Riserva Fuel)
-        uint8_t btn_r = 0xC0, btn_g = 0xC0, btn_b = 0xC0; // Base ciano/blu
-        const bool blink_fast = ((frame_ / 4) % 2 == 0);
-        const bool blink_slow = ((frame_ / 8) % 2 == 0);
-
-        if (dash_state.flag.find("yellow") != std::string::npos) {
-            btn_r = blink_fast ? 0xFF : 0x20; btn_g = blink_fast ? 0xB0 : 0x15; btn_b = 0x00;
-        } else if (dash_state.flag.find("blue") != std::string::npos) {
-            btn_r = 0x00; btn_g = blink_fast ? 0x50 : 0x05; btn_b = blink_fast ? 0xFF : 0x25;
-        } else if (dash_state.flag.find("red") != std::string::npos || dash_state.flag.find("black") != std::string::npos) {
-            btn_r = blink_fast ? 0xFF : 0x20; btn_g = 0x00; btn_b = 0x00;
-        } else if (dash_state.flag.find("green") != std::string::npos) {
-            btn_r = 0x00; btn_g = 0xC0; btn_b = 0x20;
-        } else if (dash_state.flag.find("white") != std::string::npos) {
-            btn_r = 0xC0; btn_g = 0xC0; btn_b = 0xC0;
-        } else if (dash_state.drs > 0 || dash_state.ers_active > 0) {
-            btn_r = 0x00; btn_g = 0xE0; btn_b = 0x30; // DRS / Boost attivo
-        } else if (dash_state.drs_avail > 0) {
-            btn_r = 0x00; btn_g = 0x90; btn_b = 0x70; // DRS disponibile
-        } else if (dash_state.fuel_laps > 0.05 && dash_state.fuel_laps < 2.0) {
-            btn_r = blink_slow ? 0xFF : 0x40; btn_g = blink_slow ? 0x55 : 0x10; btn_b = 0x00; // Riserva carburante (< 2 giri)
-        }
-
-        // Pacchetto 2 e 3: 18 LED pulsanti (d1 00 0c 11 + d1 0c 06 11)
-        std::array<uint8_t, 64> rep_btn1{};
-        rep_btn1[0] = 0xD1; rep_btn1[1] = 0x00; rep_btn1[2] = 0x0C; rep_btn1[3] = 0x11;
-        for (int i = 0; i < 12; ++i) {
-            const std::size_t off = 4 + static_cast<std::size_t>(i) * 3;
-            rep_btn1[off] = btn_r; rep_btn1[off+1] = btn_g; rep_btn1[off+2] = btn_b;
-        }
-
-        std::array<uint8_t, 64> rep_btn2{};
-        rep_btn2[0] = 0xD1; rep_btn2[1] = 0x0C; rep_btn2[2] = 0x06; rep_btn2[3] = 0x11;
-        for (int i = 0; i < 6; ++i) {
-            const std::size_t off = 4 + static_cast<std::size_t>(i) * 3;
-            rep_btn2[off] = btn_r; rep_btn2[off+1] = btn_g; rep_btn2[off+2] = btn_b;
-        }
-
-        static uint8_t prev_r = 0xFF, prev_g = 0xFF, prev_b = 0xFF;
-        static int btn_refresh_cnt = 0;
-        bool update_btns = (btn_r != prev_r || btn_g != prev_g || btn_b != prev_b || (++btn_refresh_cnt >= 40));
-        if (update_btns) {
-            prev_r = btn_r; prev_g = btn_g; prev_b = btn_b;
-            btn_refresh_cnt = 0;
-        }
-
 #ifdef _WIN32
-        DWORD written = 0;
-        if (!::WriteFile(h, rep_rpm.data(), 64, &written, nullptr) || written != 64) { close_pxn_hid(); return; }
-        if (update_btns) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(2));
-            ::WriteFile(h, rep_btn1.data(), 64, &written, nullptr);
-            std::this_thread::sleep_for(std::chrono::milliseconds(2));
-            ::WriteFile(h, rep_btn2.data(), 64, &written, nullptr);
-        }
+        DWORD w = 0; ::WriteFile(h, rep_rpm.data(), 64, &w, nullptr);
 #else
-        if (::write(h, rep_rpm.data(), 64) < 0) { close_pxn_hid(); return; }
-        if (update_btns) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(2));
-            ::write(h, rep_btn1.data(), 64);
-            std::this_thread::sleep_for(std::chrono::milliseconds(2));
-            ::write(h, rep_btn2.data(), 64);
-        }
-#endif
-    }
-
-    void MultiProtocolRouter::clear_pxn_gt_one_leds() {
-        SerialHandle h = pxn_hid_fd_;
-        if (h != INVALID_SERIAL) {
-            std::array<uint8_t, 64> off_rpm{};
-            off_rpm[0] = 0xD1; off_rpm[1] = 0x00; off_rpm[2] = 0x0F; off_rpm[3] = 0x01;
-            std::array<uint8_t, 64> off_b1{};
-            off_b1[0] = 0xD1; off_b1[1] = 0x00; off_b1[2] = 0x0C; off_b1[3] = 0x11;
-            std::array<uint8_t, 64> off_b2{};
-            off_b2[0] = 0xD1; off_b2[1] = 0x0C; off_b2[2] = 0x06; off_b2[3] = 0x11;
-#ifdef _WIN32
-            DWORD written = 0;
-            ::WriteFile(h, off_rpm.data(), 64, &written, nullptr);
-            std::this_thread::sleep_for(std::chrono::milliseconds(5));
-            ::WriteFile(h, off_b1.data(), 64, &written, nullptr);
-            std::this_thread::sleep_for(std::chrono::milliseconds(5));
-            ::WriteFile(h, off_b2.data(), 64, &written, nullptr);
-#else
-            ::write(h, off_rpm.data(), 64);
-            std::this_thread::sleep_for(std::chrono::milliseconds(5));
-            ::write(h, off_b1.data(), 64);
-            std::this_thread::sleep_for(std::chrono::milliseconds(5));
-            ::write(h, off_b2.data(), 64);
-#endif
-        }
-        close_pxn_hid();
-    }
-
-    SerialHandle MultiProtocolRouter::get_serial_fd() {
-        if (serial_port_.empty()) return INVALID_SERIAL;
-        if (serial_fd_ != INVALID_SERIAL) return serial_fd_;
-        auto now = std::chrono::steady_clock::now();
-        if (std::chrono::duration<double>(now - ser_last_try_).count() < 3.0) return INVALID_SERIAL;
-        ser_last_try_ = now;
-#ifdef _WIN32
-        std::string port_path = (serial_port_.rfind("\\\\.\\", 0) == 0) ? serial_port_ : ("\\\\.\\" + serial_port_);
-        HANDLE h = ::CreateFileA(port_path.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr);
-        if (h == INVALID_HANDLE_VALUE) return INVALID_SERIAL;
-        DCB dcb{}; dcb.DCBlength = sizeof(DCB);
-        if (!::GetCommState(h, &dcb)) { ::CloseHandle(h); return INVALID_SERIAL; }
-        dcb.BaudRate = static_cast<DWORD>(serial_baud_); dcb.ByteSize = 8; dcb.Parity = NOPARITY; dcb.StopBits = ONESTOPBIT;
-        if (!::SetCommState(h, &dcb)) { ::CloseHandle(h); return INVALID_SERIAL; }
-        COMMTIMEOUTS timeouts{}; timeouts.WriteTotalTimeoutConstant = 10; ::SetCommTimeouts(h, &timeouts);
-        serial_fd_ = h;
-        return serial_fd_;
-#else
-        int fd = ::open(serial_port_.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK);
-        if (fd < 0) return INVALID_SERIAL;
-        struct termios tty{};
-        if (::tcgetattr(fd, &tty) == 0) {
-            ::cfmakeraw(&tty);
-            ::cfsetispeed(&tty, B115200);
-            ::cfsetospeed(&tty, B115200);
-            tty.c_cflag |= (CLOCAL | CREAD | CS8);
-            tty.c_cflag &= ~(PARENB | CSTOPB | CRTSCTS);
-            ::tcsetattr(fd, TCSANOW, &tty);
-        }
-        int modem_bits = TIOCM_DTR | TIOCM_RTS;
-        ::ioctl(fd, TIOCMBIS, &modem_bits);
-        ::tcflush(fd, TCIOFLUSH);
-        ser_ready_after_ = std::chrono::steady_clock::now() + std::chrono::milliseconds(1500);
-        serial_fd_ = fd;
-        return serial_fd_;
+        if (::write(h, rep_rpm.data(), 64) < 0) close_pxn_hid();
 #endif
     }
 
@@ -379,7 +251,7 @@ namespace osw {
         if (enable_f1_udp_ && !ip_display.empty() && !f1_packets.empty()) {
             for (const auto& pkt : f1_packets) out_sock.send_to(pkt, ip_display, porta_display);
         }
-        if (enable_open_json_udp_ && !ip_display.empty() && (frame_ % 2 == 0)) {
+        static auto last_uno_t = std::chrono::steady_clock::now(); auto now_uno = std::chrono::steady_clock::now(); if (enable_open_json_udp_ && !ip_display.empty() && std::chrono::duration_cast<std::chrono::milliseconds>(now_uno - last_uno_t).count() >= 100) { last_uno_t = now_uno;
             char json_buf[512];
             int len = std::snprintf(json_buf, sizeof(json_buf),
                 "{\"protocol\":\"OSW_OPEN_TELEMETRY_V1\",\"gear\":\"%s\",\"speed\":%d,\"rpm\":%d,\"max_rpm\":%d,\"fuel\":%.1f,\"fuel_laps\":%.0f,\"flag\":\"%s\",\"drs\":%d,\"abs\":%d,\"tc\":%d,\"bias\":%.1f,\"cur_lap\":%.3f,\"last_lap\":%.3f,\"best_lap\":%.3f,\"s1\":%.3f,\"s2\":%.3f,\"pos\":%d,\"lap\":%d,\"tfl\":%.0f,\"tfr\":%.0f,\"trl\":%.0f,\"trr\":%.0f,\"pfl\":%.1f,\"pfr\":%.1f,\"prl\":%.1f,\"prr\":%.1f}",
