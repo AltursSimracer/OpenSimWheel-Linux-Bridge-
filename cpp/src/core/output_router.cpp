@@ -369,11 +369,12 @@ namespace osw {
         if (enable_open_json_udp_ && !ip_display.empty() && (frame_ % 2 == 0)) {
             char json_buf[512];
             int len = std::snprintf(json_buf, sizeof(json_buf),
-                "{\"protocol\":\"OSW_OPEN_TELEMETRY_V1\",\"gear\":\"%s\",\"speed\":%d,\"rpm\":%d,\"max_rpm\":%d,\"fuel\":%.2f,\"fuel_laps\":%.1f,\"flag\":\"%s\",\"ers\":%.0f,\"drs\":%d,\"abs\":%d,\"tc\":%d,\"bias\":%.1f,\"best_lap\":%.3f,\"last_lap\":%.3f,\"s1\":%.3f,\"s2\":%.3f,\"cur_lap\":%.3f}",
+                "{\"protocol\":\"OSW_OPEN_TELEMETRY_V1\",\"gear\":\"%s\",\"speed\":%d,\"rpm\":%d,\"max_rpm\":%d,\"fuel\":%.2f,\"fuel_laps\":%.1f,\"flag\":\"%s\",\"drs\":%d,\"abs\":%d,\"tc\":%d,\"bias\":%.1f,\"best_lap\":%.3f,\"last_lap\":%.3f,\"s1\":%.3f,\"s2\":%.3f,\"tfl\":%.0f,\"tfr\":%.0f,\"trl\":%.0f,\"trr\":%.0f}",
                 dash_state.gear.c_str(), dash_state.speed, dash_state.rpm, dash_state.max_rpm,
                 dash_state.fuel, dash_state.fuel_laps, dash_state.flag.c_str(),
-                dash_state.ers, dash_state.drs, dash_state.abs, dash_state.tc, dash_state.bias,
-                dash_state.best_lap, dash_state.last_lap, dash_state.s1, dash_state.s2, dash_state.cur_lap);
+                dash_state.drs, dash_state.abs, dash_state.tc, dash_state.bias,
+                dash_state.best_lap, dash_state.last_lap, dash_state.s1, dash_state.s2,
+                dash_state.tyre_fl, dash_state.tyre_fr, dash_state.tyre_rl, dash_state.tyre_rr);
             if (len > 0 && len < static_cast<int>(sizeof(json_buf))) out_sock.send_to(json_buf, static_cast<size_t>(len), ip_display, open_json_port_);
         }
         SerialHandle sfd = enable_serial_ ? get_serial_fd() : INVALID_SERIAL;
