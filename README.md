@@ -38,14 +38,6 @@ Alongside the Python bridge, **OpenSimWheel Linux Bridge** now includes a high-p
 
 ---
 
-## Live Demo Video / Video Dimostrativo
-
-Real-world test recorded on **CachyOS (KDE Plasma)** running **Le Mans Ultimate (LMU)** (Ferrari 499P at Monza) at **100Hz** with a **Thrustmaster SF1000** wheel and **Web Live Dash v2** on an iPad over local Wi-Fi:
-
-- Watch on YouTube / Guarda su YouTube: https://youtu.be/rb76y_Ygq0E
-
----
-
 ## Support the Project / Supporta il Progetto
 
 **OpenSimWheel Linux Bridge** is completely free and open source (GPL-3.0). If this project is useful during your stints on track and you'd like to buy me a coffee to support development and testing on new simulators, any contribution is welcome!
