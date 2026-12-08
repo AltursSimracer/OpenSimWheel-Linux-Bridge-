@@ -1,17 +1,34 @@
-# OpenSimWheel Linux Bridge v1.4.0
+# Release Notes - OpenSimWheel Hub
 
-## Italiano
-### Novità e Miglioramenti
+## v1.5.0 (Linux & Windows - Native C++20 Core)
+
+### Italiano
+- **Nuovo Core Nativo in C++20 & GUI Dear ImGui Motorsport:** Riscrittura completa del motore telemetrico a 100Hz in **C++20** (`cpp/`) abbinato a una nuova interfaccia grafica ultra-leggera in **Dear ImGui** (~0.1% di utilizzo CPU in idle). Include barra LED RPM dal vivo, monitor in tempo reale di Marcia/RPM/Velocità, indicatore energia **Battery / ERS / KERS** (`DEPLOY` / `REGEN` / `READY`) e supporto multilingua dinamico configurabile da `config.ini`.
+- **Supporto Nativo Windows 10/11 (Zero Dipendenze Esterni):** Il motore C++20 e l'interfaccia Motorsport girano ora nativamente anche su **Windows 10 e 11**, leggendo direttamente dalla Shared Memory dei simulatori senza bisogno di Python o Proton, con installazione e compilazione automatica in un solo comando tramite `install_windows.ps1`.
+- **Routing Modulare degli Output:** Possibilità di selezionare dinamicamente la destinazione dei dati tra **Auto / All (UDP + USB + Web)**, **Solo Web Live Dash**, **Dispositivo UDP (`20777`)**, **Volante/LED USB HID** (inclusi PXN GT One / VD10) o **Microcontrollore Seriale / Arduino UNO Q**.
+- **Telemetria Ibrida & Unificata su 7 Simulatori:** Aggiunto il monitoraggio completo dello stato di carica e modalità **Battery / ERS / KERS**, allineato insieme a TC, ABS, Brake Bias, Bandiere FIA, temperature gomme IMO e calcoli carburante *pit-stop-aware* su **LMU, rF2, ACC, AC, ACE, RRRE e PMR**.
+- **Auto-Sniffer di Rete & Avvio Rapido:** Rilevamento automatico dell'IP locale LAN/Wi-Fi, scansione dei display UDP sulla rete, auto-riparazione degli script Proton su Linux e script di build/avvio rapido `./avvia_cpp.sh`.
+
+### English
+- **New Native C++20 Core & Dear ImGui Motorsport GUI:** Complete rewrite of the 100Hz telemetry engine in **C++20** (`cpp/`) paired with an ultra-lightweight **Dear ImGui Pit-Wall interface** (~0.1% idle CPU usage). Features a live RPM LED bar, real-time Gear/RPM/Speed monitor, **Battery / ERS / KERS** energy bar (`DEPLOY` / `REGEN` / `READY`), and dynamic multi-language support via `config.ini`.
+- **Native Windows 10/11 Support (Zero External Dependencies):** The exact same C++20 engine and Motorsport GUI now run natively on **Windows 10 & 11**, reading directly from simulator Shared Memory with no Python or Proton required, plus one-command automated build & setup via `install_windows.ps1`.
+- **Modular Output Routing:** Selectable real-time output routing between **Auto / All (UDP + USB + Web)**, **Web Live Dash only**, **UDP Device (`20777`)**, **Native USB HID Wheel/LEDs** (including PXN GT One / VD10), or **Serial MCU / Arduino UNO Q**.
+- **Unified Hybrid & Racing Telemetry Across 7 Sims:** Added full **Battery / ERS / KERS** SoC and Deploy/Regen tracking, aligned with TC, ABS, Brake Bias, FIA Flags, 3-zone IMO tyre temps, and pit-stop-aware fuel calculations across **LMU, rF2, ACC, AC, ACE, RRRE, and PMR**.
+- **Smart Network Auto-Sniffer & Quick Launch:** Automatic PC LAN/Wi-Fi IP detection, active UDP display scanning, self-healing Proton Shared Memory scripts on Linux, and instant build/launch via `./avvia_cpp.sh`.
+
+---
+
+## v1.4.0 (OpenSimWheel Linux Bridge)
+
+### Italiano
 - **Compatibilità Universale & Auto-Sniffer di Rete:** Funziona con **qualsiasi volante con display Wi-Fi/UDP** (standard F1 2020, incluso Thrustmaster SF1000), app dashboard su smartphone/tablet e **Web Live Dash + PitWall Timing** (`porta 8080`). Rilevamento automatico dell'IP locale del PC, scansione della rete per trovare il display e auto-riparazione dei file di configurazione.
 - **Telemetria Unificata (TC, ABS, Brake Bias, Bandiere & Fuel):** Allineamento completo dei parametri di assetto ed elettronica in tempo reale sia sui pacchetti UDP per il volante che sulla Web Live Dash su tutti e 7 i simulatori (**PMR, LMU, rF2, ACC, AC, ACE, RRRE**), incluso il reset automatico del consumo carburante dopo i pit-stop.
 - **Web Live Dash & Temperature Gomme IMO:** Supporto alle temperature gomme a 3 settori (**Inner / Middle / Outer**) con orientamento speculare reale, gradiente colore dinamico, filtro anti-sfarfallio EMA e PitWall Timing (`/timing`) ottimizzato per tablet/iPad.
 - **Configurazione centrale isolata (`osw_bridge.ini`) & Script Proton dedicati:** Sezioni separate per ogni simulatore, installer/uninstaller multilingua con Zenity e script Proton auto-riparanti (`setup_ac_proton.sh`, `setup_ace_proton.sh`, `setup_rrre_proton.sh`, `setup_acc_proton.sh`).
 
----
-
-## English
-### What's New & Improvements
+### English
 - **Universal Display Compatibility & Smart Network Sniffer:** Works with **any Wi-Fi/UDP display steering wheel** (F1 2020 UDP standard, including Thrustmaster SF1000), mobile/tablet dashboard apps, and the built-in **Web Live Dash + PitWall Timing** (`port 8080`). Automatically detects your PC's LAN IP, scans for active UDP displays, and self-heals `config.ini`.
 - **Unified Telemetry (TC, ABS, Brake Bias, FIA Flags & Fuel):** Real-time Traction Control, ABS, Brake Bias, FIA Flags, and pit-stop-aware Fuel consumption are now mapped consistently to both hardware UDP packets and the Web Live Dash across all 7 supported sims (**PMR, LMU, rF2, ACC, AC, ACE, RRRE**).
 - **Web Live Dash & 3-Zone IMO Tyre Temps:** Inner/Middle/Outer tyre temperature visualization with mirrored left/right layout, smooth HSL color gradients, EMA anti-flicker filtering, and mobile/iPad-ready PitWall Timing (`/timing`).
 - **Isolated Configuration (`osw_bridge.ini`) & Self-Healing Proton Bridges:** Dedicated per-sim sections, multilingual Zenity installer/uninstaller, and resilient Proton Shared Memory setup scripts (`setup_ac_proton.sh`, `setup_ace_proton.sh`, `setup_rrre_proton.sh`, `setup_acc_proton.sh`).
+

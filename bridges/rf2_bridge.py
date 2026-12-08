@@ -358,9 +358,9 @@ def elabora_pacchetto_rf2(data, out_sock, ip_display, porta_display, dash_state,
             lim_omega, = struct.unpack_from("<d", ebuf, 32)
             t1_k, fl_one, t2_k = struct.unpack_from("<ddd", ebuf, 48)
             if 0.0 <= omega <= 2500.0 and 280.0 <= t1_k <= 480.0 and fl_one == 1.0 and 280.0 <= t2_k <= 480.0:
-                rpm_raw = omega * 9.54929659 * 2.04
+                rpm_raw = omega * 9.54929659
                 if 450.0 <= lim_omega <= 2200.0:
-                    RF2_MEM["max_rpm"] = int(lim_omega * 9.54929659 * 1.02)
+                    RF2_MEM["max_rpm"] = int(lim_omega * 9.54929659)
                 if rpm_raw > RF2_MEM["max_rpm"]:
                     RF2_MEM["max_rpm"] = int(rpm_raw)
                 max_rpm = RF2_MEM["max_rpm"]
@@ -377,6 +377,18 @@ def elabora_pacchetto_rf2(data, out_sock, ip_display, porta_display, dash_state,
                 gear_raw = int(g1)
                 got_gear = True
 
+    if not got_rpm:
+        rest_rpm = float(player.get("rpm") or 0.0)
+        rest_max = float(player.get("maxRPM") or 0.0)
+        if rest_rpm > 0.0:
+            rpm_raw = rest_rpm
+            got_rpm = True
+        if rest_max > 1000.0:
+            RF2_MEM["max_rpm"] = int(round(rest_max))
+            max_rpm = RF2_MEM["max_rpm"]
+    if not got_gear and player.get("gear") is not None:
+        gear_raw = int(player.get("gear"))
+        got_gear = True
     if not got_rpm:
         rpm_raw = 0.0
     if not got_gear:
@@ -636,7 +648,7 @@ def elabora_pacchetto_rf2(data, out_sock, ip_display, porta_display, dash_state,
     struct.pack_into("<bHBBH", p6, 15, _gear_sf, _rpm_sf, 0, led_pct, led_bits)
     struct.pack_into("<BBBB", p6, 44, _u8(s_rl), _u8(s_rr), _u8(s_fl), _u8(s_fr))
     struct.pack_into("<BBBB", p6, 48, _u8(c_rl), _u8(c_rr), _u8(c_fl), _u8(c_fr))
-    struct.pack_into("<HHHH", p6, 20, 320, 320, 340, 340); struct.pack_into("<H", p6, 36, eng_t if "eng_t" in locals() else int(SHM_DATA.get("engine_temp", 92))); struct.pack_into("<H", p6, 52, max(0, min(eng_t, 250)))
+    struct.pack_into("<HHHH", p6, 20, 320, 320, 340, 340); struct.pack_into("<H", p6, 36, eng_t if "eng_t" in locals() else int(RF2_MEM.get("water_temp", 92))); struct.pack_into("<H", p6, 52, max(0, min(eng_t, 250)))
 
     h7 = struct.pack(hdr, 2020, 1, 0, 1, 7, 123456789, float(tempo), _fid, 0, 0)
     p7 = bytearray(1320)

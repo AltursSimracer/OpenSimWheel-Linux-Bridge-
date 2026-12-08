@@ -7,6 +7,7 @@ Envoie la télémétrie en temps réel (**régime moteur, LED de changement de r
 - **Volants & LED USB HID** (sortie HID native sous Linux & Windows, y compris PXN GT One / VD10).
 - **Arduino & MCU Série** (y compris le firmware dédié d'affichage Pit-Wall Wi-Fi/UDP + TFT Arduino UNO Q dans `arduino/OpenSimWheel_UNO_Q`).
 - **Web Live Dash + PitWall Timing intégrés** (`http://<IP-DU-PC>:8080` et `/timing`), accessibles depuis le navigateur de n'importe quel PC, tablette ou smartphone sans matériel supplémentaire.
+- **Web Live Dash Hybrid & GT3 (`http://<VOTRE_IP_PC>:8080/hybrid` et `/gt3`) :** Tableau de bord haute lisibilité incluant l’état hybride **DRS / ERS / KERS**, pressions/usure des pneus, électronique et temps au tour centrés, idéal pour les écrans dédiés de 7 pouces.
 
 ---
 

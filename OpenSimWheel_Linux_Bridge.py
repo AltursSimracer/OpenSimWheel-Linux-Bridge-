@@ -219,8 +219,8 @@ class LiveDashHandler(BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(payload)
-        elif self.path in ("/gt3", "/gt3.html", "/classic", "/classic.html"):
-            fname = "livedash_gt3.html" if "gt3" in self.path else "livedash_classic.html"
+        elif self.path in ("/gt3", "/gt3.html", "/hybrid", "/hybrid.html", "/classic", "/classic.html"):
+            fname = "livedash_gt3.html" if "gt3" in self.path else ("livedash_hybrid.html" if "hybrid" in self.path else "livedash_classic.html")
             try:
                 fp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", fname)
                 with open(fp, "rb") as f:

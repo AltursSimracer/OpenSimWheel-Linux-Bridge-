@@ -221,6 +221,7 @@ namespace osw {
         } else {
             std::string fname = "livedash.html";
             if (path == "/gt3" || path == "/gt3.html") fname = "livedash_gt3.html";
+            else if (path == "/hybrid" || path == "/hybrid.html") fname = "livedash_hybrid.html";
             else if (path == "/classic" || path == "/classic.html") fname = "livedash_classic.html";
             else if (path == "/timing" || path == "/timing.html") fname = "timing.html";
 

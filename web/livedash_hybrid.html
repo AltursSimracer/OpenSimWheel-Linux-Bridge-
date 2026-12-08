@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>SimRacing Dashboard Completa</title>
+<style>
+  :root { --bg:#050505; --border:#555; --green:#00e600; --cyan:#00aaff; --blue:#1e64ff; --yellow:#ffd000; --red:#ff2a2a; --magenta:#d400ff; }
+  * { box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI',Roboto,Arial,sans-serif; user-select:none; }
+  body { background:var(--bg); color:#fff; width:100vw; height:100vh; overflow:hidden; padding:10px; }
+  .dash-grid { display:grid; grid-template-columns:35% 25% 40%; grid-template-rows:1fr 22%; gap:10px; width:100%; height:100%; border:2px solid #333; border-radius:26px; padding:12px; }
+  .box { border:2px solid var(--border); border-radius:14px; position:relative; padding:8px; }
+  .box-title { position:absolute; top:-10px; left:50%; transform:translateX(-50%); background:var(--bg); padding:0 8px; font-size:11px; font-weight:700; color:#bbb; letter-spacing:1px; white-space:nowrap; }
+  .left-col, .right-col { display:flex; flex-direction:column; gap:10px; }
+  .status-icons { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; height:52px; }
+  .icon-btn { border-radius:10px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:17px; opacity:0.2; }
+  .icon-btn.active { opacity:1; }
+  .ic-lights { background:#0044cc; border:2px solid #3388ff; }
+  .ic-rain { background:#554400; border:2px solid #aa8800; color:#ffcc00; }
+  .ic-wiper { background:#005555; border:2px solid #00cccc; }
+  .ic-ign { background:#006600; border:2px solid #00ee00; }
+  .tires-box { flex:1; display:flex; flex-direction:column; justify-content:space-around; padding-top:10px; }
+  .tire-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .tire-cell { display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .tire-press { font-size:32px; font-weight:800; line-height:1; }
+  .tire-details { display:flex; align-items:center; justify-content:center; gap:6px; margin-top:4px; font-size:14px; font-weight:600; color:#ccc; }
+  .tire-bar { width:20px; height:32px; background:var(--green); border-radius:3px; border:1px solid #000; }
+  .compound-badge { align-self:center; background:#222; padding:2px 14px; border-radius:10px; font-size:12px; font-weight:700; color:#ddd; }
+  .center-col { display:flex; flex-direction:column; gap:8px; height:100%; }
+  .delta-box { background:var(--green); color:#000; text-align:center; font-size:26px; font-weight:900; border-radius:10px; padding:3px 0; flex-shrink:0; }
+  .gear-box { flex:0 0 46%; background:#161616; border:1px solid #333; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .gear-val { font-size:112px; font-weight:900; line-height:0.85; }
+  .rpm-num { font-size:18px; font-weight:700; color:#aaa; margin-top:6px; }
+  .center-bottom { flex:1; border:2px solid var(--border); border-radius:12px; padding:6px; display:flex; flex-direction:column; justify-content:space-around; background:#0c0c0c; }
+  .speed-box { background:#fff; color:#000; text-align:center; font-size:28px; font-weight:900; border-radius:7px; line-height:1.15; }
+  .weather-box { font-size:13px; font-weight:700; text-align:center; color:#eee; display:flex; flex-direction:column; gap:3px; }
+  .grip-badge { background:var(--green); color:#000; padding:1px 5px; border-radius:4px; font-weight:900; }
+  .session-box { display:grid; grid-template-columns:1.4fr 0.6fr 0.6fr 1fr; text-align:center; align-items:center; padding:10px 6px; }
+  .sess-val { font-size:20px; font-weight:800; }
+  .sess-lbl { font-size:10px; color:#999; font-weight:700; }
+  .laptimes-box { flex:1; display:flex; flex-direction:column; justify-content:space-around; align-items:center; padding:12px 8px 6px; }
+  .lap-row { text-align:center; width:100%; }
+  .lap-time { font-size:42px; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
+  .lap-lbl { font-size:10px; color:#999; font-weight:700; letter-spacing:0.5px; margin-top:2px; }
+  .c-white { color:#fff; } .c-yellow { color:var(--yellow); } .c-magenta { color:var(--magenta); }
+  .bottom-left { grid-column:1/2; display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+  .elec-box { border:2px solid; border-radius:12px; display:flex; align-items:center; justify-content:center; position:relative; font-size:28px; font-weight:900; }
+  .elec-box span { position:absolute; top:-9px; background:var(--bg); padding:0 4px; font-size:10px; color:#ccc; }
+  .e-tc { border-color:var(--blue); color:var(--blue); }
+  .e-abs { border-color:var(--yellow); color:var(--yellow); }
+  .e-bb { border-color:var(--red); color:var(--red); font-size:23px; }
+  .e-map { border-color:var(--green); color:var(--green); }
+  .hybrid-box { grid-column:2/3; display:grid; grid-template-columns:1fr 1.2fr 1fr; gap:6px; align-items:center; padding-top:10px; }
+  .hyb-item { height:100%; border-radius:8px; background:#141414; border:1px solid #333; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:4px; }
+  .hyb-lbl { font-size:10px; font-weight:800; color:#aaa; margin-bottom:2px; }
+  .drs-badge { width:100%; height:100%; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:900; background:#222; color:#666; }
+  .drs-badge.avail { background:var(--yellow); color:#000; }
+  .drs-badge.open { background:var(--green); color:#000; }
+  .ers-val { font-size:22px; font-weight:900; color:var(--cyan); line-height:1; }
+  .ers-bar-bg { width:90%; height:6px; background:#222; border-radius:3px; margin-top:4px; overflow:hidden; }
+  .ers-bar-fill { width:84%; height:100%; background:var(--cyan); }
+  .kers-val { font-size:22px; font-weight:900; color:var(--magenta); line-height:1; }
+  .fuel-box { grid-column:3/4; display:grid; grid-template-columns:repeat(3,1fr); text-align:center; align-items:center; padding-top:10px; }
+  .fuel-val { font-size:34px; font-weight:800; line-height:1; }
+  .fuel-lbl { font-size:10px; color:#999; font-weight:700; margin-top:4px; }
+</style>
+</head>
+<body>
+<div class="dash-grid">
+  <div class="left-col">
+    <div class="box status-icons">
+      <div id="ic-lights" class="icon-btn ic-lights active">💡</div>
+      <div id="ic-rain" class="icon-btn ic-rain active">🌧</div>
+      <div id="ic-wiper" class="icon-btn ic-wiper active">🧹 2</div>
+      <div id="ic-ign" class="icon-btn ic-ign active">⚡</div>
+    </div>
+    <div class="box tires-box">
+      <div class="box-title">TIRES</div>
+      <div class="tire-row">
+        <div class="tire-cell"><div id="fl-p" class="tire-press">27.6</div><div class="tire-details"><span id="fl-t">82°</span><div id="fl-bar" class="tire-bar"></div><span id="fl-b">623°</span></div></div>
+        <div class="tire-cell"><div id="fr-p" class="tire-press">27.8</div><div class="tire-details"><span id="fr-b">648°</span><div id="fr-bar" class="tire-bar"></div><span id="fr-t">91°</span></div></div>
+      </div>
+      <div id="compound" class="compound-badge">DRY 2</div>
+      <div class="tire-row">
+        <div class="tire-cell"><div id="rl-p" class="tire-press">27.7</div><div class="tire-details"><span id="rl-t">85°</span><div id="rl-bar" class="tire-bar"></div><span id="rl-b">634°</span></div></div>
+        <div class="tire-cell"><div id="rr-p" class="tire-press">27.9</div><div class="tire-details"><span id="rr-b">701°</span><div id="rr-bar" class="tire-bar"></div><span id="rr-t">92°</span></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="center-col">
+    <div id="delta" class="delta-box">-0.000</div>
+    <div class="gear-box"><div id="gear" class="gear-val">N</div><div id="rpm" class="rpm-num">00000</div></div>
+    <div class="center-bottom">
+      <div id="speed" class="speed-box">000</div>
+      <div class="weather-box">
+        <div>🌡 <span id="t-air">20°</span> / <span id="t-track">32°</span> <span id="grip" class="grip-badge">GRN</span></div>
+        <div>☁ | 10' 🌧 30' ⛈</div>
+      </div>
+    </div>
+  </div>
+  <div class="right-col">
+    <div class="box session-box">
+      <div><div id="sess-rem" class="sess-val">00:00:00</div><div class="sess-lbl">RACE</div></div>
+      <div><div id="pos" class="sess-val">00</div><div class="sess-lbl">POS</div></div>
+      <div><div id="lap" class="sess-val">00</div><div class="sess-lbl">LAP</div></div>
+      <div><div id="clock" class="sess-val" style="color:#aaa">00:00</div><div class="sess-lbl">TIME</div></div>
+    </div>
+    <div class="box laptimes-box">
+      <div class="box-title">LAP TIMES</div>
+      <div class="lap-row"><div id="pred-lap" class="lap-time c-white">00:00.000</div><div class="lap-lbl">PREDICTED LAP</div></div>
+      <div class="lap-row"><div id="last-lap" class="lap-time c-yellow">00:00.000</div><div class="lap-lbl">LAST LAP</div></div>
+      <div class="lap-row"><div id="best-lap" class="lap-time c-magenta">00:00.000</div><div class="lap-lbl">BEST LAP</div></div>
+    </div>
+  </div>
+  <div class="bottom-left">
+    <div class="elec-box e-tc"><span>TC</span><div id="tc">2</div></div>
+    <div class="elec-box e-abs"><span>ABS</span><div id="abs">3</div></div>
+    <div class="elec-box e-bb"><span>BB</span><div id="bb">62.2</div></div>
+    <div class="elec-box e-map"><span>MAP</span><div id="map">1</div></div>
+  </div>
+  <div class="box hybrid-box">
+    <div class="box-title">DRS / ERS / KERS</div>
+    <div class="hyb-item"><div id="drs-state" class="drs-badge open">DRS</div></div>
+    <div class="hyb-item"><div class="hyb-lbl">ERS</div><div id="ers-pct" class="ers-val">84%</div><div class="ers-bar-bg"><div id="ers-fill" class="ers-bar-fill"></div></div></div>
+    <div class="hyb-item"><div class="hyb-lbl">KERS</div><div id="kers-val" class="kers-val">3</div></div>
+  </div>
+  <div class="box fuel-box">
+    <div class="box-title">FUEL</div>
+    <div><div id="fuel-l" class="fuel-val">46</div><div class="fuel-lbl">LITRES</div></div>

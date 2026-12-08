@@ -1,4 +1,14 @@
-# Changelog - OpenSimWheel Linux Bridge
+# Changelog - OpenSimWheel Hub
+
+## v1.5.0 (2026-12-08)
+### Novità principali / Key Features
+- **Nuovo Core Nativo in C++20 & GUI Dear ImGui Motorsport:** Riscrittura del motore telemetrico a 100Hz in **C++20** (`cpp/`) con gestione memoria deterministica (`std::pmr`), suite di unit test (`test_osw`) e nuova interfaccia grafica ultra-leggera in **Dear ImGui** (~0.1% CPU in idle).
+- **Supporto Nativo Windows 10/11:** L'intero motore C++20 e l'interfaccia Motorsport girano ora nativamente anche su **Windows 10 e 11** leggendo direttamente la Shared Memory dei 7 simulatori senza Python o Proton, con installazione e compilazione automatizzata tramite `install_windows.ps1`.
+- **Telemetria Battery / ERS / KERS & Barra Energia Live:** Aggiunto il monitoraggio dello stato di carica (SoC %) e delle modalità (`DEPLOY` / `REGEN` / `READY`) nella GUI Dear ImGui, nei pacchetti UDP e nella Web Live Dash.
+- **Routing Modulare degli Output & Supporto USB HID / Serial:** Selettore dinamico per instradare i dati verso **Auto / All (UDP + USB + Web)**, **Solo Web Live Dash**, **Dispositivo UDP (`20777`)**, **Volanti/LED USB HID nativi** (inclusi PXN VD10 / GT One) o **MCU Seriali / Arduino UNO Q** (`arduino/OpenSimWheel_UNO_Q`).
+- **Auto-Sniffer di Rete Universale (`0.0.0.0`) & Avvio Rapido:** Rilevamento automatico dell'IP locale della scheda di rete, ascolto simultaneo su `127.0.0.1` e LAN, supporto multilingua dinamico da `config.ini` e script di build/avvio rapido `./avvia_cpp.sh`.
+
+---
 
 ## v1.4.0 (2026-11-17)
 ### Novità principali / Key Features
@@ -18,4 +28,5 @@
 - **Assetto Corsa EVO (`ACE`):** Supporto nativo per la nuova memoria condivisa `Local\acevo_pmf_*`, lettura dinamica del limitatore reale (`Offset 204` float) e allineamento marce sul Thrustmaster SF1000.
 - **RaceRoom Racing Experience (`RRRE` v3.6):** Allineamento agli offset aggiornati di `Local\$R3E` (`1392` speed, `1396` rps, `1408` gear), protezione `NaN`/`Inf` tramite `math.isfinite()` e pacchetto binario `R3EM` da 84 byte.
 - **Stabilità Wi-Fi Thrustmaster SF1000 e Proton:** Frequenza ottimizzata a 40 Hz (`0.025s`) con protezione istanza singola anti-balbuzie sul display Wi-Fi, rilascio automatico `mmap` al ritorno ai box/menu e chiusura pulita dei processi senza `SIGKILL`.
+
 

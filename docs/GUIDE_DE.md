@@ -7,6 +7,7 @@ Sendet Echtzeit-Telemetrie (**Drehzahl, Schalt-LEDs, Gänge, Geschwindigkeit, Kr
 - **USB-HID-Lenkräder & -LEDs** (native HID-Ausgabe unter Linux & Windows, einschließlich PXN GT One / VD10).
 - **Arduino & serielle MCUs** (einschließlich spezieller Arduino UNO Q WLAN/UDP- + TFT-Pit-Wall-Display-Firmware unter `arduino/OpenSimWheel_UNO_Q`).
 - **Integriertes Web Live Dash + PitWall Timing** (`http://<PC-IP>:8080` und `/timing`), direkt im Browser auf PC, Tablet oder Smartphone nutzbar — ganz ohne zusätzliche Hardware.
+- **Web Live Dash Hybrid & GT3 (`http://<DEINE_PC_IP>:8080/hybrid` und `/gt3`):** Übersichts-Dashboard mit **DRS / ERS / KERS**-Hybridstatus, Reifendruck/-verschleiß, Elektronik und zentrierten Rundenzeiten — ideal für dedizierte 7-Zoll-Displays.
 
 ---
 

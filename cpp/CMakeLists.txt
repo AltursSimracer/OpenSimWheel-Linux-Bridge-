@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(OpenSimWheel VERSION 1.4.0 LANGUAGES CXX)
+project(OpenSimWheel VERSION 1.5.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -57,4 +57,5 @@ enable_testing()
 add_executable(test_osw "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_osw.cpp")
 target_link_libraries(test_osw PRIVATE osw_core)
 add_test(NAME OswUnitTests COMMAND test_osw)
+
 
