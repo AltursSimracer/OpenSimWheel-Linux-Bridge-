@@ -5,7 +5,7 @@ sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 sock.bind(("0.0.0.0", 20778))
 sock.settimeout(0.2)
 
-state = {"rpm": 0, "max_rpm": 8500, "speed": 0, "gear": "N", "fuel": 0.0, "fuel_laps": 0, "flag": "n", "drs": 0, "abs": 0, "tc": 0, "bias": 58.0, "delta": "-0.000", "d_sign": 0, "cur_t": "00:00.00", "last_t": "00:00.00", "best_t": "00:00.00", "pos": 1, "lap": 1, "tfl": 0, "tfr": 0, "trl": 0, "trr": 0, "pfl": 0.0, "pfr": 0.0, "prl": 0.0, "prr": 0.0, "active": 0}
+state = {"rpm": 0, "max_rpm": 8500, "speed": 0, "gear": "N", "fuel": 0.0, "fuel_laps": 0, "flag": "n", "drs": 0, "abs": 0, "tc": 0, "bias": 58.0, "delta": "-0.000", "d_sign": 0, "cur_t": "00:00.00", "last_t": "00:00.00", "best_t": "00:00.00", "pos": 1, "lap": 1, "tfl": 0, "tfr": 0, "trl": 0, "trr": 0, "ers": -1.0, "ers_act": 0, "ers_chg": 0, "pfl": 0.0, "pfr": 0.0, "prl": 0.0, "prr": 0.0, "active": 0}
 ref = {"best_s1": 0.0, "best_s12": 0.0, "prev_best": 0.0, "last_seen_lap": 0.0}
 last_rx = 0.0
 lock = threading.Lock()
@@ -62,6 +62,9 @@ def udp_loop():
                     fl = str(msg.get("flag", "none"))
                     state["flag"] = fl[0] if fl in ("yellow", "blue", "red", "pit") else "n"
                     state["bias"] = float(msg.get("bias", 58.0))
+                    state["ers"] = float(msg.get("ers", -1.0))
+                    state["ers_act"] = int(msg.get("ers_active", 0))
+                    state["ers_chg"] = int(msg.get("ers_charging", 0))
                     bl, ll = float(msg.get("best_lap", 0.0)), float(msg.get("last_lap", 0.0))
                     state["cur_t"] = fmt_lap(float(msg.get("cur_lap", 0.0)))
                     state["last_t"] = fmt_lap(ll)
@@ -79,7 +82,7 @@ threading.Thread(target=udp_loop, daemon=True).start()
 
 def get_telemetry() -> str:
     with lock:
-        return f"{state['active']}|{state['gear']}|{state['rpm']}|{state['max_rpm']}|{state['speed']}|{int(round(state['fuel']*10))}|{state['fuel_laps']}|{state['flag']}|{state['delta']}|{state['d_sign']}|{state['drs']}|{state['abs']}|{state['tc']}|{int(round(state['bias']*10))}|{state['cur_t']}|{state['last_t']}|{state['best_t']}|{state['pos']}|{state['lap']}|{state['tfl']}|{state['tfr']}|{state['trl']}|{state['trr']}|{int(round(state['pfl']*10))}|{int(round(state['pfr']*10))}|{int(round(state['prl']*10))}|{int(round(state['prr']*10))}"
+        return f"{state['active']}|{state['gear']}|{state['rpm']}|{state['max_rpm']}|{state['speed']}|{int(round(state['fuel']*10))}|{state['fuel_laps']}|{state['flag']}|{state['delta']}|{state['d_sign']}|{state['drs']}|{state['abs']}|{state['tc']}|{int(round(state['bias']*10))}|{state['cur_t']}|{state['last_t']}|{state['best_t']}|{state['pos']}|{state['lap']}|{state['tfl']}|{state['tfr']}|{state['trl']}|{state['trr']}|{int(round(state['pfl']*10))}|{int(round(state['pfr']*10))}|{int(round(state['prl']*10))}|{int(round(state['prr']*10))}|{int(round(state['ers']*10))}|{state['ers_act']}|{state['ers_chg']}"
 
 Bridge.provide("get_telemetry", get_telemetry)
 App.run()

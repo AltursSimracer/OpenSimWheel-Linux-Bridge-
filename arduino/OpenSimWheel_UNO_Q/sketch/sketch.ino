@@ -29,7 +29,8 @@ int curDsign = 0, prevDsign = -9, curDrs = 0, prevDrs = -1, curAbs = 0, prevAbs 
 int curPos = 1, prevPos = -1, curLapNum = 1, prevLapNum = -1, curFuelLaps = 0, prevFuelLaps = -1, curActive = 0, prevActive = -1;
 int curT[4] = {0,0,0,0}, prevT[4] = {-1,-1,-1,-1};
 float curP[4] = {0,0,0,0}, prevP[4] = {-1,-1,-1,-1};
-float curFuel = 0.0f, prevFuel = -1.0f, curBias = 58.0f, prevBias = -1.0f;
+float curFuel = 0.0f, prevFuel = -1.0f, curBias = 58.0f, prevBias = -1.0f, curErs = -1.0f, prevErs = -99.0f;
+int curErsAct = 0, prevErsAct = -1, curErsChg = 0, prevErsChg = -1;
 
 String nextTok(const String& s, int& pos) {
   int sep = s.indexOf('|', pos);
@@ -231,15 +232,27 @@ void renderTelemetry() {
     gfx->setTextColor(curDrs ? COL_GREEN : COL_DIM, COL_BG);
     gfx->setTextSize(3); gfx->setCursor(238, 274); gfx->print(curDrs ? "1" : "0");
   }
-  if (fabs(curFuel - prevFuel) >= 0.1f || curFuelLaps != prevFuelLaps) {
-    prevFuel = curFuel; prevFuelLaps = curFuelLaps;
+  if (fabs(curFuel - prevFuel) >= 0.1f || curFuelLaps != prevFuelLaps || fabs(curErs - prevErs) >= 0.5f || curErsAct != prevErsAct || curErsChg != prevErsChg) {
+    prevFuel = curFuel; prevFuelLaps = curFuelLaps; prevErs = curErs; prevErsAct = curErsAct; prevErsChg = curErsChg;
     snprintf(buf, sizeof(buf), "%4.1f", curFuel);
     gfx->setTextColor(RGB565_WHITE, COL_BG);
     gfx->setTextSize(2); gfx->setCursor(292, 274); gfx->print(buf);
     snprintf(buf, sizeof(buf), "%2d", curFuelLaps);
-    gfx->setCursor(370, 274); gfx->print(buf);
-    gfx->setTextColor(COL_GREEN, COL_BG);
-    gfx->setCursor(420, 274); gfx->print("RACE");
+    gfx->setCursor(366, 274); gfx->print(buf);
+    gfx->fillRect(408, 270, 66, 38, COL_BG);
+    if (curErs >= 0.0f) {
+      uint16_t eCol = curErsAct ? COL_RED : (curErsChg ? COL_GREEN : COL_CYAN);
+      snprintf(buf, sizeof(buf), "%3d%%", (int)roundf(curErs));
+      gfx->setTextColor(eCol, COL_BG);
+      gfx->setTextSize(2); gfx->setCursor(414, 274); gfx->print(buf);
+      gfx->setTextSize(1); gfx->setCursor(422, 300);
+      gfx->print(curErsAct ? "DEPLOY" : (curErsChg ? "REGEN" : "ERS"));
+    } else {
+      gfx->setTextColor(COL_GREEN, COL_BG);
+      gfx->setTextSize(2); gfx->setCursor(418, 274); gfx->print("RACE");
+      gfx->setTextColor(COL_LABEL, COL_BG);
+      gfx->setTextSize(1); gfx->setCursor(426, 300); gfx->print("MODE");
+    }
   }
 }
 
@@ -270,6 +283,9 @@ void loop() {
     curLapNum = nextTok(raw, pos).toInt();
     for (int i = 0; i < 4; i++) curT[i] = nextTok(raw, pos).toInt();
     for (int i = 0; i < 4; i++) curP[i] = nextTok(raw, pos).toInt() / 10.0f;
+    curErs = nextTok(raw, pos).toInt() / 10.0f;
+    curErsAct = nextTok(raw, pos).toInt();
+    curErsChg = nextTok(raw, pos).toInt();
     renderTelemetry();
   }
   delay(30);

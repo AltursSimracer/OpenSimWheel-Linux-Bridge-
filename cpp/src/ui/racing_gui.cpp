@@ -272,7 +272,7 @@ namespace osw {
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
         glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
 
-        GLFWwindow* window = glfwCreateWindow(530, 365, "OpenSimWheel - Pit-Wall Live", nullptr, nullptr);
+        GLFWwindow* window = glfwCreateWindow(530, 415, "OpenSimWheel - Pit-Wall Live", nullptr, nullptr);
         if (!window) { glfwTerminate(); return; }
         glfwMakeContextCurrent(window);
         glfwSwapInterval(1);
@@ -290,13 +290,17 @@ namespace osw {
             glfwWaitEventsTimeout(0.25);
 
             std::string gear = "N";
-            int rpm = 0, max_rpm = 8500, speed = 0;
+            int rpm = 0, max_rpm = 8500, speed = 0, ers_act = 0, ers_chg = 0;
+            double ers_pct = -1.0;
             {
                 std::lock_guard<std::mutex> lk(dash_mtx);
                 gear = dash_state.gear.empty() ? "N" : dash_state.gear;
                 rpm = dash_state.rpm;
                 max_rpm = std::max(1, dash_state.max_rpm);
                 speed = dash_state.speed;
+                ers_pct = dash_state.ers;
+                ers_act = dash_state.ers_active;
+                ers_chg = dash_state.ers_charging;
             }
             float rpm_ratio = static_cast<float>(rpm) / static_cast<float>(max_rpm);
 
@@ -325,6 +329,19 @@ namespace osw {
             ImGui::Text("%d km/h", speed);
             ImGui::Columns(1);
             ImGui::EndChild();
+
+            ImGui::Spacing();
+            if (ers_pct >= 0.0) {
+                float frac = static_cast<float>(std::clamp(ers_pct / 100.0, 0.0, 1.0));
+                ImVec4 bar_col = ers_act ? ImVec4(0.95f, 0.45f, 0.08f, 1.0f) : (ers_chg ? ImVec4(0.06f, 0.78f, 0.45f, 1.0f) : ImVec4(0.22f, 0.74f, 0.97f, 1.0f));
+                char overlay[48];
+                std::snprintf(overlay, sizeof(overlay), "ERS / BAT: %.1f%%  [%s]", ers_pct, ers_act ? "DEPLOY" : (ers_chg ? "REGEN" : "READY"));
+                ImGui::PushStyleColor(ImGuiCol_PlotHistogram, bar_col);
+                ImGui::ProgressBar(frac, ImVec2(-1, 24.0f), overlay);
+                ImGui::PopStyleColor();
+            } else {
+                ImGui::ProgressBar(0.0f, ImVec2(-1, 24.0f), "ERS / KERS: NO HYBRID");
+            }
 
             ImGui::Spacing();
             std::string target_str = active_cfg.ip_display.empty() ? "Auto / Local" : (active_cfg.ip_display + ":" + std::to_string(active_cfg.porta_disp));
