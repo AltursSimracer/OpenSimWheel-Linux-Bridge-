@@ -1,5 +1,16 @@
 # Changelog - OpenSimWheel Hub
 
+## v1.6.0 (2026-12-08)
+### Novità principali / Key Features
+- **3-Mode Live Delta Tracker (C++20 & Python):** Implementato il motore di calcolo del delta sul giro in tempo reale (`DeltaTracker.hpp` / `delta_tracker.py`) con interpolazione lineare *O(log n)* a 100Hz su tutti i 7 simulatori. Supporta contemporaneamente 3 riferimenti selezionabili al tocco o da tastiera (`D`):
+  1. **VS Session Best (`1/3`)**: confronto istantaneo contro il miglior giro valido della sessione corrente.
+  2. **VS Last Lap (`2/3`)**: confronto contro il giro precedente valido.
+  3. **VS External Ref (`3/3`)**: confronto contro un giro di riferimento esterno / record salvato su file JSON per combinazione pista+auto (`references/`), attivo fin dalla prima curva del Giro 1.
+- **Stati Espliciti per Giri Non Calcolati & Predicted Lap Continuo:** La Web Live Dash (`livedash_hybrid.html`) sostituisce lo zero ambiguo con stati chiari (`GIRO 1 (REG. REF)`, `GIRO INVALIDATO`, `PIT LANE`, `USCITA BOX`, `NESSUN REF CARICATO`). Il **Predicted Lap** rimane sempre attivo e vira al giallo nei giri invalidati per non perdere il riferimento sul passo.
+- **Compatibilità Hardware Estesa:** Testato su **PXN VD10 + GT One** (USB HID) mantenendo piena compatibilità con **Thrustmaster SF1000** (pacchetto UDP `udp_sf1000_delta_ms`).
+
+---
+
 ## v1.5.0 (2026-12-08)
 ### Novità principali / Key Features
 - **Nuovo Core Nativo in C++20 & GUI Dear ImGui Motorsport:** Riscrittura del motore telemetrico a 100Hz in **C++20** (`cpp/`) con gestione memoria deterministica (`std::pmr`), suite di unit test (`test_osw`) e nuova interfaccia grafica ultra-leggera in **Dear ImGui** (~0.1% CPU in idle).

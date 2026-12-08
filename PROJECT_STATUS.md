@@ -1,8 +1,9 @@
-## Status and known limitations (v1.5.0)
+## Status and known limitations (v1.6.0)
 
 This project is a working cross-platform **C++20 & Python telemetry hub** that routes live sim racing data to Wi-Fi/UDP wheel displays, USB HID peripherals, Serial MCUs (including Arduino UNO Q), and the built-in Web Live Dash. It was written by a passionate sim racer with the help of AI—the code prioritizes real-world functionality and low CPU overhead (~0.1% idle) over academic elegance, and it works reliably on track.
 
 ### What works today
+- **3-Mode Live Delta & Continuous Predicted Lap (`DeltaTracker`):** Real-time *O(log n)* distance-interpolated lap delta across all 7 sims (**VS Session Best**, **VS Last Lap**, and **VS External Ref** with automatic JSON track+car record persistence), explicit uncalculated lap states (`Lap 1 Recording`, `Invalid Lap`, `Pit Lane`), and continuous Predicted Lap.
 - **Core Telemetry (100Hz):** Speed, gear, RPM and shift LEDs, pit-stop-aware fuel & remaining laps, TC, ABS, Brake Bias, FIA flags, 3-zone IMO tyre temps, pressures, wear, and lap/sector times.
 - **Battery / ERS / KERS:** SoC percentage and `DEPLOY` / `REGEN` / `READY` status implemented in the C++20 engine, Dear ImGui Motorsport Pit-Wall GUI, and Web Live Dash.
 - **Supported Simulators (7):** Le Mans Ultimate (LMU), rFactor 2 (rF2), Assetto Corsa Competizione (ACC), Assetto Corsa (AC), Assetto Corsa EVO (ACE), RaceRoom Racing Experience (RRRE), and Project Motor Racing (PMR).
@@ -11,12 +12,10 @@ This project is a working cross-platform **C++20 & Python telemetry hub** that r
 - **Smart Networking:** Universal UDP Auto-Sniffer (`0.0.0.0`), automatic local NIC IP detection, selectable **Output Mode** (*Auto / All*, *Web Live Dash Only*, *UDP Device*, *USB HID Peripheral*, *Serial MCU*), PMR memory management, and unit test suite (`./cpp/build/test_osw`).
 
 ### Known limitations / What is still open
-- **Lap delta:** Not fully implemented yet across all simulators.
 - **Battery / ERS / KERS bar on the Thrustmaster SF1000 hardware display:** The values are present and verified in the F1 2020/2023 UDP stream (and work in the Dear ImGui GUI and Web Live Dash), but the SF1000 screen does not render the ERS bar in standard UDP mode. This appears to be a firmware limitation of the wheel itself rather than the bridge, though further testing is welcome.
 
 ### Help wanted
 Contributions, feedback, and testing on additional hardware are always welcome—especially for:
-- Implementing a unified **lap delta** calculation across all 7 simulators;
 - Investigating whether specific F1 2020/2023 UDP packet flags enable the **ERS bar on the SF1000** screen;
 - Testing and adding profiles for additional **USB HID** or **Wi-Fi/UDP** steering wheels and DDUs.
 
@@ -24,7 +23,7 @@ Feel free to open an issue, submit a pull request, or fork the project!
 
 ################################################################################################################
 
-## Stato del progetto e limitazioni note (v1.5.0)
+## Stato del progetto e limitazioni note (v1.6.0)
 
 Questo progetto è un **hub telemetrico multipiattaforma (C++20 & Python)** funzionante che instrada i dati dei simulatori di guida in tempo reale verso volanti con display Wi-Fi/UDP, periferiche USB HID, microcontrollori seriali (incluso Arduino UNO Q) e la Web Live Dash integrata. È stato realizzato da un appassionato di simracing con l'aiuto dell'intelligenza artificiale: il codice privilegia la funzionalità reale in pista e un bassissimo consumo di risorse (~0,1% di CPU in idle) rispetto all'eleganza accademica, e funziona in modo affidabile.
 

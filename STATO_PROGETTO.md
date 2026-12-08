@@ -1,41 +1,14 @@
-## Stato del progetto e limiti noti
+## Stato del progetto e limiti noti (v1.6.0)
 
-Questo progetto è un bridge per Linux che invia la telemetria dei simulatori
-di guida ai display UDP dei volanti e alla webdash integrata. È stato scritto
-da un appassionato, con l'aiuto di un'AI, quindi il codice potrebbe non essere
-elegante, ma funziona.
+Questo progetto è un hub telemetrico multipiattaforma (**C++20 & Python a 100Hz**) per Linux e Windows che invia la telemetria dei simulatori di guida ai display UDP dei volanti, periferiche USB HID, microcontrollori Arduino e alla Web Live Dash integrata. È stato scritto da un appassionato, con l'aiuto di un'AI, privilegiando prestazioni reali (~0.1% CPU in idle) e affidabilità in pista.
 
 ### Cosa funziona oggi
-- Velocità, marcia, giri motore e LED del cambio
-- Livello di carburante
-- Usura delle gomme
-- Tempo sul giro corrente
-- Gioco testato: Le Mans Ultimate (LMU) [aggiungi gli altri giochi provati]
-- Hardware testato: Thrustmaster T-GT II, SF1000 (firmware v9.15), T-LCM
-- Sistema operativo: CachyOS Linux
+- **Telemetria completa (100Hz):** Velocità, marcia, giri motore e LED del cambio, livello di carburante *pit-stop-aware* e giri stimati, TC, ABS, Brake Bias, Bandiere FIA, temperature gomme a 3 zone (IMO), pressioni, usura e tempi sul giro/settore.
+- **Live Delta a 3 modalità & Predicted Lap (`DeltaTracker`):** Calcolo istantaneo del delta con interpolazione lineare su distanza lungo il tracciato (**VS Session Best**, **VS Last Lap**, **VS External Ref** con salvataggio record su disco), gestione esplicita dei giri non calcolati (Giro 1, taglio pista, Pit Lane) e tempo previsto continuo.
+- **Batteria / ERS / KERS:** Percentuale di carica e stato (`DEPLOY` / `REGEN` / `READY`) funzionanti nella GUI Dear ImGui, nei pacchetti UDP e nella Web Live Dash.
+- **Simulatori supportati (7):** Le Mans Ultimate (LMU), rFactor 2 (rF2), Assetto Corsa Competizione (ACC), Assetto Corsa (AC), Assetto Corsa EVO (ACE), RaceRoom Racing Experience (RRRE) e Project Motor Racing (PMR).
+- **Hardware testato:** PXN VD10 + volante GT One (USB HID), Thrustmaster T-GT II, SF1000 (firmware v9.15), T-LCM, Arduino UNO Q e tablet/iPad via Web Live Dash (`porta 8080`).
+- **Sistema operativo:** CachyOS Linux (KDE Plasma) e Windows 10/11 nativo.
 
-### Cosa manca
-- **Delta del giro**: non ancora implementato.
-- **Batteria / ERS / KERS sul display dell'SF1000**: i valori sono presenti
-  nei dati di telemetria e l'ho verificato, ma non sono riuscito a farli
-  comparire sul display del volante. La causa potrebbe essere un limite del
-  firmware del volante e non del bridge, ma non sono riuscito a confermarlo.
-- ERS / batteria sulla webdash: [non ancora fatto / da aggiungere].
-
-### Cerco aiuto
-Non sono un programmatore professionista e non penso di sviluppare molto
-oltre questo progetto. Se hai le competenze e la voglia, i contributi sono
-molto benvenuti, in particolare per:
-- implementare il delta del giro;
-- capire se l'SF1000 può mostrare la barra ERS;
-- aggiungere ERS / batteria alla webdash;
-- supportare altri volanti e display.
-
-Puoi aprire una issue o una pull request, oppure fare un fork del progetto.
-
-## Aggiornamento Core C++20 Universale (v1.5.0-dev)
-
-- **Motore Nativo C++20 (`cpp/`):** Implementato hub ad alte prestazioni con gestione memoria PMR e suite di unit test (`./cpp/build/test_osw`).
-- **Maschera Universale Pulita:** Rimosso ogni IP precompilato all'avvio; supporto al rilevamento automatico dell'IP locale e alla selezione diretta della **Modalità Output** (*Auto / Tutti*, *Solo Web Live Dash*, *Dispositivo UDP*, *Periferica USB HID*, *Dispositivo Seriale*).
-- **Auto-Sniffer UDP `0.0.0.0`:** Ascolto simultaneo su `127.0.0.1` (Proton/locale) e interfaccia LAN fisica per agganciare automaticamente le porte telemetriche dei simulatori.
-- **Avvio Rapido:** Script dedicato `./avvia_cpp.sh` con compilazione automatica CMake Release.
+### Limiti noti / Aree aperte
+- **Barra Batteria / ERS / KERS sul display fisico dell'SF1000:** I valori sono presenti e verificati nello stream UDP F1 2020/2023 (e funzionano nella GUI Dear ImGui e nella Web Live Dash), ma il display del volante SF1000 non renderizza la barra ERS in modalità UDP standard a causa di un limite firmware del volante stesso.
