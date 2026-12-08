@@ -293,10 +293,13 @@ int main(int argc, char* argv[]) {
         }
 
         std::string combo_out = "Auto / Tutti (UDP + USB + Web)|Solo Web Live Dash|Dispositivo UDP (Volante/App/Display)|Periferica USB HID (Volante/LED)|Dispositivo Seriale (MCU/Arduino)";
+        std::string header_markup = "<b><span size='large'>" + testi.at("title") + "</span></b>\n<span foreground='#38bdf8'>" + testi.at("text") + "</span>";
         std::vector<std::string> form_opts = {
             "--forms",
             "--title=" + testi.at("title"),
-            "--text=" + testi.at("text"),
+            "--text=" + header_markup,
+            "--ok-label=" + testi.at("btn_ok"),
+            "--cancel-label=" + testi.at("btn_cancel"),
             "--add-entry=" + testi.at("label_nic"),
             "--add-entry=" + testi.at("label_ip"),
             "--add-entry=" + testi.at("label_vport"),
@@ -307,7 +310,7 @@ int main(int argc, char* argv[]) {
             "--combo-values=" + combo_lang,
             "--add-combo=Simulatore",
             "--combo-values=" + combo_sim,
-            "--width=480"
+            "--width=560"
         };
 
         std::string output;

@@ -216,6 +216,8 @@ namespace osw {
             {"info_title", "OSW Linux Hub Active"},
             {"info_text", "Telemetry active!"},
             {"info_ok", "OK"},
+            {"btn_ok", "Start Telemetry"},
+            {"btn_cancel", "Exit"},
             {"err_title", "Network Error"},
             {"err_bind", "Socket bind error!"}
         };

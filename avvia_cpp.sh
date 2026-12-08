@@ -3,6 +3,7 @@ cd "$(dirname "$0")"
 
 export MESA_LOG_LEVEL=error
 export RADV_DEBUG=noverbose
+export GTK_THEME=${GTK_THEME:-Adwaita:dark}
 
 if [ ! -f "./cpp/build/Makefile" ]; then
     cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release
