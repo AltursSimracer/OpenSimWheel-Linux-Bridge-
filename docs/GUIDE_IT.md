@@ -86,3 +86,20 @@ Durante l'installazione su Linux (`./installer.sh`), viene chiesto se applicare 
 - `kernel.yama.ptrace_scope = 0`: consente ai bridge esterni di accedere alla memoria condivisa esposta dai processi Wine/Proton sulle distribuzioni con restrizioni IPC attive (es. Ubuntu/Debian).
 
 > **Nota:** Se utilizzi già un kernel ottimizzato per il gaming (es. CachyOS, Liquorix) o preferisci non modificare `sysctl`, puoi scegliere **No** in sicurezza. Se attivato, `./uninstaller.sh` rimuove automaticamente `/etc/sysctl.d/99-opensimwheel-shm.conf`.
+
+---
+
+## Live Delta a 3 Modalità & Predicted Lap (Web Live Dash)
+
+La dashboard ibrida (`/hybrid`) integra un motore di calcolo **Live Delta a 100Hz** (`DeltaTracker`) che fornisce piena consapevolezza di ciò che sta accadendo in pista:
+
+- **Cambio Riferimento in Tempo Reale:** Tocca il riquadro **Delta** in alto al centro (su tablet/iPad) oppure premi il tasto **`D`** sulla tastiera per ruotare tra i 3 riferimenti simultanei:
+  1. **`VS SESSION BEST` (`1/3`):** Confronto istantaneo contro il miglior giro valido della sessione corrente.
+  2. **`VS LAST LAP` (`2/3`):** Confronto istantaneo contro l'ultimo giro valido completato.
+  3. **`VS EXTERNAL REF` (`3/3`):** Confronto contro il record salvato su disco (`references/`) per la combinazione pista + auto attuale, attivo fin dalla prima curva del Giro 1.
+- **Stati Espliciti per i Giri Non Calcolati:** Invece di mostrare un fuorviante `0.000`, la dashboard indica chiaramente perché il delta è sospeso:
+  - `GIRO 1 (REG. REF)`: Primo giro in corso, registrazione della traccia di riferimento.
+  - `GIRO INVALIDATO`: Taglio pista rilevato; il giro attuale non aggiornerà il Best Lap.
+  - `PIT LANE`: Vettura nella corsia dei box.
+  - `NESSUN REF CARICATO`: Nessun giro esterno salvato ancora per questa pista/auto.
+- **Predicted Lap Continuo:** Il tempo sul giro previsto (`PREDICTED LAP`) si aggiorna ad ogni centesimo di secondo. Se il giro viene invalidato, continua a scorrere colorandosi di **giallo** per non farti mai perdere il riferimento sul passo.

@@ -86,3 +86,20 @@ During Linux installation (`./installer.sh`), you are asked whether to apply an 
 - `kernel.yama.ptrace_scope = 0`: allows external telemetry bridges to attach to Shared Memory exposed by Wine/Proton processes on distros with strict IPC policies (e.g., Ubuntu/Debian).
 
 > **Note:** If you already run a gaming-tuned kernel (e.g., CachyOS, Liquorix) or prefer not to touch `sysctl`, you can safely select **No**. If enabled, `./uninstaller.sh` automatically removes `/etc/sysctl.d/99-opensimwheel-shm.conf`.
+
+---
+
+## 3-Mode Live Delta & Continuous Predicted Lap (Web Live Dash)
+
+The Hybrid Live Dash (`/hybrid`) features a **100Hz Live Delta engine** (`DeltaTracker`) designed to give drivers complete awareness on track:
+
+- **Real-Time Reference Switching:** Tap the top-center **Delta** box (on tablet/iPad) or press **`D`** on your keyboard to cycle through 3 simultaneous references:
+  1. **`VS SESSION BEST` (`1/3`):** Live comparison against the fastest valid lap of the current session.
+  2. **`VS LAST LAP` (`2/3`):** Live comparison against the previous valid lap.
+  3. **`VS EXTERNAL REF` (`3/3`):** Live comparison against your saved best lap on disk (`references/`) for the current track + car combo, active right from Turn 1 of Lap 1.
+- **Explicit Uncalculated Lap States:** Instead of displaying an ambiguous `0.000`, the dashboard clearly states why the delta is paused:
+  - `GIRO 1 (REG. REF)` / `LAP 1 RECORDING`: First lap in progress, recording the initial reference trace.
+  - `GIRO INVALIDATO` / `INVALID LAP`: Off-track / cut detected; this lap will not overwrite your Best Lap.
+  - `PIT LANE`: Car is inside the pit lane.
+  - `NESSUN REF CARICATO` / `NO REF LOADED`: No external reference saved yet for this track/car combo.
+- **Continuous Predicted Lap:** `PREDICTED LAP` updates continuously every hundredth of a second. If a lap is invalidated, it keeps running in **yellow** so you never lose track of your live pace.
