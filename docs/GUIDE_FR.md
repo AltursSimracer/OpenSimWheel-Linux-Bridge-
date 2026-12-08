@@ -56,3 +56,9 @@ Lors de l'installation (`./installer.sh`), il vous est proposé d'appliquer un p
 En plus de la version Python, vous pouvez lancer le cœur natif **C++20** via `./avvia_cpp.sh` :
 1. **Champs vides = Détection automatique :** Laissez les champs IP/Port vides dans la fenêtre de démarrage pour détecter automatiquement l'IP du PC et le port UDP actif du simulateur (`0.0.0.0`).
 2. **Mode de sortie modulaire :** Choisissez dans le menu déroulant d'envoyer la télémétrie vers tous les canaux (*Auto*), uniquement vers le **Web Live Dash**, un **Périphérique UDP**, un **Périphérique USB HID** ou un **MCU Série**.
+
+## Support Natif sous Windows 10/11
+
+**OpenSimWheel Hub (C++20)** fonctionne également nativement sous **Windows 10/11** avec l'interface légère **Dear ImGui Motorsport** :
+1. Ouvrez **PowerShell** et exécutez `install_windows.ps1` (installe automatiquement Git, CMake, Visual Studio Build Tools, compile le moteur C++20 et lance `opensimwheel_hub.exe`).
+2. Renseignez l'IP du PC, l'IP/port UDP cible (`20777`) ou le port série `COM` (enregistrés automatiquement dans `config.ini`), choisissez le simulateur et cliquez sur **Démarrer Télémétrie**.

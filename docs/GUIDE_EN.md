@@ -67,3 +67,9 @@ During installation (`./installer.sh`), you are asked whether to apply an option
 Alongside the Python bridge, you can launch the native **C++20** core via `./avvia_cpp.sh`:
 1. **Blank Fields = Auto-Detection:** Leave IP/Port entries blank in the startup dialog to automatically detect your PC NIC IP and active simulator UDP port (`0.0.0.0`).
 2. **Modular Output Mode:** Select from the dropdown whether to route telemetry to all outputs (*Auto*), **Web Live Dash only**, a **UDP Device**, a **USB HID Peripheral**, or a **Serial MCU**.
+
+## Native Windows 10/11 Setup
+
+**OpenSimWheel Hub (C++20)** runs natively on **Windows 10/11** with the lightweight **Dear ImGui Pit-Wall** interface:
+1. Open **PowerShell** and run `install_windows.ps1` (automatically installs Git, CMake, Visual Studio Build Tools, compiles the C++20 engine, and launches `opensimwheel_hub.exe`).
+2. Enter your PC IP, target UDP device IP/port (`20777`), or Serial `COM` port in the launcher (automatically saved in `config.ini`), select your simulator, and click **Start Telemetry**.

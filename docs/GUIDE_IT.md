@@ -67,3 +67,9 @@ Durante l'installazione (`./installer.sh`), viene chiesto se applicare un profil
 Oltre alla versione Python, puoi avviare il core nativo **C++20** tramite `./avvia_cpp.sh`:
 1. **Campi vuoti = Auto-rilevamento:** Lascia vuote le caselle IP/Porta nella maschera iniziale per rilevare automaticamente la scheda di rete e la porta UDP del simulatore (`0.0.0.0`).
 2. **Modalità Output Modulare:** Scegli dal menu a tendina se inviare i dati a tutti i canali (*Auto*), solo alla **Web Live Dash**, a un **Dispositivo UDP**, a una **Periferica USB HID** o a una **Seriale MCU**.
+
+## Utilizzo Nativo su Windows 10/11
+
+**OpenSimWheel Hub (C++20)** gira nativamente anche su **Windows 10/11** con la stessa interfaccia leggera **Dear ImGui Motorsport** (senza bisogno di Python o Proton):
+1. Apri **PowerShell** ed esegui `install_windows.ps1` (installa automaticamente Git, CMake, Visual Studio Build Tools, compila il motore C++20 e avvia `opensimwheel_hub.exe`).
+2. Inserisci nella maschera iniziale l'IP del PC, l'IP/porta del dispositivo UDP (`20777`) o la porta seriale `COM` (salvati automaticamente in `config.ini`), seleziona il simulatore e premi **Avvia Telemetria**.

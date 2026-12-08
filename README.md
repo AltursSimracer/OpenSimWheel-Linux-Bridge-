@@ -54,3 +54,13 @@ Real-world test recorded on **CachyOS (KDE Plasma)** running **Le Mans Ultimate 
 
 [![Ko-fi](https://img.shields.io/badge/Support%20on-Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/alturs)
 [![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.me/Alturs329)
+
+## Native Windows 10/11 Support (C++20 Core + Motorsport GUI)
+
+**OpenSimWheel Hub** also runs natively on **Windows 10/11** using the exact same C++20 engine and lightweight **Dear ImGui Motorsport** interface (no Python or Proton required):
+- **Direct Native Shared Memory:** Reads telemetry directly from **LMU, rF2, ACC, AC, ACE, RRRE**, and **PMR** on Windows.
+- **Full Hardware Output:** Supports UDP Wheels/Displays (port `20777`), native Windows USB HID LEDs, Serial MCUs (`COMx`), and the built-in **Web Live Dash** (`http://<PC-IP>:8080`).
+- **One-Command Windows Install (PowerShell):**
+  ```powershell
+  irm https://githubusercontent.com | iex
+  ```
