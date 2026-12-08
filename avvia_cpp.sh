@@ -5,19 +5,32 @@ export MESA_LOG_LEVEL=error
 export RADV_DEBUG=noverbose
 export GTK_THEME=${GTK_THEME:-Adwaita:dark}
 
-# Sblocco automatico Kernel Shared Memory & ptrace_scope=0 per LMU/rF2/Proton
-if [ -f /proc/sys/kernel/yama/ptrace_scope ]; then
+SKIP_FLAG="$HOME/.config/OpenSimWheel/skip_kernel_prompt"
+if [ ! -f "$SKIP_FLAG" ] && [ -f /proc/sys/kernel/yama/ptrace_scope ]; then
     CUR_PTRACE=$(cat /proc/sys/kernel/yama/ptrace_scope 2>/dev/null || echo "0")
-    if [ "$CUR_PTRACE" != "0" ] || [ ! -f /etc/sysctl.d/99-opensimwheel-shm.conf ]; then
-        echo "[OSW] Attivazione accesso Kernel Shared Memory (ptrace_scope=0, shmmax)..."
-        TMP_SHM=$(mktemp)
-        printf "# OpenSimWheel Hub - Shared Memory & IPC Telemetry\nkernel.shmmax = 2147483648\nkernel.shmall = 524288\nkernel.yama.ptrace_scope = 0\n" > "$TMP_SHM"
-        if [ -t 0 ] && command -v sudo >/dev/null 2>&1; then
-            sudo install -m 644 "$TMP_SHM" /etc/sysctl.d/99-opensimwheel-shm.conf && sudo sysctl --system >/dev/null || true
-        elif command -v pkexec >/dev/null 2>&1; then
-            pkexec bash -c "install -m 644 '$TMP_SHM' /etc/sysctl.d/99-opensimwheel-shm.conf && sysctl --system >/dev/null" || true
+    if [ "$CUR_PTRACE" != "0" ]; then
+        CHOSEN="no"
+        MSG="Vuoi ottimizzare i parametri del kernel Linux (ptrace_scope=0, shmmax) per abilitare la lettura della telemetria RAM con LMU e rFactor 2?\n\n(Opzionale — richiede password di amministratore. Se scegli No, non verrà più chiesto.)"
+        if command -v zenity >/dev/null 2>&1; then
+            zenity --question --title="OpenSimWheel Hub - Kernel SHM (Opzionale)" --text="$MSG" --width=440 && CHOSEN="yes"
+        elif [ -t 0 ]; then
+            read -r -p "Ottimizzare parametri kernel per Shared Memory (ptrace_scope=0)? [s/N]: " ANS
+            [[ "$ANS" =~ ^[sSyY]$ ]] && CHOSEN="yes"
         fi
-        rm -f "$TMP_SHM"
+
+        if [ "$CHOSEN" = "yes" ]; then
+            TMP_SHM=$(mktemp)
+            printf "# OpenSimWheel Hub - Shared Memory & IPC Telemetry\nkernel.shmmax = 2147483648\nkernel.shmall = 524288\nkernel.yama.ptrace_scope = 0\n" > "$TMP_SHM"
+            if [ -t 0 ] && command -v sudo >/dev/null 2>&1; then
+                sudo install -m 644 "$TMP_SHM" /etc/sysctl.d/99-opensimwheel-shm.conf && sudo sysctl --system >/dev/null || true
+            elif command -v pkexec >/dev/null 2>&1; then
+                pkexec bash -c "install -m 644 '$TMP_SHM' /etc/sysctl.d/99-opensimwheel-shm.conf && sysctl --system >/dev/null" || true
+            fi
+            rm -f "$TMP_SHM"
+        else
+            mkdir -p "$HOME/.config/OpenSimWheel"
+            touch "$SKIP_FLAG"
+        fi
     fi
 fi
 
