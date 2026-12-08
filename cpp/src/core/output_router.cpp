@@ -371,7 +371,7 @@ namespace osw {
         if (enable_f1_udp_ && !ip_display.empty() && !f1_packets.empty()) {
             for (const auto& pkt : f1_packets) out_sock.send_to(pkt, ip_display, porta_display);
         }
-        static auto last_uno_t = std::chrono::steady_clock::now(); auto now_uno = std::chrono::steady_clock::now(); if (enable_open_json_udp_ && !ip_display.empty() && std::chrono::duration_cast<std::chrono::milliseconds>(now_uno - last_uno_t).count() >= 45) { last_uno_t = now_uno;
+        static auto last_uno_t = std::chrono::steady_clock::now(); auto now_uno = std::chrono::steady_clock::now(); if (enable_open_json_udp_ && !ip_display.empty() && std::chrono::duration_cast<std::chrono::milliseconds>(now_uno - last_uno_t).count() >= 35) { last_uno_t = now_uno;
             char json_buf[512];
             int len = std::snprintf(json_buf, sizeof(json_buf),
                 "{\"protocol\":\"OSW_OPEN_TELEMETRY_V1\",\"gear\":\"%s\",\"speed\":%d,\"rpm\":%d,\"max_rpm\":%d,\"fuel\":%.1f,\"fuel_laps\":%.0f,\"flag\":\"%s\",\"drs\":%d,\"abs\":%d,\"tc\":%d,\"bias\":%.1f,\"cur_lap\":%.3f,\"last_lap\":%.3f,\"best_lap\":%.3f,\"s1\":%.3f,\"s2\":%.3f,\"pos\":%d,\"lap\":%d,\"tfl\":%.0f,\"tfr\":%.0f,\"trl\":%.0f,\"trr\":%.0f,\"pfl\":%.1f,\"pfr\":%.1f,\"prl\":%.1f,\"prr\":%.1f}",
