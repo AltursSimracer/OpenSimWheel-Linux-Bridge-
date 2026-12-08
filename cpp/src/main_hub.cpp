@@ -262,13 +262,17 @@ int main(int argc, char* argv[]) {
         "rF2 (rFactor 2)"
     };
 
-    const std::map<std::string, std::string> mappa_lingue = {
-        {"it", "IT - Italiano"},
-        {"en", "EN - English"},
-        {"de", "DE - Deutsch"},
-        {"fr", "FR - FranÃ§ais"},
-        {"es", "ES - EspaÃ±ol"}
-    };
+    std::map<std::string, std::string> mappa_lingue;
+    for (const auto& sec : cfg.sections()) {
+        if (cfg.has_option(sec, "lang_name")) {
+            std::string k = sec;
+            std::transform(k.begin(), k.end(), k.begin(), ::tolower);
+            mappa_lingue[k] = cfg.get(sec, "lang_name");
+        }
+    }
+    if (mappa_lingue.empty()) {
+        mappa_lingue = {{"it", "IT - Italiano"}, {"en", "EN - English"}};
+    }
 
     std::string output_mode = "Auto / Tutti (UDP + USB + Web)";
     std::map<std::string, std::string> testi;
@@ -292,11 +296,11 @@ int main(int argc, char* argv[]) {
         std::vector<std::string> form_opts = {
             "--forms",
             "--title=" + testi.at("title"),
-            "--text=Configurazione Universale (lascia vuoto per rilevamento automatico)",
-            "--add-entry=IP Rete PC (vuoto = Auto)",
-            "--add-entry=IP Dispositivo Target (vuoto = Auto/Nessuno)",
-            "--add-entry=Porta Dispositivo Target (vuoto = Default)",
-            "--add-entry=Porta Ascolto Gioco (vuoto = Auto-Sniffer)",
+            "--text=" + testi.at("text"),
+            "--add-entry=" + testi.at("label_nic"),
+            "--add-entry=" + testi.at("label_ip"),
+            "--add-entry=" + testi.at("label_vport"),
+            "--add-entry=" + testi.at("label_gport"),
             "--add-combo=Modalita Output",
             "--combo-values=" + combo_out,
             "--add-combo=" + testi.at("label_lang"),

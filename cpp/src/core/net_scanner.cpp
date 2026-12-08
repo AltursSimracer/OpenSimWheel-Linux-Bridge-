@@ -203,7 +203,7 @@ namespace osw {
     std::map<std::string, std::string> ottieni_testi_lingua(const IniConfig& cfg, const std::string& lingua) {
         std::string lc = lingua;
         std::transform(lc.begin(), lc.end(), lc.begin(), [](unsigned char c){ return std::tolower(c); });
-        if (lc != "it" && lc != "en" && lc != "fr" && lc != "es" && lc != "de") lc = "en";
+        if (lc.empty()) lc = "en";
 
         std::map<std::string, std::string> testi = {
             {"title", "OpenSimWheel Linux Bridge"},

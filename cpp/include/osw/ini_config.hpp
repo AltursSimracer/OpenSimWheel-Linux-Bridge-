@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include <map>
+#include <vector>
 
 namespace osw {
 
@@ -10,6 +11,7 @@ namespace osw {
         bool save(const std::string& filepath) const;
 
         bool has_section(const std::string& section) const;
+        std::vector<std::string> sections() const { std::vector<std::string> s; for (const auto& kv : data_) s.push_back(kv.first); return s; }
         bool has_option(const std::string& section, const std::string& key) const;
 
         std::string get(const std::string& section, const std::string& key, const std::string& fallback = "") const;
