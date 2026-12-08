@@ -86,3 +86,20 @@ Während der Linux-Installation (`./installer.sh`) wirst du gefragt, ob ein opti
 - `kernel.yama.ptrace_scope = 0`: erlaubt externen Telemetrie-Bridges den Zugriff auf den Shared Memory von Wine/Proton-Prozessen auf Distributionen mit restriktiven IPC-Regeln (z. B. Ubuntu/Debian).
 
 > **Hinweis:** Wenn du bereits einen Gaming-Kernel verwendest (z. B. CachyOS, Liquorix) oder `sysctl` nicht ändern möchtest, kannst du bedenkenlos **Nein** wählen. Bei Aktivierung entfernt `./uninstaller.sh` die Datei `/etc/sysctl.d/99-opensimwheel-shm.conf` automatisch.
+
+---
+
+## 3-Modi Live-Delta & Kontinuierliche Predicted Lap (Web Live Dash)
+
+Das Hybrid-Dashboard (`/hybrid`) verfügt über eine **100Hz Live-Delta-Engine** (`DeltaTracker`), die dem Fahrer volle Transparenz auf der Strecke bietet:
+
+- **Echtzeit-Referenzwechsel:** Tippen Sie oben in der Mitte auf das **Delta**-Feld (auf Tablet/iPad) oder drücken Sie **`D`** auf der Tastatur, um zwischen den 3 gleichzeitigen Referenzen zu wechseln:
+  1. **`VS SESSION BEST` (`1/3`):** Live-Vergleich mit der schnellsten gültigen Runde der aktuellen Sitzung.
+  2. **`VS LAST LAP` (`2/3`):** Live-Vergleich mit der vorherigen gültigen Runde.
+  3. **`VS EXTERNAL REF` (`3/3`):** Vergleich mit der gespeicherten Bestzeit auf der Festplatte (`references/`) für die aktuelle Strecken-/Fahrzeug-Kombination, aktiv ab Kurve 1 in Runde 1.
+- **Klare Statusanzeigen für nicht berechnete Runden:** Anstatt einer irreführenden `0.000` zeigt das Dashboard eindeutig an, warum das Delta pausiert ist:
+  - `GIRO 1 (REG. REF)`: Erste Runde läuft, Referenzkurve wird aufgezeichnet.
+  - `GIRO INVALIDATO`: Streckenbegrenzung überschritten; diese Runde überschreibt nicht die Bestzeit.
+  - `PIT LANE`: Fahrzeug befindet sich in der Boxengasse.
+  - `NESSUN REF CARICATO`: Noch keine externe Referenz für diese Strecke/dieses Fahrzeug gespeichert.
+- **Kontinuierliche Predicted Lap:** Die voraussichtliche Rundenzeit (`PREDICTED LAP`) wird jede Hundertstelsekunde aktualisiert. Bei einer ungültigen Runde läuft sie in **Gelb** weiter, damit Sie Ihr Tempo jederzeit im Blick behalten.

@@ -86,3 +86,20 @@ Durante la instalación en Linux (`./installer.sh`), se te preguntará si deseas
 - `kernel.yama.ptrace_scope = 0`: permite que los puentes de telemetría externos accedan a la memoria compartida expuesta por los procesos Wine/Proton en distribuciones con políticas IPC estrictas (ej. Ubuntu/Debian).
 
 > **Nota:** Si ya usas un kernel optimizado para gaming (ej. CachyOS, Liquorix) o prefieres no modificar `sysctl`, puedes elegir **No** sin problema. Si se activa, `./uninstaller.sh` elimina automáticamente `/etc/sysctl.d/99-opensimwheel-shm.conf`.
+
+---
+
+## Live Delta de 3 Modos y Predicted Lap Continuo (Web Live Dash)
+
+El panel híbrido (`/hybrid`) incorpora un motor **Live Delta a 100Hz** (`DeltaTracker`) diseñado para ofrecer al piloto total claridad en pista:
+
+- **Cambio de Referencia en Tiempo Real:** Toca el recuadro **Delta** superior central (en tablet/iPad) o pulsa la tecla **`D`** en el teclado para alternar entre las 3 referencias simultáneas:
+  1. **`VS SESSION BEST` (`1/3`):** Comparación instantánea frente a la mejor vuelta válida de la sesión actual.
+  2. **`VS LAST LAP` (`2/3`):** Comparación instantánea frente a la vuelta válida anterior.
+  3. **`VS EXTERNAL REF` (`3/3`):** Comparación frente al récord guardado en disco (`references/`) para la combinación actual de circuito y coche, activo desde la primera curva de la Vuelta 1.
+- **Estados Explícitos para Vueltas No Calculadas:** En lugar de mostrar un `0.000` confuso, el panel indica claramente por qué el delta está en pausa:
+  - `GIRO 1 (REG. REF)`: Primera vuelta en curso, grabando la referencia inicial.
+  - `GIRO INVALIDATO`: Recorte de pista detectado; esta vuelta no sobrescribirá el Best Lap.
+  - `PIT LANE`: Coche en el carril de boxes.
+  - `NESSUN REF CARICATO`: Aún no hay ninguna referencia externa guardada para este circuito/coche.
+- **Predicted Lap Continuo:** El tiempo de vuelta previsto (`PREDICTED LAP`) se actualiza cada centésima de segundo. Si una vuelta es invalidada, sigue avanzando en **amarillo** para no perder nunca la referencia de ritmo.

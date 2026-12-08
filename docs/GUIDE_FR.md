@@ -86,3 +86,20 @@ Lors de l'installation sous Linux (`./installer.sh`), il vous est proposé d'app
 - `kernel.yama.ptrace_scope = 0` : permet aux ponts de télémétrie externes d'accéder à la mémoire partagée exposée par Wine/Proton sur les distributions ayant des restrictions IPC strictes (ex. Ubuntu/Debian).
 
 > **Note :** Si vous utilisez déjà un noyau optimisé pour le jeu (ex. CachyOS, Liquorix) ou préférez ne pas modifier `sysctl`, vous pouvez choisir **Non**. S'il est activé, `./uninstaller.sh` supprime automatiquement `/etc/sysctl.d/99-opensimwheel-shm.conf`.
+
+---
+
+## Live Delta à 3 Modes & Predicted Lap Continu (Web Live Dash)
+
+Le tableau de bord hybride (`/hybrid`) intègre un moteur **Live Delta à 100Hz** (`DeltaTracker`) offrant au pilote une visibilité totale en piste :
+
+- **Changement de Référence en Temps Réel :** Touchez l'encadré **Delta** en haut au centre (sur tablette/iPad) ou appuyez sur la touche **`D`** du clavier pour basculer entre les 3 références simultanées :
+  1. **`VS SESSION BEST` (`1/3`) :** Comparaison instantanée avec le meilleur tour valide de la session en cours.
+  2. **`VS LAST LAP` (`2/3`) :** Comparaison instantanée avec le dernier tour valide effectué.
+  3. **`VS EXTERNAL REF` (`3/3`) :** Comparaison avec le record enregistré sur disque (`references/`) pour la combinaison circuit + voiture actuelle, actif dès le premier virage du Tour 1.
+- **États Explicites pour les Tours Non Calculés :** Au lieu d'afficher un `0.000` trompeur, le tableau de bord indique clairement pourquoi le delta est suspendu :
+  - `GIRO 1 (REG. REF)` : Premier tour en cours, enregistrement de la trace de référence.
+  - `GIRO INVALIDATO` : Coupure de piste détectée ; ce tour ne mettra pas à jour le Best Lap.
+  - `PIT LANE` : Voiture dans la voie des stands.
+  - `NESSUN REF CARICATO` : Aucune référence externe enregistrée pour ce circuit/voiture.
+- **Predicted Lap Continu :** Le temps au tour prévu (`PREDICTED LAP`) se met à jour chaque centième de seconde. Si un tour est invalidé, il continue de défiler en **jaune** pour ne jamais perdre votre repère de rythme.
