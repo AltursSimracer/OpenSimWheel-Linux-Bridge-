@@ -3,6 +3,7 @@
 #include <array>
 #include <vector>
 #include <cstdint>
+#include "DeltaTracker.hpp"
 
 namespace osw {
 
@@ -17,6 +18,8 @@ struct StandingsEntry {
 
 struct DashState {
     std::string sim{"In attesa..."};
+    std::string track{"default_track"};
+    std::string car{"default_car"};
     int rpm{0};
     int max_rpm{8500};
     int speed{0};
@@ -26,6 +29,7 @@ struct DashState {
     double fuel{0.0};
     double fuel_cap{100.0};
     double fuel_laps{0.0};
+    double fuel_per_lap{0.0};
 
     int tc{0};
     int abs{0};
@@ -54,12 +58,23 @@ struct DashState {
     double cur_lap{0.0};
     double best_lap{0.0};
     double last_lap{0.0};
+    double predicted_lap{0.0};
+    bool predicted_valid{true};
+    double lap_dist{0.0};
+    double lap_progress{0.0};
+    bool lap_valid{true};
+    bool in_pit{false};
+
     double s1{0.0};
     double s2{0.0};
     double s3{0.0};
     int lap{1};
     int pos{1};
     std::vector<StandingsEntry> standings;
+
+    DeltaResult delta_last{};
+    DeltaResult delta_best{};
+    DeltaResult delta_ext{};
 
     uint64_t packets{0};
     double last_ts{0.0};

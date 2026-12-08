@@ -123,6 +123,36 @@ namespace osw {
         auto imo_rl = fix_imo(state_.tyre_rl, state_.tyre_rl_imo);
         auto imo_rr = fix_imo(state_.tyre_rr, state_.tyre_rr_imo);
 
+        auto sess = std::make_pair(state_.track, state_.car);
+        if (sess != last_session_) {
+            delta_tracker_.reset_session();
+            last_session_ = sess;
+        }
+        double dist = state_.lap_dist > 0.0 ? state_.lap_dist : (state_.lap_progress * 5000.0);
+        delta_tracker_.update(
+            state_.lap, dist, state_.cur_lap, state_.last_lap,
+            state_.lap_valid, state_.in_pit,
+            state_.delta_last, state_.delta_best, state_.delta_ext,
+            state_.predicted_lap
+        );
+        state_.predicted_valid = state_.lap_valid;
+
+        auto serialize_delta = [](const DeltaResult& d) -> std::string {
+            std::ostringstream ds;
+            ds << std::fixed << std::setprecision(3);
+            ds << "{\"available\":" << (d.available ? "true" : "false");
+            if (d.available && d.value.has_value()) {
+                ds << ",\"value\":" << *d.value
+                   << ",\"ref_lap\":" << d.ref_lap
+                   << ",\"ref_total_time\":" << d.ref_total_time
+                   << ",\"reason\":null";
+            } else {
+                ds << ",\"value\":null,\"reason\":\"" << reason_to_str(d.reason) << "\"";
+            }
+            ds << "}";
+            return ds.str();
+        };
+
         std::ostringstream ss;
         ss << std::fixed << std::setprecision(2);
         ss << "{"
@@ -161,7 +191,18 @@ namespace osw {
            << "\"tyre_press\":[" << state_.tyre_press.at(0) << "," << state_.tyre_press.at(1) << "," << state_.tyre_press.at(2) << "," << state_.tyre_press.at(3) << "],"
            << "\"tyre_wear\":[" << state_.tyre_wear.at(0) << "," << state_.tyre_wear.at(1) << "," << state_.tyre_wear.at(2) << "," << state_.tyre_wear.at(3) << "],"
            << std::setprecision(3)
-           << "\"best_lap\":" << state_.best_lap << ","
+           << "\"lap_times\":{"
+           << "\"last\":" << (delta_tracker_.last_valid_time() > 0.0 ? delta_tracker_.last_valid_time() : state_.last_lap) << ","
+           << "\"best\":" << (delta_tracker_.session_best_time() > 0.0 ? delta_tracker_.session_best_time() : state_.best_lap) << ","
+           << "\"predicted\":" << state_.predicted_lap << ","
+           << "\"predicted_valid\":" << (state_.predicted_valid ? "true" : "false")
+           << "},"
+           << "\"deltas\":{"
+           << "\"vs_last_lap\":" << serialize_delta(state_.delta_last) << ","
+           << "\"vs_session_best\":" << serialize_delta(state_.delta_best) << ","
+           << "\"vs_external_ref\":" << serialize_delta(state_.delta_ext)
+           << "},"
+           << "\"best_lap\":" << state_.best_lap << "," 
            << "\"last_lap\":" << state_.last_lap << ","
            << "\"lap\":" << state_.lap << ","
            << "\"pos\":" << state_.pos << ","

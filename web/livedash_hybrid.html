@@ -2,66 +2,56 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<title>SimRacing Dashboard Completa</title>
+<title>OpenSimWheel Hub - Live Dashboard</title>
 <style>
-  :root { --bg:#050505; --border:#555; --green:#00e600; --cyan:#00aaff; --blue:#1e64ff; --yellow:#ffd000; --red:#ff2a2a; --magenta:#d400ff; }
-  * { box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI',Roboto,Arial,sans-serif; user-select:none; }
-  body { background:var(--bg); color:#fff; width:100vw; height:100vh; overflow:hidden; padding:10px; }
-  .dash-grid { display:grid; grid-template-columns:35% 25% 40%; grid-template-rows:1fr 22%; gap:10px; width:100%; height:100%; border:2px solid #333; border-radius:26px; padding:12px; }
-  .box { border:2px solid var(--border); border-radius:14px; position:relative; padding:8px; }
-  .box-title { position:absolute; top:-10px; left:50%; transform:translateX(-50%); background:var(--bg); padding:0 8px; font-size:11px; font-weight:700; color:#bbb; letter-spacing:1px; white-space:nowrap; }
-  .left-col, .right-col { display:flex; flex-direction:column; gap:10px; }
-  .status-icons { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; height:52px; }
-  .icon-btn { border-radius:10px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:17px; opacity:0.2; }
-  .icon-btn.active { opacity:1; }
-  .ic-lights { background:#0044cc; border:2px solid #3388ff; }
-  .ic-rain { background:#554400; border:2px solid #aa8800; color:#ffcc00; }
-  .ic-wiper { background:#005555; border:2px solid #00cccc; }
-  .ic-ign { background:#006600; border:2px solid #00ee00; }
-  .tires-box { flex:1; display:flex; flex-direction:column; justify-content:space-around; padding-top:10px; }
-  .tire-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .tire-cell { display:flex; flex-direction:column; align-items:center; justify-content:center; }
-  .tire-press { font-size:32px; font-weight:800; line-height:1; }
-  .tire-details { display:flex; align-items:center; justify-content:center; gap:6px; margin-top:4px; font-size:14px; font-weight:600; color:#ccc; }
-  .tire-bar { width:20px; height:32px; background:var(--green); border-radius:3px; border:1px solid #000; }
-  .compound-badge { align-self:center; background:#222; padding:2px 14px; border-radius:10px; font-size:12px; font-weight:700; color:#ddd; }
-  .center-col { display:flex; flex-direction:column; gap:8px; height:100%; }
-  .delta-box { background:var(--green); color:#000; text-align:center; font-size:26px; font-weight:900; border-radius:10px; padding:3px 0; flex-shrink:0; }
-  .gear-box { flex:0 0 46%; background:#161616; border:1px solid #333; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
-  .gear-val { font-size:112px; font-weight:900; line-height:0.85; }
-  .rpm-num { font-size:18px; font-weight:700; color:#aaa; margin-top:6px; }
-  .center-bottom { flex:1; border:2px solid var(--border); border-radius:12px; padding:6px; display:flex; flex-direction:column; justify-content:space-around; background:#0c0c0c; }
-  .speed-box { background:#fff; color:#000; text-align:center; font-size:28px; font-weight:900; border-radius:7px; line-height:1.15; }
-  .weather-box { font-size:13px; font-weight:700; text-align:center; color:#eee; display:flex; flex-direction:column; gap:3px; }
-  .grip-badge { background:var(--green); color:#000; padding:1px 5px; border-radius:4px; font-weight:900; }
-  .session-box { display:grid; grid-template-columns:1.4fr 0.6fr 0.6fr 1fr; text-align:center; align-items:center; padding:10px 6px; }
-  .sess-val { font-size:20px; font-weight:800; }
-  .sess-lbl { font-size:10px; color:#999; font-weight:700; }
-  .laptimes-box { flex:1; display:flex; flex-direction:column; justify-content:space-around; align-items:center; padding:12px 8px 6px; }
-  .lap-row { text-align:center; width:100%; }
-  .lap-time { font-size:42px; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
-  .lap-lbl { font-size:10px; color:#999; font-weight:700; letter-spacing:0.5px; margin-top:2px; }
-  .c-white { color:#fff; } .c-yellow { color:var(--yellow); } .c-magenta { color:var(--magenta); }
-  .bottom-left { grid-column:1/2; display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
-  .elec-box { border:2px solid; border-radius:12px; display:flex; align-items:center; justify-content:center; position:relative; font-size:28px; font-weight:900; }
-  .elec-box span { position:absolute; top:-9px; background:var(--bg); padding:0 4px; font-size:10px; color:#ccc; }
-  .e-tc { border-color:var(--blue); color:var(--blue); }
-  .e-abs { border-color:var(--yellow); color:var(--yellow); }
-  .e-bb { border-color:var(--red); color:var(--red); font-size:23px; }
-  .e-map { border-color:var(--green); color:var(--green); }
-  .hybrid-box { grid-column:2/3; display:grid; grid-template-columns:1fr 1.2fr 1fr; gap:6px; align-items:center; padding-top:10px; }
-  .hyb-item { height:100%; border-radius:8px; background:#141414; border:1px solid #333; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:4px; }
-  .hyb-lbl { font-size:10px; font-weight:800; color:#aaa; margin-bottom:2px; }
-  .drs-badge { width:100%; height:100%; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:900; background:#222; color:#666; }
-  .drs-badge.avail { background:var(--yellow); color:#000; }
-  .drs-badge.open { background:var(--green); color:#000; }
-  .ers-val { font-size:22px; font-weight:900; color:var(--cyan); line-height:1; }
-  .ers-bar-bg { width:90%; height:6px; background:#222; border-radius:3px; margin-top:4px; overflow:hidden; }
-  .ers-bar-fill { width:84%; height:100%; background:var(--cyan); }
-  .kers-val { font-size:22px; font-weight:900; color:var(--magenta); line-height:1; }
-  .fuel-box { grid-column:3/4; display:grid; grid-template-columns:repeat(3,1fr); text-align:center; align-items:center; padding-top:10px; }
-  .fuel-val { font-size:34px; font-weight:800; line-height:1; }
-  .fuel-lbl { font-size:10px; color:#999; font-weight:700; margin-top:4px; }
+  :root{--bg:#050505;--border:#555;--green:#00e600;--cyan:#00aaff;--blue:#1e64ff;--yellow:#ffd000;--red:#ff2a2a;--magenta:#d400ff}
+  *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Roboto,Arial,sans-serif;user-select:none}
+  body{background:var(--bg);color:#fff;width:100vw;height:100vh;overflow:hidden;padding:10px}
+  .dash-grid{display:grid;grid-template-columns:35% 25% 40%;grid-template-rows:1fr 22%;gap:10px;width:100%;height:100%;border:2px solid #333;border-radius:26px;padding:12px}
+  .box{border:2px solid var(--border);border-radius:14px;position:relative;padding:8px}
+  .box-title{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:var(--bg);padding:0 8px;font-size:11px;font-weight:700;color:#bbb;letter-spacing:1px;white-space:nowrap}
+  .left-col,.right-col{display:flex;flex-direction:column;gap:10px}
+  .status-icons{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;height:52px}
+  .icon-btn{border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;opacity:.2}
+  .icon-btn.active{opacity:1}
+  .ic-lights{background:#0044cc;border:2px solid #3388ff}.ic-rain{background:#554400;border:2px solid #aa8800;color:#fc0}.ic-wiper{background:#005555;border:2px solid #0cc}.ic-ign{background:#006600;border:2px solid #0e0}
+  .tires-box{flex:1;display:flex;flex-direction:column;justify-content:space-around;padding-top:10px}
+  .tire-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tire-cell{display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .tire-press{font-size:32px;font-weight:800;line-height:1}
+  .tire-details{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px;font-size:14px;font-weight:600;color:#ccc}
+  .tire-bar{width:20px;height:32px;background:var(--green);border-radius:3px;border:1px solid #000}
+  .compound-badge{align-self:center;background:#222;padding:2px 14px;border-radius:10px;font-size:12px;font-weight:700;color:#ddd}
+  .center-col{display:flex;flex-direction:column;gap:8px;height:100%}
+  .delta-box{text-align:center;border-radius:10px;padding:4px 6px;flex-shrink:0;cursor:pointer;border:1px solid rgba(255,255,255,.15)}
+  .delta-box.fast{background:var(--green);color:#000}.delta-box.slow{background:var(--red);color:#fff}.delta-box.neutral{background:#222;color:#aaa;border-color:#444}.delta-box.warning{background:#3d2b00;color:var(--yellow);border-color:var(--yellow)}
+  .delta-header{display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:800;letter-spacing:.8px;opacity:.85;padding:0 4px}
+  .delta-val{font-size:24px;font-weight:900;line-height:1.15;font-variant-numeric:tabular-nums}
+  .delta-val.text-mode{font-size:15px;padding:4px 0}
+  .gear-box{flex:0 0 45%;background:#161616;border:1px solid #333;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .gear-val{font-size:112px;font-weight:900;line-height:.85}.rpm-num{font-size:18px;font-weight:700;color:#aaa;margin-top:6px}
+  .center-bottom{flex:1;border:2px solid var(--border);border-radius:12px;padding:6px;display:flex;flex-direction:column;justify-content:space-around;background:#0c0c0c}
+  .speed-box{background:#fff;color:#000;text-align:center;font-size:28px;font-weight:900;border-radius:7px;line-height:1.15}
+  .weather-box{font-size:13px;font-weight:700;text-align:center;color:#eee;display:flex;flex-direction:column;gap:3px}
+  .grip-badge{background:var(--green);color:#000;padding:1px 5px;border-radius:4px;font-weight:900}
+  .session-box{display:grid;grid-template-columns:1.4fr .6fr .6fr 1fr;text-align:center;align-items:center;padding:10px 6px}
+  .sess-val{font-size:20px;font-weight:800}.sess-lbl{font-size:10px;color:#999;font-weight:700}
+  .laptimes-box{flex:1;display:flex;flex-direction:column;justify-content:space-around;align-items:center;padding:12px 8px 6px}
+  .lap-row{text-align:center;width:100%}.lap-time{font-size:42px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}.lap-lbl{font-size:10px;color:#999;font-weight:700;margin-top:2px}
+  .c-white{color:#fff}.c-yellow{color:var(--yellow)}.c-magenta{color:var(--magenta)}
+  .bottom-left{grid-column:1/2;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .elec-box{border:2px solid;border-radius:12px;display:flex;align-items:center;justify-content:center;position:relative;font-size:28px;font-weight:900}
+  .elec-box span{position:absolute;top:-9px;background:var(--bg);padding:0 4px;font-size:10px;color:#ccc}
+  .e-tc{border-color:var(--blue);color:var(--blue)}.e-abs{border-color:var(--yellow);color:var(--yellow)}.e-bb{border-color:var(--red);color:var(--red);font-size:23px}.e-map{border-color:var(--green);color:var(--green)}
+  .hybrid-box{grid-column:2/3;display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:6px;align-items:center;padding-top:10px}
+  .hyb-item{height:100%;border-radius:8px;background:#141414;border:1px solid #333;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px}
+  .hyb-lbl{font-size:10px;font-weight:800;color:#aaa;margin-bottom:2px}
+  .drs-badge{width:100%;height:100%;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;background:#222;color:#666}
+  .drs-badge.avail{background:var(--yellow);color:#000}.drs-badge.open{background:var(--green);color:#000}
+  .ers-val{font-size:22px;font-weight:900;color:var(--cyan);line-height:1}.ers-bar-bg{width:90%;height:6px;background:#222;border-radius:3px;margin-top:4px;overflow:hidden}.ers-bar-fill{width:84%;height:100%;background:var(--cyan)}
+  .kers-val{font-size:22px;font-weight:900;color:var(--magenta);line-height:1}
+  .fuel-box{grid-column:3/4;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;align-items:center;padding-top:10px}
+  .fuel-val{font-size:34px;font-weight:800;line-height:1}.fuel-lbl{font-size:10px;color:#999;font-weight:700;margin-top:4px}
 </style>
 </head>
 <body>
@@ -73,8 +63,7 @@
       <div id="ic-wiper" class="icon-btn ic-wiper active">🧹 2</div>
       <div id="ic-ign" class="icon-btn ic-ign active">⚡</div>
     </div>
-    <div class="box tires-box">
-      <div class="box-title">TIRES</div>
+    <div class="box tires-box"><div class="box-title">TIRES</div>
       <div class="tire-row">
         <div class="tire-cell"><div id="fl-p" class="tire-press">27.6</div><div class="tire-details"><span id="fl-t">82°</span><div id="fl-bar" class="tire-bar"></div><span id="fl-b">623°</span></div></div>
         <div class="tire-cell"><div id="fr-p" class="tire-press">27.8</div><div class="tire-details"><span id="fr-b">648°</span><div id="fr-bar" class="tire-bar"></div><span id="fr-t">91°</span></div></div>
@@ -87,14 +76,14 @@
     </div>
   </div>
   <div class="center-col">
-    <div id="delta" class="delta-box">-0.000</div>
+    <div id="delta-box" class="delta-box neutral" onclick="cycleDeltaMode()">
+      <div class="delta-header"><span id="delta-mode-lbl">VS SESSION BEST</span><span id="delta-ref-info">1/3</span></div>
+      <div id="delta-val" class="delta-val text-mode">CONNESSIONE...</div>
+    </div>
     <div class="gear-box"><div id="gear" class="gear-val">N</div><div id="rpm" class="rpm-num">00000</div></div>
     <div class="center-bottom">
       <div id="speed" class="speed-box">000</div>
-      <div class="weather-box">
-        <div>🌡 <span id="t-air">20°</span> / <span id="t-track">32°</span> <span id="grip" class="grip-badge">GRN</span></div>
-        <div>☁ | 10' 🌧 30' ⛈</div>
-      </div>
+      <div class="weather-box"><div>🌡 <span id="t-air">20°</span> / <span id="t-track">32°</span> <span id="grip" class="grip-badge">GRN</span></div><div>☁ | 10' 🌧 30' ⛈</div></div>
     </div>
   </div>
   <div class="right-col">
@@ -104,11 +93,10 @@
       <div><div id="lap" class="sess-val">00</div><div class="sess-lbl">LAP</div></div>
       <div><div id="clock" class="sess-val" style="color:#aaa">00:00</div><div class="sess-lbl">TIME</div></div>
     </div>
-    <div class="box laptimes-box">
-      <div class="box-title">LAP TIMES</div>
-      <div class="lap-row"><div id="pred-lap" class="lap-time c-white">00:00.000</div><div class="lap-lbl">PREDICTED LAP</div></div>
-      <div class="lap-row"><div id="last-lap" class="lap-time c-yellow">00:00.000</div><div class="lap-lbl">LAST LAP</div></div>
-      <div class="lap-row"><div id="best-lap" class="lap-time c-magenta">00:00.000</div><div class="lap-lbl">BEST LAP</div></div>
+    <div class="box laptimes-box"><div class="box-title">LAP TIMES</div>
+      <div class="lap-row"><div id="pred-lap" class="lap-time c-white">--:--.---</div><div class="lap-lbl">PREDICTED LAP</div></div>
+      <div class="lap-row"><div id="last-lap" class="lap-time c-yellow">--:--.---</div><div class="lap-lbl">LAST LAP</div></div>
+      <div class="lap-row"><div id="best-lap" class="lap-time c-magenta">--:--.---</div><div class="lap-lbl">BEST LAP</div></div>
     </div>
   </div>
   <div class="bottom-left">
@@ -117,12 +105,84 @@
     <div class="elec-box e-bb"><span>BB</span><div id="bb">62.2</div></div>
     <div class="elec-box e-map"><span>MAP</span><div id="map">1</div></div>
   </div>
-  <div class="box hybrid-box">
-    <div class="box-title">DRS / ERS / KERS</div>
+  <div class="box hybrid-box"><div class="box-title">DRS / ERS / KERS</div>
     <div class="hyb-item"><div id="drs-state" class="drs-badge open">DRS</div></div>
     <div class="hyb-item"><div class="hyb-lbl">ERS</div><div id="ers-pct" class="ers-val">84%</div><div class="ers-bar-bg"><div id="ers-fill" class="ers-bar-fill"></div></div></div>
     <div class="hyb-item"><div class="hyb-lbl">KERS</div><div id="kers-val" class="kers-val">3</div></div>
   </div>
-  <div class="box fuel-box">
-    <div class="box-title">FUEL</div>
-    <div><div id="fuel-l" class="fuel-val">46</div><div class="fuel-lbl">LITRES</div></div>
+  <div class="box fuel-box"><div class="box-title">FUEL</div>
+    <div><div id="fuel-l" class="fuel-val">46.0</div><div class="fuel-lbl">LITRES</div></div>
+    <div><div id="fuel-laps" class="fuel-val">18.4</div><div class="fuel-lbl">LAPS REM</div></div>
+    <div><div id="fuel-per-lap" class="fuel-val">2.50</div><div class="fuel-lbl">L / LAP</div></div>
+  </div>
+</div>
+<script>
+  const DELTA_MODES=[{key:"vs_session_best",label:"VS SESSION BEST",index:"1/3"},{key:"vs_last_lap",label:"VS LAST LAP",index:"2/3"},{key:"vs_external_ref",label:"VS EXTERNAL REF",index:"3/3"}];
+  const REASON_LABELS={"LAP_1_RECORDING_REF":"GIRO 1 (REG. REF)","PIT_LANE_ACTIVE":"PIT LANE","CURRENT_LAP_INVALID":"GIRO INVALIDATO","PREV_LAP_INVALID":"PREC. INVALIDO","PREV_LAP_WAS_PIT":"USCITA BOX","NO_EXTERNAL_REF_LOADED":"NESSUN REF CARICATO","WAITING_FOR_VALID_LAP":"ATTESA GIRO VALIDO","DISTANCE_OUT_OF_RANGE":"FUORI TRACCIATO"};
+  let currentModeIdx=0,lastPayload=null;
+  function cycleDeltaMode(){currentModeIdx=(currentModeIdx+1)%DELTA_MODES.length;if(lastPayload)renderDelta(lastPayload)}
+  window.addEventListener("keydown",e=>{if(e.key.toLowerCase()==="d")cycleDeltaMode()});
+  function formatLapTime(sec){
+    if(!sec||sec<=0)return"--:--.---";
+    const mins=Math.floor(sec/60);
+    const secs=(sec%60).toFixed(3).padStart(6,"0");
+    return`${String(mins).padStart(2,"0")}:${secs}`;
+  }
+  function tyreColor(t){
+    if(t<55)return"var(--cyan)";if(t<=98)return"var(--green)";if(t<=110)return"var(--yellow)";return"var(--red)";
+  }
+  function renderDelta(data){
+    if(!data||!data.deltas)return;
+    const m=DELTA_MODES[currentModeIdx],d=data.deltas[m.key];
+    const box=document.getElementById("delta-box"),lbl=document.getElementById("delta-mode-lbl"),ref=document.getElementById("delta-ref-info"),valEl=document.getElementById("delta-val");
+    if(!box)return;
+    lbl.textContent=m.label;
+    if(!d||!d.available){
+      const r=d?d.reason:"WAITING_FOR_VALID_LAP",warn=(r==="CURRENT_LAP_INVALID"||r==="PIT_LANE_ACTIVE");
+      box.className="delta-box "+(warn?"warning":"neutral");valEl.className="delta-val text-mode";valEl.textContent=REASON_LABELS[r]||r;ref.textContent=m.index;return;
+    }
+    const v=d.value;valEl.className="delta-val";valEl.textContent=(v>0?"+":"")+v.toFixed(3);
+    ref.textContent=d.ref_lap?`L${d.ref_lap} | ${m.index}`:`EXT | ${m.index}`;
+    box.className=v<0?"delta-box fast":(v>0?"delta-box slow":"delta-box neutral");
+  }
+  function updateDashboard(d){
+    lastPayload=d;renderDelta(d);
+    if(d.lap_times){
+      const predEl=document.getElementById("pred-lap");
+      predEl.textContent=formatLapTime(d.lap_times.predicted);
+      predEl.className="lap-time "+(d.lap_times.predicted_valid===false?"c-yellow":"c-white");
+      document.getElementById("last-lap").textContent=formatLapTime(d.lap_times.last||d.last_lap);
+      document.getElementById("best-lap").textContent=formatLapTime(d.lap_times.best||d.best_lap);
+    }
+    if(d.gear!==undefined)document.getElementById("gear").textContent=d.gear===0?"N":(d.gear<0?"R":d.gear);
+    if(d.rpm!==undefined)document.getElementById("rpm").textContent=String(Math.round(d.rpm)).padStart(5,"0");
+    if(d.speed!==undefined)document.getElementById("speed").textContent=String(Math.round(d.speed)).padStart(3,"0");
+    const lapVal=d.lap!==undefined?d.lap:d.lap_current;
+    if(lapVal!==undefined)document.getElementById("lap").textContent=String(lapVal).padStart(2,"0");
+    if(d.pos!==undefined)document.getElementById("pos").textContent=String(d.pos).padStart(2,"0");
+    if(d.fuel!==undefined)document.getElementById("fuel-l").textContent=Number(d.fuel).toFixed(1);
+    if(d.fuel_laps!==undefined)document.getElementById("fuel-laps").textContent=Number(d.fuel_laps).toFixed(1);
+    if(d.fuel_per_lap!==undefined)document.getElementById("fuel-per-lap").textContent=Number(d.fuel_per_lap).toFixed(2);
+    if(d.tc!==undefined)document.getElementById("tc").textContent=d.tc;
+    if(d.abs!==undefined)document.getElementById("abs").textContent=d.abs;
+    if(d.brake_bias!==undefined)document.getElementById("bb").textContent=Number(d.brake_bias).toFixed(1);
+    if(d.ers_mode!==undefined)document.getElementById("map").textContent=d.ers_mode;
+    if(d.battery_pct!==undefined){
+      const bp=Math.round(d.battery_pct);
+      document.getElementById("ers-pct").textContent=bp+"%";
+      document.getElementById("ers-fill").style.width=Math.min(100,Math.max(0,bp))+"%";
+    }
+    if(d.air_temp!==undefined)document.getElementById("t-air").textContent=Math.round(d.air_temp)+"°";
+    if(d.track_temp!==undefined)document.getElementById("t-track").textContent=Math.round(d.track_temp)+"°";
+    ["fl","fr","rl","rr"].forEach((w,i)=>{
+      const t=d["tyre_"+w];
+      if(t!==undefined){document.getElementById(w+"-t").textContent=Math.round(t)+"°";document.getElementById(w+"-bar").style.background=tyreColor(t);}
+      if(d.tyre_press&&d.tyre_press[i]!==undefined)document.getElementById(w+"-p").textContent=Number(d.tyre_press[i]).toFixed(1);
+    });
+    const now=new Date();
+    document.getElementById("clock").textContent=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+  }
+  setInterval(async()=>{try{const r=await fetch("/api/telemetry");if(r.ok)updateDashboard(await r.json())}catch(e){}},20);
+</script>
+</body>
+</html>

@@ -9,3 +9,10 @@ cpp/build/
 OpenSimWheel-Linux-Bridge-/
 *.zip
 *.tar.gz
+build/
+cpp/build/
+logs/
+references/
+__pycache__/
+*.bak
+*.ini

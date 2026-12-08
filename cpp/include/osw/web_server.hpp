@@ -1,12 +1,14 @@
 #pragma once
 #include "osw/dash_state.hpp"
 #include "osw/udp_socket.hpp"
+#include "osw/DeltaTracker.hpp"
 #include <string>
 #include <vector>
 #include <mutex>
 #include <thread>
 #include <atomic>
 #include <cstdint>
+#include <utility>
 
 namespace osw {
 
@@ -38,6 +40,8 @@ namespace osw {
         std::atomic<bool> running_{false};
         std::thread accept_thread_;
         std::vector<LapHistoryEntry> lap_history_;
+        DeltaTracker delta_tracker_;
+        std::pair<std::string, std::string> last_session_{"", ""};
     };
 
 } // namespace osw
