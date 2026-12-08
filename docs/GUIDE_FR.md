@@ -1,64 +1,87 @@
-# Guide Utilisateur — OpenSimWheel Linux Bridge v1.4.0
+# Guide Utilisateur — OpenSimWheel Hub v1.5.0 (Linux & Windows)
 
-Pont de télémétrie natif Linux optimisé à **40Hz** (anti-saccade Wi-Fi) pour **rFactor 2 (rF2)**, **Le Mans Ultimate (LMU)**, **Assetto Corsa Competizione (ACC)**, **Assetto Corsa (AC)**, **Assetto Corsa EVO (ACE)**, **RaceRoom Racing Experience (RRRE)** et **Project Motor Racing (PMR)**.
+Pont de télémétrie multiplateforme **C++20** & Python à **100Hz** (avec régulation adaptative anti-saccade Wi-Fi) pour **Le Mans Ultimate (LMU)**, **rFactor 2 (rF2)**, **Assetto Corsa Competizione (ACC)**, **Assetto Corsa (AC)**, **Assetto Corsa EVO (ACE)**, **RaceRoom Racing Experience (RRRE)** et **Project Motor Racing (PMR)**.
 
-Envoie la télémétrie en temps réel (**régime moteur, LED de changement de rapport, vitesses, vitesse, carburant et tours restants, TC, ABS, répartition de freinage/Bias, drapeaux FIA, températures des pneus/IMO, pressions, usure et temps au tour/secteur**) vers :
-- **Tout volant avec écran Wi-Fi/UDP ou écran DDU** compatible avec le standard UDP F1 2020/2023 (`port 20777` — y compris Thrustmaster SF1000, volants custom ESP32/VoCore et applications mobile/tablette comme SimHub, SimDashboard, DashPanel, RS Dash).
-- **Web Live Dash + PitWall Timing intégrés** (`port 8080`), accessibles depuis le navigateur de n'importe quel PC, tablette ou smartphone sans matériel supplémentaire.
+Envoie la télémétrie en temps réel (**régime moteur, LED de changement de rapport, vitesses, vitesse, carburant et tours restants, Batterie / ERS / KERS SoC avec état Deploy/Regen, TC, ABS, répartition de freinage/Bias, drapeaux FIA, températures des pneus/IMO 3 zones, pressions, usure et temps au tour/secteur**) vers :
+- **Volants avec écran Wi-Fi/UDP & écrans DDU** compatibles avec le standard UDP F1 2020/2023 (`port 20777` — y compris Thrustmaster SF1000, volants custom ESP32/VoCore et applications mobile/tablette comme SimHub, SimDashboard, DashPanel, RS Dash).
+- **Volants & LED USB HID** (sortie HID native sous Linux & Windows, y compris PXN GT One / VD10).
+- **Arduino & MCU Série** (y compris le firmware dédié d'affichage Pit-Wall Wi-Fi/UDP + TFT Arduino UNO Q dans `arduino/OpenSimWheel_UNO_Q`).
+- **Web Live Dash + PitWall Timing intégrés** (`http://<IP-DU-PC>:8080` et `/timing`), accessibles depuis le navigateur de n'importe quel PC, tablette ou smartphone sans matériel supplémentaire.
 
-## 1. Installation et Désinstallation
+---
+
+## 1. Installation & Désinstallation sous Linux
 1. Exécutez **`./installer.sh`** dans le terminal (ou double-cliquez sur **`Installa_OpenSimWheel.desktop`**).
 2. Sélectionnez les simulateurs installés sur votre PC : pour **rF2** et **LMU**, l'installateur active automatiquement la lecture native de la RAM Linux (`kernel.yama.ptrace_scope = 0`) sans aucun plugin DLL externe.
-3. Le programme s'installe dans `~/.local/share/OpenSimWheel`, crée `~/.config/OpenSimWheel/osw_bridge.ini` et ajoute **OpenSimWheel Linux** à votre menu d'applications et sur le Bureau.
+3. Le programme s'installe dans `~/.local/share/OpenSimWheel`, crée `~/.config/OpenSimWheel/osw_bridge.ini` (ainsi que `config.ini` pour le moteur C++20) et ajoute **OpenSimWheel Hub** à votre menu d'applications et sur le Bureau.
 4. Pour désinstaller tout en conservant vos paramètres, exécutez `~/.local/share/OpenSimWheel/uninstaller.sh` (ou `./uninstaller.sh --purge` pour supprimer également `~/.config/OpenSimWheel`).
 
-## 2. Configuration par Simulateur
+### Lancement du Cœur Natif C++20 (`./avvia_cpp.sh`)
+En plus du pont Python, vous pouvez lancer le cœur déterministe **C++20** avec l'interface légère **Dear ImGui Motorsport Pit-Wall** (~0,1 % de CPU au repos) via `./avvia_cpp.sh` :
+1. **Détection automatique :** Laissez les champs IP/Port vides dans la fenêtre de démarrage (ou utilisez les valeurs pré-remplies détectées automatiquement) pour lier l'IP LAN/Wi-Fi locale de votre PC et le port actif du simulateur (`0.0.0.0`).
+2. **Routage de sortie modulaire :** Choisissez dans le menu déroulant d'envoyer la télémétrie vers toutes les sorties (**Auto / Toutes**), uniquement vers le **Web Live Dash**, un **Périphérique UDP**, un **Volant/LED USB HID** ou un **MCU Série**.
 
-### rFactor 2 (rF2) et Le Mans Ultimate (LMU) — 100% Natif (Sans Plugins)
-1. **Aucun plugin externe requis :** Ne placez aucun fichier `.dll` dans le dossier `Plugins/` du jeu (évite les plantages au démarrage sous Proton 9.0 / GE-Proton). Le Bridge lit le moteur, les rapports et les données IMO/usure/pression des 4 roues directement via l'API REST native (`5397` / `6397`) et le scan RAM Linux.
+---
+
+## 2. Configuration par Simulateur (Linux / Proton)
+
+### Le Mans Ultimate (LMU) & rFactor 2 (rF2) — 100 % Natif (Sans Plugins)
+1. **Aucun plugin externe requis :** Ne placez aucun fichier `.dll` dans le dossier `Plugins/` du jeu (évite les plantages au démarrage sous Proton 9.0 / GE-Proton). Le pont lit le moteur, les rapports, l'énergie hybride (Batterie/ERS) et les données IMO/usure/pression des 4 roues directement via la mémoire native du noyau Linux (`process_vm_readv`) et l'API REST locale (`5397` / `6397`).
 2. Dans les **Propriétés Steam** :
    - Sous **Compatibilité**, sélectionnez **`Proton 9.0`** ou **`Proton Experimental`** pour rF2, et **`GE-Proton`** / **`Proton Experimental`** pour LMU.
-   - Sous **Contrôleur**, sélectionnez **Désactiver Steam Input** (évite les doubles entrées et les changements de vitesse aléatoires).
+   - Sous **Contrôleur**, sélectionnez **Désactiver Steam Input**.
 3. Dans le menu en jeu **Controls -> Force Feedback**, activez **Invert Force Feedback** si vous utilisez un volant Thrustmaster.
-4. Lancez le jeu, ouvrez **OpenSimWheel Linux**, sélectionnez **RF2** ou **LMU** et cliquez sur **OK**.
+4. Lancez le jeu, ouvrez **OpenSimWheel Hub**, sélectionnez **LMU** ou **RF2** et cliquez sur **Démarrer Télémétrie** (ou **OK**).
 
-## Assetto Corsa Competizione (ACC)
+### Assetto Corsa Competizione (ACC)
 1. Lancez ACC au moins une fois sur Steam pour initialiser son préfixe Proton (`AppID 805550`).
-2. Exécutez une seule fois **`./scripts/setup_acc_proton.sh`** (ou sélectionnez **ACC** lors de l'installation) pour configurer la lecture de la mémoire partagée dans le préfixe Proton (ports `9000`/`9001`).
-3. Lancez ACC, ouvrez **OpenSimWheel Linux**, sélectionnez **ACC (Assetto Corsa Competizione)** et cliquez sur **OK**.
+2. Exécutez une seule fois **`./scripts/setup_acc_proton.sh`** (ou sélectionnez **ACC** lors de l'installation) pour configurer le transfert de la mémoire partagée dans le préfixe Proton d'ACC (ports `9000`/`9001`).
+3. Lancez ACC, ouvrez **OpenSimWheel Hub**, sélectionnez **ACC (Assetto Corsa Competizione)** et démarrez la télémétrie.
 
-## Assetto Corsa (AC), Assetto Corsa EVO (ACE) et RaceRoom (RRRE)
-1. Assurez-vous d'avoir lancé chaque jeu au moins une fois sur Steam afin d'initialiser son préfixe Proton (`AppID 244210` pour AC, `3058630` pour ACE, `211500` pour RRRE).
-2. Exécutez une seule fois **`./scripts/setup_ac_proton.sh`**, **`./scripts/setup_ace_proton.sh`** ou **`./scripts/setup_rrre_proton.sh`** (ou sélectionnez-les lors de l'installation).
-3. **Conseil pour les volants sous RaceRoom :** Dans **Propriétés Steam -> Contrôleur**, désactivez Steam Input et ajoutez dans les options de lancement : `SDL_JOYSTICK_HIDAPI=1 PROTON_ENABLE_HIDRAW=1 %command%`.
-4. Lancez le simulateur, ouvrez **OpenSimWheel Linux**, sélectionnez **AC**, **ACE** ou **RRRE** et cliquez sur **OK**.
+### Assetto Corsa (AC)
+1. Lancez le jeu au moins une fois sur Steam pour initialiser son préfixe Proton (`AppID 244210`).
+2. Exécutez une seule fois **`./scripts/setup_ac_proton.sh`** (port interne `9003`, avec libération automatique de `mmap` lors du retour au menu).
+3. Lancez AC, ouvrez **OpenSimWheel Hub**, sélectionnez **AC (Assetto Corsa)** et démarrez la télémétrie.
 
-## Project Motor Racing (PMR)
+### Assetto Corsa EVO (ACE)
+1. Lancez le jeu au moins une fois sur Steam pour initialiser son préfixe Proton (`AppID 3058630`).
+2. Exécutez une seule fois **`./scripts/setup_ace_proton.sh`** (port interne `9005`, lecteur natif `Local\acevo_pmf_*` avec détection automatique du rupteur réel du moteur).
+3. Lancez ACE, ouvrez **OpenSimWheel Hub**, sélectionnez **ACE (Assetto Corsa EVO)** et démarrez la télémétrie.
+
+### RaceRoom Racing Experience (RRRE)
+1. Lancez le jeu au moins une fois sur Steam pour initialiser son préfixe Proton (`AppID 211500`).
+2. Exécutez une seule fois **`./scripts/setup_rrre_proton.sh`** (port interne `9007`, lecteur natif `Local\$R3E`).
+3. **Conseils pour les volants sous Linux :**
+   - Dans **Propriétés Steam pour RaceRoom -> Contrôleur**, sélectionnez **Désactiver Steam Input** et définissez les options de lancement sur `SDL_JOYSTICK_HIDAPI=1 PROTON_ENABLE_HIDRAW=1 %command%`.
+4. Lancez RaceRoom, ouvrez **OpenSimWheel Hub**, sélectionnez **RRRE (RaceRoom)** et démarrez la télémétrie.
+
+### Project Motor Racing (PMR)
 1. Activez la sortie télémétrie UDP dans les paramètres de PMR sur le port **`7576`** (ou `5606`).
-2. Ouvrez **OpenSimWheel Linux**, sélectionnez **PMR (Project Motor Racing)** et cliquez sur **OK**.
+2. Ouvrez **OpenSimWheel Hub**, sélectionnez **PMR (Project Motor Racing)** et démarrez la télémétrie.
 
-## 3. Auto-Sniffer Réseau, Configuration Centrale et Web Live Dash
-- **Auto-Sniffer :** Au démarrage, OpenSimWheel détecte automatiquement l'IP locale de votre PC et scanne le réseau domestique pour trouver les volants à écran UDP ou tablettes compatibles.
-- **Configuration Centrale (`osw_bridge.ini`) :** Tous les ports et paramètres auto-réparables sont enregistrés dans `~/.config/OpenSimWheel/osw_bridge.ini` (`[SIM_RF2]`, `[SIM_LMU]`, `[SIM_ACC]`, `[SIM_AC]`, `[SIM_ACE]`, `[SIM_RRRE]`, `[SIM_PMR]`).
-- **Web Live Dash (`http://<IP_DE_VOTRE_PC>:8080`) :** Affiche LED de changement de rapport, vitesse engagée, vitesse, TC, ABS, répartition de freinage, drapeaux FIA actifs, consommation de carburant et température des pneus (commutable entre **MEDIA** et **IMO**).
-- **PitWall Timing (`http://<IP_DE_VOTRE_PC>:8080/timing`) :** Écran plein format de chronométrage avec position, tour, temps actuel/dernier/meilleur et les 3 secteurs (`S1 / S2 / S3`), optimisé pour tablettes et iPad.
+---
 
-## Optimisation Optionnelle du Noyau (Mémoire Partagée Proton & IPC)
+## 3. Support Natif sous Windows 10/11 (Cœur C++20 + GUI Motorsport)
 
-Lors de l'installation (`./installer.sh`), il vous est proposé d'appliquer un profil optionnel de mémoire partagée (`/etc/sysctl.d/99-opensimwheel-shm.conf`) :
+**OpenSimWheel Hub** fonctionne nativement sous **Windows 10/11** en utilisant exactement le même moteur C++20 et l'interface légère Dear ImGui Pit-Wall (aucun Python ni Proton requis) :
+1. Ouvrez **PowerShell** et exécutez `install_windows.ps1` (installe automatiquement Git, CMake, Visual Studio Build Tools, compile le moteur C++20 et lance `opensimwheel_hub.exe`).
+2. **Mémoire Partagée Native Directe :** Lit la télémétrie directement depuis **LMU, rF2, ACC, AC, ACE, RRRE et PMR** sous Windows sans aucun plugin externe.
+3. Vérifiez l'IP détectée automatiquement de votre PC, renseignez l'IP/port UDP cible (`20777`) ou le port série `COM` dans le lanceur (enregistrés automatiquement dans `config.ini`), choisissez votre simulateur et cliquez sur **Démarrer Télémétrie**.
+
+---
+
+## 4. Auto-Sniffer Intelligent, Configuration Centrale & Web Live Dash
+- **Auto-Sniffer & Auto-Réparation :** Au démarrage, OpenSimWheel détecte automatiquement l'adresse IP LAN/Wi-Fi locale de votre PC, scanne le réseau pour trouver les volants à écran UDP ou tablettes compatibles, valide `config.ini` et répare les scripts SHM Proton si nécessaire.
+- **Configuration Centrale (`config.ini` & `osw_bridge.ini`) :** Les paramètres réseau, préférences de langue et ports des simulateurs (`[SIM_RF2]`, `[SIM_LMU]`, `[SIM_ACC]`, `[SIM_AC]`, `[SIM_ACE]`, `[SIM_RRRE]`, `[SIM_PMR]`) sont enregistrés automatiquement et peuvent être étendus directement.
+- **Web Live Dash (`http://<IP_DE_VOTRE_PC>:8080`) :** Affiche LED de changement de rapport, vitesse engagée, vitesse, état Batterie/ERS/KERS, TC, ABS, répartition de freinage, drapeaux FIA actifs, consommation de carburant et température des pneus (commutable entre **MEDIA** et **IMO**).
+- **PitWall Timing (`http://<IP_DE_VOTRE_PC>:8080/timing`) :** Vue plein écran de chronométrage avec position, tour, temps actuel/dernier/meilleur et les 3 secteurs (`S1 / S2 / S3`), optimisée pour tablettes et smartphones.
+
+---
+
+## 5. Optimisation Optionnelle du Noyau Linux (Mémoire Partagée Proton & IPC)
+
+Lors de l'installation sous Linux (`./installer.sh`), il vous est proposé d'appliquer un profil optionnel de mémoire partagée du noyau (`/etc/sysctl.d/99-opensimwheel-shm.conf`) :
 - `kernel.shmmax = 2147483648` et `kernel.shmall = 524288` : garantit des tampons `/dev/shm` suffisants pour la télémétrie 100Hz.
-- `kernel.yama.ptrace_scope = 0` : permet aux bridges externes d'accéder à la mémoire partagée exposée par Wine/Proton sur les distributions ayant des restrictions IPC strictes (ex. Ubuntu/Debian).
+- `kernel.yama.ptrace_scope = 0` : permet aux ponts de télémétrie externes d'accéder à la mémoire partagée exposée par Wine/Proton sur les distributions ayant des restrictions IPC strictes (ex. Ubuntu/Debian).
 
 > **Note :** Si vous utilisez déjà un noyau optimisé pour le jeu (ex. CachyOS, Liquorix) ou préférez ne pas modifier `sysctl`, vous pouvez choisir **Non**. S'il est activé, `./uninstaller.sh` supprime automatiquement `/etc/sysctl.d/99-opensimwheel-shm.conf`.
-
-## Moteur Universel C++20 (`./avvia_cpp.sh`)
-
-En plus de la version Python, vous pouvez lancer le cœur natif **C++20** via `./avvia_cpp.sh` :
-1. **Champs vides = Détection automatique :** Laissez les champs IP/Port vides dans la fenêtre de démarrage pour détecter automatiquement l'IP du PC et le port UDP actif du simulateur (`0.0.0.0`).
-2. **Mode de sortie modulaire :** Choisissez dans le menu déroulant d'envoyer la télémétrie vers tous les canaux (*Auto*), uniquement vers le **Web Live Dash**, un **Périphérique UDP**, un **Périphérique USB HID** ou un **MCU Série**.
-
-## Support Natif sous Windows 10/11
-
-**OpenSimWheel Hub (C++20)** fonctionne également nativement sous **Windows 10/11** avec l'interface légère **Dear ImGui Motorsport** :
-1. Ouvrez **PowerShell** et exécutez `install_windows.ps1` (installe automatiquement Git, CMake, Visual Studio Build Tools, compile le moteur C++20 et lance `opensimwheel_hub.exe`).
-2. Renseignez l'IP du PC, l'IP/port UDP cible (`20777`) ou le port série `COM` (enregistrés automatiquement dans `config.ini`), choisissez le simulateur et cliquez sur **Démarrer Télémétrie**.

@@ -41,8 +41,8 @@ The wheelbase exposes 3 USB HID interfaces (`bInterfaceClass = 0x03`):
 - **Base Control (`input1`, 63-byte report):** `0x01 0x81 0x02` (do **not** resend `0x01 0xFD 0x0B` or `0xD2`/`0xD0`).
 
 ### C. 15-LED RPM Bar (`input2`, 64-byte report)
-- Header: `buf[0] = 0xD1`, `buf[1] = 0x00` (start index), `buf[2] = 0x0F` (15 LEDs), `buf[3] = 0x01` (RPM bar target)
-- Payload: `buf[4 + i*3 .. 6 + i*3]` = `R, G, B` (`0x00..0xFF`) for `i = 0..14`.
+- **Header:** `buf[0] = 0xD1`, `buf[1] = 0x00` (start index), `buf[2] = 0x0F` (15 LEDs), `buf[3] = 0x01` (RPM bar target)
+- **Payload:** `buf[4 + i*3 .. 6 + i*3]` = `R, G, B` (`0x00..0xFF`) for `i = 0..14`.
 
 ### D. 18 RGB Backlit Rim Buttons (`input2`, two 64-byte reports)
 - **Bank 1 (Buttons 0..11):** `buf[0] = 0xD1`, `buf[1] = 0x00`, `buf[2] = 0x0C`, `buf[3] = 0x11`, followed by 12× `(R, G, B)` triplets at `buf[4..39]`.
@@ -77,7 +77,7 @@ Key findings:
      0xD2 0x01 / 0xD2 0x02 0x01 / 0xD0 0x03, addressed via 0xD1 reports.
 
 Full byte-level protocol documentation and udev rules are maintained in:
-OpenSimWheel Linux Bridge (docs/KERNEL_UPSTREAM_PXN_VD10.md).
+OpenSimWheel Hub (docs/KERNEL_UPSTREAM_PXN_VD10.md).
 
 Best regards,
 Alex

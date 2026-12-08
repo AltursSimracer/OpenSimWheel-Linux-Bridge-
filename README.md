@@ -9,6 +9,8 @@ Routes real-time telemetry (**RPM, shift LEDs, gears, speed, fuel & remaining la
 - **Arduino & Serial MCUs** (including dedicated **Arduino UNO Q** Wi-Fi/UDP + TFT Pit-Wall display firmware in `arduino/OpenSimWheel_UNO_Q`).
 - **Built-in Web Live Dash + PitWall Timing** (`http://<PC-IP>:8080` and `/timing`), accessible from any PC, tablet, or smartphone browser with zero extra hardware.
 
+---
+
 ## Native C++20 Core & Low-CPU Motorsport GUI (Dear ImGui)
 
 **OpenSimWheel Hub** features a deterministic, zero-overhead **C++20 core (`cpp/`)** paired with a lightweight **Dear ImGui Motorsport Pit-Wall interface** (~0.1% idle CPU, ideal for gaming laptops):
@@ -20,11 +22,15 @@ Routes real-time telemetry (**RPM, shift LEDs, gears, speed, fuel & remaining la
   ./avvia_cpp.sh
   ```
 
+---
+
 ## Screenshots / Interface Preview
 
 | Pit-Wall Launcher (Dear ImGui) | Pit-Wall Live Status (Battery / ERS / KERS) | Web Live Dash & Telemetry |
 | :---: | :---: | :---: |
 | ![Pit-Wall Launcher (Dear ImGui)](docs/images/pitwall_launcher.png) | ![Pit-Wall Live Status (Battery / ERS / KERS)](docs/images/pitwall_live.png) | ![Web Live Dash & Telemetry](docs/images/web_livedash.png) |
+
+---
 
 ## Key Features
 
@@ -32,12 +38,16 @@ Routes real-time telemetry (**RPM, shift LEDs, gears, speed, fuel & remaining la
 - **Unified Telemetry Across All 7 Sims:** Consistent Battery/ERS/KERS, TC, ABS, Brake Bias, FIA Flags, and pit-stop-aware Fuel calculations across hardware displays, Arduino UNO Q, and Web Live Dash.
 - **Zero-Plugin Native rF2 & LMU:** Reads engine, gears, hybrid energy, and 4-wheel IMO data directly via Linux kernel memory (`process_vm_readv`) + local REST API (`5397` / `6397`).
 
+---
+
 ## Quick Installation & Setup (Linux)
 
 1. Double-click **Installa_OpenSimWheel.desktop** (or run `./installer.sh` in terminal) and select the simulators you want to configure automatically.
 2. **Proton Shared Memory Bridges (AC, ACC, ACE, RRRE):** Automatically configured during installation (or run `./scripts/setup_ac_proton.sh`, `./scripts/setup_acc_proton.sh`, `./scripts/setup_ace_proton.sh`, `./scripts/setup_rrre_proton.sh` once).
 3. **rFactor 2 (rF2), Le Mans Ultimate (LMU), & Project Motor Racing (PMR):** Ready out-of-the-box with no external plugins required.
 4. Launch **OpenSimWheel Hub**, verify the auto-detected IPs, select your simulator (**LMU**, **rF2**, **ACC**, **AC**, **ACE**, **RRRE**, or **PMR**), and click **Start Telemetry**.
+
+---
 
 ## Native Windows 10/11 Support (C++20 Core + Motorsport GUI)
 
@@ -47,8 +57,11 @@ Routes real-time telemetry (**RPM, shift LEDs, gears, speed, fuel & remaining la
 - **Full Hardware Output:** Supports UDP Wheels/Displays (port `20777`), native Windows USB HID LEDs, Serial MCUs (`COMx`), and the built-in **Web Live Dash** (`http://<PC-IP>:8080`).
 - **One-Command Windows Install (PowerShell):**
   ```powershell
-  irm https://raw.https://githubusercontent.com | iex
+  irm https://raw.githubusercontent.com/AltursSimracer/OpenSimWheel-Linux-Bridge-/main/install_windows.ps1 | iex
+
   ```
+
+---
 
 ## Documentation
 
@@ -57,6 +70,9 @@ Routes real-time telemetry (**RPM, shift LEDs, gears, speed, fuel & remaining la
 - Deutsch: [docs/GUIDE_DE.md](docs/GUIDE_DE.md)
 - Français: [docs/GUIDE_FR.md](docs/GUIDE_FR.md)
 - Español: [docs/GUIDE_ES.md](docs/GUIDE_ES.md)
+- Hardware / Kernel Notes (PXN VD10 & GT ONE): [docs/KERNEL_UPSTREAM_PXN_VD10.md](docs/KERNEL_UPSTREAM_PXN_VD10.md)
+
+---
 
 ## Support the Project / Supporta il Progetto
 
