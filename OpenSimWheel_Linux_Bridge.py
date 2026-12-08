@@ -56,9 +56,14 @@ _log_file = os.path.join(_base_dir, "logs", "bridge.log")
 logger = logging.getLogger("OSW_Bridge")
 logger.setLevel(logging.INFO)
 if not logger.handlers:
+    os.makedirs(os.path.dirname(_log_file), exist_ok=True)
     _handler = RotatingFileHandler(_log_file, maxBytes=512000, backupCount=1, encoding="utf-8")
     _handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s", datefmt="%Y-%m-%d %H:%M:%S"))
     logger.addHandler(_handler)
+
+from delta_tracker import DeltaTracker
+_DELTA_TRACKER = DeltaTracker(ref_dir=os.path.join(_base_dir, "references"))
+_DELTA_LAST_SESSION = ("", "")
 
 DASH_STATE = {
     "connected": False,
@@ -213,6 +218,22 @@ class LiveDashHandler(BaseHTTPRequestHandler):
                 imo_val = DASH_STATE.get(f"tyre_{w}_imo")
                 if not imo_val or len(imo_val) != 3 or (t_val > 0 and all(x == 0 for x in imo_val)):
                     DASH_STATE[f"tyre_{w}_imo"] = [t_val, t_val, t_val]
+            global _DELTA_LAST_SESSION
+            _trk = str(DASH_STATE.get("track") or DASH_STATE.get("track_name") or "default_track")
+            _car = str(DASH_STATE.get("car") or DASH_STATE.get("car_name") or "default_car")
+            if (_trk, _car) != _DELTA_LAST_SESSION:
+                _DELTA_TRACKER.configure_session(_trk, _car)
+                _DELTA_LAST_SESSION = (_trk, _car)
+            _dist = float(DASH_STATE.get("lap_dist") or (float(DASH_STATE.get("lap_progress") or 0.0) * 5000.0))
+            _delta_res = _DELTA_TRACKER.update(
+                lap_num=int(DASH_STATE.get("lap") or 1),
+                lap_distance=_dist,
+                current_lap_time=float(DASH_STATE.get("cur_lap") or 0.0),
+                last_lap_time=float(DASH_STATE.get("last_lap") or 0.0),
+                is_lap_valid=bool(DASH_STATE.get("lap_valid", True)),
+                is_in_pit=bool(DASH_STATE.get("in_pit", False))
+            )
+            DASH_STATE.update(_delta_res)
             payload = json.dumps(DASH_STATE).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
