@@ -22,9 +22,9 @@ Routes real-time telemetry (**RPM, shift LEDs, gears, speed, fuel & remaining la
 
 ## Screenshots / Interface Preview
 
-| Pit-Wall Launcher (Dear ImGui) | Pit-Wall Live Status (Battery / ERS / KERS) |
-| :---: | :---: |
-| ![Pit-Wall Launcher](docs/images/pitwall_launcher.png) | ![Pit-Wall Live Status](docs/images/pitwall_live.png) |
+| Pit-Wall Launcher (Dear ImGui) | Pit-Wall Live Status (Battery / ERS / KERS) | Web Live Dash & Telemetry |
+| :---: | :---: | :---: |
+| ![Pit-Wall Launcher (Dear ImGui)](docs/images/pitwall_launcher.png) | ![Pit-Wall Live Status (Battery / ERS / KERS)](docs/images/pitwall_live.png) | ![Web Live Dash & Telemetry](docs/images/web_livedash.png) |
 
 ## Key Features
 
