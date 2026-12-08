@@ -92,7 +92,7 @@ namespace osw {
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
         glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
 
-        GLFWwindow* window = glfwCreateWindow(600, 500, "OpenSimWheel - Pit-Wall Launcher", nullptr, nullptr);
+        GLFWwindow* window = glfwCreateWindow(630, 535, "OpenSimWheel - Pit-Wall Launcher", nullptr, nullptr);
         if (!window) { glfwTerminate(); return false; }
         glfwMakeContextCurrent(window);
         glfwSwapInterval(1);
@@ -100,6 +100,7 @@ namespace osw {
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
         ImGui::GetIO().IniFilename = nullptr;
+        ImGui::GetIO().FontGlobalScale = 1.25f;
         apply_motorsport_theme();
 
         ImGui_ImplGlfw_InitForOpenGL(window, true);
@@ -153,7 +154,7 @@ namespace osw {
             draw_racing_banner(out_testi["title"], "MOTORSPORT TELEMETRY ENGINE  |  LOW-CPU CORE");
 
             ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.08f, 0.14f, 0.20f, 1.00f));
-            ImGui::BeginChild("##NoticeBox", ImVec2(-1, 46), true);
+            ImGui::BeginChild("##NoticeBox", ImVec2(-1, 56), true);
             ImGui::TextWrapped("%s", out_testi["text"].c_str());
             ImGui::EndChild();
             ImGui::PopStyleColor();
@@ -271,7 +272,7 @@ namespace osw {
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
         glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
 
-        GLFWwindow* window = glfwCreateWindow(500, 340, "OpenSimWheel - Pit-Wall Live", nullptr, nullptr);
+        GLFWwindow* window = glfwCreateWindow(530, 365, "OpenSimWheel - Pit-Wall Live", nullptr, nullptr);
         if (!window) { glfwTerminate(); return; }
         glfwMakeContextCurrent(window);
         glfwSwapInterval(1);
@@ -279,6 +280,7 @@ namespace osw {
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
         ImGui::GetIO().IniFilename = nullptr;
+        ImGui::GetIO().FontGlobalScale = 1.25f;
         apply_motorsport_theme();
 
         ImGui_ImplGlfw_InitForOpenGL(window, true);
