@@ -21,7 +21,10 @@ fi
 
 # 2. Copia file core e configurazione centrale osw_bridge.ini
 mkdir -p "$INSTALL_DIR/logs"
-cp -r "$SCRIPT_DIR"/OpenSimWheel_Linux_Bridge.py "$SCRIPT_DIR"/uninstaller.sh "$SCRIPT_DIR"/*.ini "$SCRIPT_DIR"/LICENSE.txt "$SCRIPT_DIR"/bridges "$SCRIPT_DIR"/web "$SCRIPT_DIR"/scripts "$INSTALL_DIR/"
+cp -r "$SCRIPT_DIR"/OpenSimWheel_Linux_Bridge.py "$SCRIPT_DIR"/avvia_cpp.sh "$SCRIPT_DIR"/uninstaller.sh "$SCRIPT_DIR"/*.ini "$SCRIPT_DIR"/LICENSE.txt "$SCRIPT_DIR"/bridges "$SCRIPT_DIR"/web "$SCRIPT_DIR"/scripts "$INSTALL_DIR/"
+mkdir -p "$INSTALL_DIR/cpp"
+cp -r "$SCRIPT_DIR"/cpp/CMakeLists.txt "$SCRIPT_DIR"/cpp/include "$SCRIPT_DIR"/cpp/src "$SCRIPT_DIR"/cpp/third_party "$SCRIPT_DIR"/cpp/tests "$INSTALL_DIR/cpp/"
+chmod +x "$INSTALL_DIR/avvia_cpp.sh"
 chmod +x "$INSTALL_DIR/OpenSimWheel_Linux_Bridge.py"
 [ -f "$INSTALL_DIR/uninstaller.sh" ] && chmod +x "$INSTALL_DIR/uninstaller.sh"
 chmod +x "$INSTALL_DIR"/scripts/*.sh 2>/dev/null || true
