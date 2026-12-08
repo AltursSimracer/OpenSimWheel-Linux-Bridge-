@@ -1,4 +1,5 @@
-﻿#include "osw/ini_config.hpp"
+#include "osw/racing_gui.hpp"
+#include "osw/ini_config.hpp"
 #include "osw/udp_socket.hpp"
 #include "osw/dash_state.hpp"
 #include "osw/output_router.hpp"
@@ -276,88 +277,21 @@ int main(int argc, char* argv[]) {
 
     std::string output_mode = "Auto / Tutti (UDP + USB + Web)";
     std::map<std::string, std::string> testi;
-    while (true) {
-        testi = osw::ottieni_testi_lingua(cfg, lingua);
-        std::string lc = lingua;
-        std::transform(lc.begin(), lc.end(), lc.begin(), ::tolower);
-        if (!mappa_lingue.count(lc)) lc = "en";
-
-        std::string combo_lang = mappa_lingue.at(lc);
-        for (const auto& [k, label] : mappa_lingue) {
-            if (k != lc) combo_lang += "|" + label;
-        }
-
-        std::string combo_sim = sim_selezionato;
-        for (const auto& s : elenco_sim) {
-            if (s != sim_selezionato) combo_sim += "|" + s;
-        }
-
-        std::string combo_out = "Auto / Tutti (UDP + USB + Web)|Solo Web Live Dash|Dispositivo UDP (Volante/App/Display)|Periferica USB HID (Volante/LED)|Dispositivo Seriale (MCU/Arduino)";
-        std::string header_markup = "<b><span size='large'>" + testi.at("title") + "</span></b>\n<span foreground='#38bdf8'>" + testi.at("text") + "</span>";
-        std::vector<std::string> form_opts = {
-            "--forms",
-            "--title=" + testi.at("title"),
-            "--text=" + header_markup,
-            "--ok-label=" + testi.at("btn_ok"),
-            "--cancel-label=" + testi.at("btn_cancel"),
-            "--add-entry=" + testi.at("label_nic"),
-            "--add-entry=" + testi.at("label_ip"),
-            "--add-entry=" + testi.at("label_vport"),
-            "--add-entry=" + testi.at("label_gport"),
-            "--add-combo=Modalita Output",
-            "--combo-values=" + combo_out,
-            "--add-combo=" + testi.at("label_lang"),
-            "--combo-values=" + combo_lang,
-            "--add-combo=Simulatore",
-            "--combo-values=" + combo_sim,
-            "--width=560"
-        };
-
-        std::string output;
-        int rc = osw::lancia_finestra_zenity(form_opts, lc, &output);
-        if (rc != 0) return 0;
-
-        std::vector<std::string> campi;
-        std::stringstream ss(output);
-        std::string item;
-        while (std::getline(ss, item, '|')) campi.push_back(item);
-
-        if (campi.size() >= 1 && !campi.at(0).empty()) ip_nic = campi.at(0);
-        if (campi.size() >= 2 && !campi.at(1).empty()) ip_display = campi.at(1);
-        if (campi.size() >= 3 && !campi.at(2).empty()) {
-            try { porta_disp = static_cast<uint16_t>(std::stoi(campi.at(2))); } catch (...) {}
-        }
-        if (campi.size() >= 4 && !campi.at(3).empty()) {
-            try { porta_gioco = static_cast<uint16_t>(std::stoi(campi.at(3))); } catch (...) {}
-        }
-
-        if (campi.size() >= 5 && !campi.at(4).empty()) output_mode = campi.at(4);
-        std::string nuova_lingua = lc;
-        if (campi.size() >= 6 && !campi.at(5).empty()) {
-            size_t dash = campi.at(5).find('-');
-            std::string cod = (dash != std::string::npos) ? campi.at(5).substr(0, dash) : campi.at(5);
-            while (!cod.empty() && std::isspace(static_cast<unsigned char>(cod.back()))) cod.pop_back();
-            std::transform(cod.begin(), cod.end(), cod.begin(), ::tolower);
-            if (mappa_lingue.count(cod)) nuova_lingua = cod;
-        }
-        if (campi.size() >= 7 && !campi.at(6).empty()) sim_selezionato = campi.at(6);
-        if (sim_selezionato.find("Nessuno") != std::string::npos) {
-            std::string recheck = osw::rileva_gioco_attivo();
-            sim_selezionato = (recheck.find("Nessuno") == std::string::npos) ? recheck : "LMU (Le Mans Ultimate)";
-        }
-
-        cfg.set("SETTINGS", "language", nuova_lingua);
-        cfg.set("HARDWARE", "nic_ip", ip_nic);
-        cfg.set("HARDWARE", "volante_ip", ip_display);
-        cfg.set("HARDWARE", "volante_porta_udp", std::to_string(porta_disp));
-        cfg.set("SIMULATORE", "ascolto_porta_udp", std::to_string(porta_gioco));
-        cfg.save(ini_path.string());
-
-        if (nuova_lingua != lc) {
-            lingua = nuova_lingua;
-            continue;
-        }
-        break;
+    osw::LauncherConfig lcfg{lingua, ip_nic, ip_display, porta_disp, porta_gioco, output_mode, sim_selezionato};
+    if (!osw::show_racing_launcher(cfg, ini_path.string(), mappa_lingue, elenco_sim, lcfg, testi)) {
+        return 0;
+    }
+    lingua = lcfg.lingua;
+    ip_nic = lcfg.ip_nic;
+    ip_display = lcfg.ip_display;
+    porta_disp = lcfg.porta_disp;
+    porta_gioco = lcfg.porta_gioco;
+    output_mode = lcfg.output_mode;
+    sim_selezionato = lcfg.sim_selezionato;
+    if (sim_selezionato.find("Nessuno") != std::string::npos) {
+        std::string recheck = osw::rileva_gioco_attivo();
+        sim_selezionato = (recheck.find("Nessuno") == std::string::npos) ? recheck : "LMU (Le Mans Ultimate)";
+        lcfg.sim_selezionato = sim_selezionato;
     }
 
     size_t paren = sim_selezionato.find('(');
@@ -400,20 +334,9 @@ int main(int argc, char* argv[]) {
 
     std::string porta_str = (porta_gioco == 0) ? "Auto-Sniffer UDP" : std::to_string(porta_gioco);
 
-    // Finestra di stato Zenity in background per arrestare l'Hub in modo pulito
+    // Finestra Pit-Wall Live Status leggera (4 Hz, <0.2% CPU)
     std::thread gui_thread([&]() {
-        std::string target_str = ip_display.empty() ? "Auto / Locale" : (ip_display + ":" + std::to_string(porta_disp));
-        std::string corpo = "Simulatore: " + sim_selezionato +
-                            "\nModalita Output: " + output_mode +
-                            "\nPC NIC: " + ip_nic +
-                            "\nTarget Output: " + target_str +
-                            "\nPorta Gioco: " + porta_str +
-                            "\nWeb Live Dash: http://127.0.0.1:" + std::to_string(web_port) +
-                            "\n\n" + testi.at("info_text");
-        #ifndef _WIN32
-        osw::lancia_finestra_zenity({"--info", "--title=" + testi.at("info_title"), "--text=" + corpo, "--ok-label=" + testi.at("info_ok"), "--width=460"}, lingua);
-        g_running = false;
-#endif
+        osw::run_racing_status_window(lcfg, testi, web_port, dash_state, dash_mtx, g_running);
     });
     gui_thread.detach();
 

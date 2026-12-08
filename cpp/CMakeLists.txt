@@ -6,6 +6,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 find_package(Threads REQUIRED)
+find_package(OpenGL REQUIRED)
+find_package(glfw3 REQUIRED)
 
 file(GLOB_RECURSE OSW_CORE_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/core/*.cpp"
@@ -23,8 +25,14 @@ if(WIN32)
     target_compile_definitions(osw_core PUBLIC WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00)
 endif()
 
-add_executable(opensimwheel_hub "${CMAKE_CURRENT_SOURCE_DIR}/src/main_hub.cpp")
-target_link_libraries(opensimwheel_hub PRIVATE osw_core)
+file(GLOB OSW_IMGUI_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ui/*.cpp"
+)
+
+add_executable(opensimwheel_hub "${CMAKE_CURRENT_SOURCE_DIR}/src/main_hub.cpp" ${OSW_IMGUI_SOURCES})
+target_include_directories(opensimwheel_hub PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui")
+target_link_libraries(opensimwheel_hub PRIVATE osw_core glfw OpenGL::GL)
 
 file(COPY
     "${CMAKE_CURRENT_SOURCE_DIR}/../config.ini"
