@@ -227,21 +227,40 @@ void AccBridge::process_packet(const uint8_t* data, size_t len,
     }
     if (!data || len < 2) {
         if (shm_rpm_ > 0 || (tempo - shm_ts_) < 2.0) {
-            DashState snapshot{};
-            snapshot.rpm = shm_rpm_;
-            snapshot.max_rpm = (shm_max_rpm_ > 1000) ? shm_max_rpm_ : 8200;
-            snapshot.speed = shm_speed_;
-            if (shm_gear_ == 0) snapshot.gear = "R";
-            else if (shm_gear_ == 1) snapshot.gear = "N";
-            else snapshot.gear = std::to_string(shm_gear_ - 1);
-            snapshot.fuel = shm_fuel_;
-            snapshot.tc = shm_tc_;
-            snapshot.abs = shm_abs_;
-            snapshot.brake_bias = shm_bb_;
-            snapshot.flag = shm_flag_;
+            DashState snapshot;
             {
                 std::lock_guard<std::mutex> lk(dash_mtx);
-                dash_state = snapshot;
+                dash_state.sim = "Assetto Corsa Competizione";
+                dash_state.rpm = shm_rpm_;
+                dash_state.max_rpm = (shm_max_rpm_ > 1000) ? shm_max_rpm_ : 8200;
+                dash_state.speed = shm_speed_;
+                if (shm_gear_ == 0) dash_state.gear = "R";
+                else if (shm_gear_ == 1) dash_state.gear = "N";
+                else dash_state.gear = std::to_string(shm_gear_ - 1);
+                dash_state.fuel = shm_fuel_;
+                dash_state.tc = shm_tc_;
+                dash_state.abs = shm_abs_;
+                dash_state.bias = shm_bb_;
+                dash_state.brake_bias = shm_bb_;
+                dash_state.flag = shm_flag_;
+                dash_state.engine_temp = shm_engine_temp_;
+                dash_state.tyre_fl = shm_tyres_.at(0);
+                dash_state.tyre_fr = shm_tyres_.at(1);
+                dash_state.tyre_rl = shm_tyres_.at(2);
+                dash_state.tyre_rr = shm_tyres_.at(3);
+                dash_state.has_imo = shm_has_imo_;
+                if (shm_has_imo_) {
+                    dash_state.tyre_fl_imo = shm_imo_.at(0);
+                    dash_state.tyre_fr_imo = shm_imo_.at(1);
+                    dash_state.tyre_rl_imo = shm_imo_.at(2);
+                    dash_state.tyre_rr_imo = shm_imo_.at(3);
+                }
+                dash_state.tyre_press = shm_press_;
+                dash_state.tyre_wear = {static_cast<double>(shm_wear_.at(0)), static_cast<double>(shm_wear_.at(1)),
+                                        static_cast<double>(shm_wear_.at(2)), static_cast<double>(shm_wear_.at(3))};
+                dash_state.packets += 1;
+                dash_state.last_ts = tempo;
+                snapshot = dash_state;
             }
             std::vector<std::vector<uint8_t>> empty_pkts;
             router.send_frame(out_sock, ip_display, porta_display, snapshot, empty_pkts);
@@ -394,6 +413,9 @@ void AccBridge::process_packet(const uint8_t* data, size_t len,
             dash_state.cur_lap = curr_lap_time;
             dash_state.last_lap = last_lap_time;
             dash_state.best_lap = best_lap_time;
+            dash_state.lap_progress = lap_progress;
+            dash_state.lap_dist = lap_progress * track_len_;
+            dash_state.lap_valid = true;
             dash_state.lap = current_lap;
             dash_state.pos = std::max(1, static_cast<int>(pos));
             dash_state.s1 = s1_ms / 1000.0;

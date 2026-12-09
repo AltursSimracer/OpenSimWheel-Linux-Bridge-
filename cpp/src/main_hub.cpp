@@ -325,14 +325,17 @@ int main(int argc, char* argv[]) {
     auto last_idle_led = std::chrono::steady_clock::now();
     while (g_running) {
         auto now_loop = std::chrono::steady_clock::now();
-        if (std::chrono::duration_cast<std::chrono::milliseconds>(now_loop - last_idle_led).count() >= 250) {
+        if (want_usb && std::chrono::duration_cast<std::chrono::milliseconds>(now_loop - last_idle_led).count() >= 250) {
             last_idle_led = now_loop;
+            double now_sys_s = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
             osw::DashState snap_idle;
             {
                 std::lock_guard<std::mutex> lk(dash_mtx);
                 snap_idle = dash_state;
             }
-            router.send_pxn_gt_one_leds(snap_idle);
+            if ((now_sys_s - snap_idle.last_ts) > 0.5) {
+                router.send_pxn_gt_one_leds(snap_idle);
+            }
         }
         if (sim_mode == "RF2") {
             rf2_bridge.tick(out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);

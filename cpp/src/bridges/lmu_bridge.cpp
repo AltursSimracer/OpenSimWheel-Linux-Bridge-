@@ -290,6 +290,8 @@ void LmuBridge::process_packet(const uint8_t* data, size_t len,
         dash_state.best_lap = std::max(0.0, std::round(pkt.best_lap * 1000.0) / 1000.0);
         dash_state.last_lap = std::max(0.0, std::round(pkt.last_lap * 1000.0) / 1000.0);
         dash_state.lap = std::max(1, static_cast<int>(pkt.current_lap));
+        dash_state.lap_dist = std::max(0.0, pkt.lap_dist);
+        dash_state.lap_valid = true;
         dash_state.pos = std::max(1, rest_pos);
         dash_state.standings = std::move(rest_standings);
         dash_state.packets += 1;

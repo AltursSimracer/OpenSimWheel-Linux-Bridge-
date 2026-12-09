@@ -717,6 +717,10 @@ namespace osw {
         dash_state.best_lap = best_lap_time;
         dash_state.lap = current_lap;
         dash_state.pos = pos;
+        dash_state.lap_dist = std::min(lap_dist, static_cast<double>(track_len_m));
+        dash_state.lap_progress = dash_state.lap_dist / static_cast<double>(std::max(1, track_len_m));
+        dash_state.in_pit = (in_gar_now || pitting);
+        dash_state.lap_valid = true;
         dash_state.engine_temp = eng_t;
         dash_state.ers = std::round(ers_pct * 10.0) / 10.0;
         dash_state.ers_active = ers_active;

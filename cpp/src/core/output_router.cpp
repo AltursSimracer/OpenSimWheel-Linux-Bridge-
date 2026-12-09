@@ -62,6 +62,12 @@ namespace osw {
 #endif
             pxn_hid_fd_ = INVALID_SERIAL;
         }
+#ifndef _WIN32
+        if (pxn_ctrl_fd_ != INVALID_SERIAL) {
+            ::close(pxn_ctrl_fd_);
+            pxn_ctrl_fd_ = INVALID_SERIAL;
+        }
+#endif
     }
 
     SerialHandle MultiProtocolRouter::get_pxn_hid_fd() {
@@ -233,7 +239,7 @@ namespace osw {
         }
 
         // Calcolo colore dinamico per i 18 pulsanti frontali (Bandiere FIA, DRS/ERS, Riserva Fuel)
-        uint8_t btn_r = 0xC0, btn_g = 0xC0, btn_b = 0xC0; // Base ciano/blu
+        uint8_t btn_r = 0xFF, btn_g = 0xFF, btn_b = 0xFF; // Bianco puro di base
         const bool blink_fast = ((frame_ / 4) % 2 == 0);
         const bool blink_slow = ((frame_ / 8) % 2 == 0);
 

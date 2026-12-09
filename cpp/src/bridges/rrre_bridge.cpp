@@ -202,6 +202,9 @@ namespace osw {
             dash_state.cur_lap = curr_lap_s;
             dash_state.last_lap = last_lap_s;
             dash_state.best_lap = best_lap_s;
+        dash_state.lap_progress = std::clamp(static_cast<double>(base.lap_progress), 0.0, 1.0);
+        dash_state.lap_dist = dash_state.lap_progress * 5000.0;
+        dash_state.lap_valid = true;
             dash_state.lap = lap_num;
             dash_state.pos = pos_num;
             dash_state.s1 = s1_clean;

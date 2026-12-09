@@ -175,6 +175,9 @@ namespace osw {
             dash_state.cur_lap = curr_lap_time_;
             dash_state.last_lap = last_lap_time_;
             dash_state.best_lap = best_lap_time_;
+            dash_state.lap_progress = lap_progress_;
+            dash_state.lap_dist = lap_progress_ * track_len_m_;
+            dash_state.lap_valid = true;
             dash_state.lap = current_lap_;
             dash_state.pos = 1;
             dash_state.s1 = s1_time_ms_ / 1000.0;
