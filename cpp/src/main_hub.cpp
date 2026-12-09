@@ -127,96 +127,6 @@ namespace {
     }
 
     #ifndef _WIN32
-    class PxnVd10Damper {
-        int fd_{-1};
-        int damper_id_{-1};
-        int inertia_id_{-1};
-    public:
-        void start(int damper_pct, int inertia_pct = 10) {
-            if (damper_pct <= 0 && inertia_pct <= 0) return;
-            for (int i = 0; i < 64; ++i) {
-                std::string ev = "/dev/input/event" + std::to_string(i);
-                int fd = ::open(ev.c_str(), O_RDWR | O_NONBLOCK);
-                if (fd < 0) continue;
-                struct input_id id{};
-                if (::ioctl(fd, EVIOCGID, &id) == 0 && id.vendor == 0x36e6 && id.product == 0x4003) {
-                    unsigned long ff_bits[(FF_MAX + 7) / 8] = {0};
-                    if (::ioctl(fd, EVIOCGBIT(EV_FF, sizeof(ff_bits)), ff_bits) >= 0) {
-                        fd_ = fd;
-                        break;
-                    }
-                }
-                ::close(fd);
-            }
-            if (fd_ < 0) return;
-
-            if (damper_pct > 0) {
-                struct ff_effect damper{};
-                damper.type = FF_DAMPER;
-                damper.id = -1;
-                damper.u.condition[0].right_coeff = static_cast<int16_t>((std::clamp(damper_pct, 0, 100) * 32767) / 100);
-                damper.u.condition[0].left_coeff  = damper.u.condition[0].right_coeff;
-                damper.u.condition[0].right_saturation = 0x4FFF;
-                damper.u.condition[0].left_saturation  = 0x4FFF;
-                damper.u.condition[0].deadband = 1200;
-                if (::ioctl(fd_, EVIOCSFF, &damper) == 0) {
-                    damper_id_ = damper.id;
-                    struct input_event play{};
-                    play.type = EV_FF;
-                    play.code = static_cast<uint16_t>(damper_id_);
-                    play.value = 1;
-                    ::write(fd_, &play, sizeof(play));
-                }
-            }
-
-            if (inertia_pct > 0) {
-                struct ff_effect inertia{};
-                inertia.type = FF_INERTIA;
-                inertia.id = -1;
-                inertia.u.condition[0].right_coeff = static_cast<int16_t>((std::clamp(inertia_pct, 0, 100) * 32767) / 100);
-                inertia.u.condition[0].left_coeff  = inertia.u.condition[0].right_coeff;
-                inertia.u.condition[0].right_saturation = 0x5FFF;
-                inertia.u.condition[0].left_saturation  = 0x5FFF;
-                if (::ioctl(fd_, EVIOCSFF, &inertia) == 0) {
-                    inertia_id_ = inertia.id;
-                    struct input_event play{};
-                    play.type = EV_FF;
-                    play.code = static_cast<uint16_t>(inertia_id_);
-                    play.value = 1;
-                    ::write(fd_, &play, sizeof(play));
-                }
-            }
-
-            std::cout << "[PXN VD10] Damper=" << damper_pct << "% (deadband=1200, id=" << damper_id_
-                      << "), Inertia=" << inertia_pct << "% (id=" << inertia_id_ << ")" << std::endl;
-        }
-        void stop() {
-            if (fd_ >= 0) {
-                for (int eid : {damper_id_, inertia_id_}) {
-                    if (eid >= 0) {
-                        struct input_event play{};
-                        play.type = EV_FF;
-                        play.code = static_cast<uint16_t>(eid);
-                        play.value = 0;
-                        ::write(fd_, &play, sizeof(play));
-                        ::ioctl(fd_, EVIOCRMFF, eid);
-                    }
-                }
-                damper_id_ = -1;
-                inertia_id_ = -1;
-                ::close(fd_);
-                fd_ = -1;
-                std::cout << "[PXN VD10] Effetti FFB disattivati." << std::endl;
-            }
-        }
-        ~PxnVd10Damper() { stop(); }
-    };
-    #else
-    class PxnVd10Damper {
-    public:
-        void start(int, int = 0) {}
-        void stop() {}
-    };
     #endif
 } // namespace
 int main(int argc, char* argv[]) {
@@ -340,11 +250,6 @@ int main(int argc, char* argv[]) {
     if (want_usb) {
         osw::DashState init_dash{};
         router.send_pxn_gt_one_leds(init_dash);
-    }
-
-    PxnVd10Damper vd10_damper;
-    if (sim_mode != "RRRE") {
-        vd10_damper.start(bridge_cfg.get_int("HUB_SETTINGS", "pxn_vd10_damper_pct", 12), bridge_cfg.get_int("HUB_SETTINGS", "pxn_vd10_inertia_pct", 10));
     }
 
     osw::DashState dash_state;
