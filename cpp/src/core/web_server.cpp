@@ -261,9 +261,9 @@ namespace osw {
             send_http(200, "application/json", build_telemetry_json());
         } else {
             std::string fname = "livedash.html";
-            if (path == "/gt3" || path == "/gt3.html") fname = "livedash_gt3.html";
-            else if (path == "/hybrid" || path == "/hybrid.html") fname = "livedash_hybrid.html";
-            else if (path == "/classic" || path == "/classic.html") fname = "livedash_classic.html";
+            if (path == "/gt3" || path == "/gt3.html" || path == "/livedash_gt3.html") fname = "livedash_gt3.html";
+            else if (path == "/hybrid" || path == "/hybrid.html" || path == "/livedash_hybrid.html") fname = "livedash_hybrid.html";
+            else if (path == "/classic" || path == "/classic.html" || path == "/livedash_classic.html") fname = "livedash_classic.html";
             else if (path == "/timing" || path == "/timing.html") fname = "timing.html";
 
             std::ifstream f(web_dir_ + "/" + fname, std::ios::binary);
