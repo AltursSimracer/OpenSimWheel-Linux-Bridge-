@@ -1,0 +1,13 @@
+# OpenSimWheel Hub - USB HID Wheels, Pedals, Button Boxes & Arduino Serial MCUs
+# PXN (VD10 36e6:4003, CB1 36e6:8001, GT One & all PXN HID devices)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="36e6", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="36e6", MODE="0666", TAG+="uaccess"
+
+# Thrustmaster (Sim Pedals 044f:b371, Wheels & Displays)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="044f", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="044f", MODE="0666", TAG+="uaccess"
+
+# Arduino UNO Q / Serial MCUs (ttyACM & ttyUSB)
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2341", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", MODE="0666", TAG+="uaccess"

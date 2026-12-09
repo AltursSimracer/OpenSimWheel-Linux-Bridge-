@@ -29,3 +29,15 @@ if [ -n "$DISPLAY$WAYLAND_DISPLAY" ] && command -v pkexec >/dev/null 2>&1; then
 else
     sudo bash -c "$CMD" || true
 fi
+
+# Installa anche le regole udev USB HID / Arduino se mancanti
+UDEV_SRC="$(dirname "$0")/99-opensimwheel.rules"
+if [ -f "$UDEV_SRC" ] && [ ! -f /etc/udev/rules.d/99-opensimwheel.rules ]; then
+    echo "[INFO] Installazione regole udev per volanti USB HID (PXN, Thrustmaster, Arduino)..."
+    UDEV_CMD="install -m 644 '$UDEV_SRC' /etc/udev/rules.d/99-opensimwheel.rules && udevadm control --reload-rules && udevadm trigger"
+    if [ -n "$DISPLAY$WAYLAND_DISPLAY" ] && command -v pkexec >/dev/null 2>&1; then
+        pkexec bash -c "$UDEV_CMD" || sudo bash -c "$UDEV_CMD" || true
+    else
+        sudo bash -c "$UDEV_CMD" || true
+    fi
+fi
