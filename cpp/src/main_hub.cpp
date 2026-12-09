@@ -383,7 +383,6 @@ int main(int argc, char* argv[]) {
     web_server.stop();
     rf2_bridge.stop();
     lmu_bridge.stop_rest_poller();
-    vd10_damper.stop();
     return 0;
 }
 
