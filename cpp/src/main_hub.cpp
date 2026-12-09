@@ -236,7 +236,31 @@ int main(int argc, char* argv[]) {
     osw::IniConfig bridge_cfg;
     bridge_cfg.load(bridge_ini_path.string());
 
-    std::string lingua = cfg.get("SETTINGS", "language", "it");
+    std::string lingua = cfg.get("SETTINGS", "language", "auto");
+    if (lingua.empty() || lingua == "auto") {
+        std::string sys_lang = "en";
+#ifdef _WIN32
+        LANGID lid = ::GetUserDefaultUILanguage();
+        switch (lid & 0xFF) {
+            case LANG_ITALIAN: sys_lang = "it"; break;
+            case LANG_GERMAN:  sys_lang = "de"; break;
+            case LANG_FRENCH:  sys_lang = "fr"; break;
+            case LANG_SPANISH: sys_lang = "es"; break;
+            default:           sys_lang = "en"; break;
+        }
+#else
+        const char* env_l = std::getenv("LANG");
+        if (!env_l || !*env_l) env_l = std::getenv("LC_ALL");
+        if (env_l && env_l[0] && env_l[1]) {
+            std::string code{static_cast<char>(std::tolower(static_cast<unsigned char>(env_l[0]))),
+                             static_cast<char>(std::tolower(static_cast<unsigned char>(env_l[1])))};
+            if (code == "it" || code == "de" || code == "fr" || code == "es" || code == "en") {
+                sys_lang = code;
+            }
+        }
+#endif
+        lingua = sys_lang;
+    }
     std::string ip_nic = cfg.get("HARDWARE", "nic_ip", "127.0.0.1");
     std::string ip_display = cfg.get("HARDWARE", "volante_ip", "127.0.0.1");
     uint16_t porta_gioco = static_cast<uint16_t>(cfg.get_int("SIMULATORE", "ascolto_porta_udp", 0));
