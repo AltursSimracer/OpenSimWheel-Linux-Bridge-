@@ -253,7 +253,9 @@ namespace osw {
 
     void Rf2Bridge::bg_scan_worker(ProcessId target_pid) {
         auto regions = get_rw_regions(target_pid);
-        if (bat_addr_ == 0) {
+        static int bat_tries = 0;
+        if (bat_addr_ == 0 && bat_tries < 2) {
+            ++bat_tries;
             bat_addr_ = scan_battery_ram(target_pid, regions);
         }
         if (engine_addr_ == 0) {
@@ -413,13 +415,6 @@ namespace osw {
             if (pid_ <= 0) return;
         }
 
-        if ((wheels_addr_ == 0 || engine_addr_ == 0 || gear_addr_ == 0) &&
-            !scan_running_.load() && (tempo - last_scan_ts_ >= 1.5)) {
-            last_scan_ts_ = tempo;
-        scan_running_ = true;
-        std::thread(&Rf2Bridge::bg_scan_worker, this, pid_).detach();
-            }
-
             std::string player_json;
             int track_len_m = 5800, air_temp = 22, track_temp = 28;
             {
@@ -434,6 +429,13 @@ namespace osw {
             int speed_kmh = std::clamp(static_cast<int>(std::round(vel_ms * 3.6)), 0, 400);
 
             bool in_gar_now = rf2_json_bool(player_json, "inGarageStall");
+
+        if (!in_gar_now && (wheels_addr_ == 0 || engine_addr_ == 0 || gear_addr_ == 0) &&
+            !scan_running_.load() && (tempo - last_scan_ts_ >= 5.0)) {
+            last_scan_ts_ = tempo;
+            scan_running_ = true;
+            std::thread(&Rf2Bridge::bg_scan_worker, this, pid_).detach();
+        }
             if (in_gar_now) {
                 engine_addr_ = 0;
                 gear_addr_ = 0;

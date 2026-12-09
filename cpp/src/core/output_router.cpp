@@ -37,6 +37,9 @@ namespace osw {
         serial_baud_ = serial_baud;
         enable_usb_hid_ = enable_usb_hid;
         enable_serial_ = enable_serial;
+        if (enable_usb_hid_) {
+            get_pxn_hid_fd();
+        }
     }
 
     void MultiProtocolRouter::close_serial() {
