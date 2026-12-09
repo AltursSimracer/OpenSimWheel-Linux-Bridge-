@@ -139,15 +139,16 @@ namespace osw {
             std::transform(txt.begin(), txt.end(), txt.begin(), [](unsigned char c){ return std::toupper(c); });
             if (txt.find("36E6") == std::string::npos || txt.find("4003") == std::string::npos) continue;
 
-            std::ifstream rdesc(rdesc_path, std::ios::binary | std::ios::ate);
+            std::ifstream rdesc(rdesc_path, std::ios::binary);
             if (!rdesc.is_open()) continue;
-            std::streamsize sz = rdesc.tellg();
+            std::string rbytes((std::istreambuf_iterator<char>(rdesc)), std::istreambuf_iterator<char>());
+            size_t sz = rbytes.size();
 
             std::string dev_path = "/dev/" + hname;
-            if (sz >= 1000 && fd_main < 0) {
+            if ((txt.find("/INPUT0") != std::string::npos || sz >= 1000) && fd_main < 0) {
                 fd_main = ::open(dev_path.c_str(), O_RDWR | O_NONBLOCK);
                 main_path = dev_path;
-            } else if (sz == 29 && fd_ctrl < 0) {
+            } else if ((txt.find("/INPUT2") != std::string::npos || sz == 29) && fd_ctrl < 0) {
                 fd_ctrl = ::open(dev_path.c_str(), O_RDWR | O_NONBLOCK);
             }
         }
