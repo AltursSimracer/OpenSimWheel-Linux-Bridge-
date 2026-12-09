@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -e
+[ -x "$(dirname "$0")/scripts/install_deps.sh" ] && "$(dirname "$0")/scripts/install_deps.sh"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_PKG="$SCRIPT_DIR"

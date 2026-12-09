@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 cd "$(dirname "$0")"
+[ -x "$(dirname "$0")/scripts/install_deps.sh" ] && "$(dirname "$0")/scripts/install_deps.sh"
 
 export MESA_LOG_LEVEL=error
 export RADV_DEBUG=noverbose
