@@ -31,7 +31,7 @@ install_python_embed() {
     if [ ! -f "$shm_dir/pythonw.exe" ]; then
         echo "[INFO] Scaricamento Python embeddable per Windows in $shm_dir..."
         local zip_tmp="/tmp/py_embed_osw_$$.zip"
-        curl -fL "https://python.org" -o "$zip_tmp"
+        curl -fL "https://www.python.org/ftp/python/3.11.9/python-3.11.9-embed-amd64.zip" -o "$zip_tmp"
         unzip -qo "$zip_tmp" -d "$shm_dir"
         rm -f "$zip_tmp"
     fi

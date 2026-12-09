@@ -25,6 +25,12 @@ mkdir -p "$INSTALL_DIR/logs"
 cp -r "$SCRIPT_DIR"/avvia_cpp.sh "$SCRIPT_DIR"/uninstaller.sh "$SCRIPT_DIR"/*.ini "$SCRIPT_DIR"/LICENSE.txt "$SCRIPT_DIR"/web "$SCRIPT_DIR"/scripts "$INSTALL_DIR/"
 mkdir -p "$INSTALL_DIR/cpp"
 cp -r "$SCRIPT_DIR"/cpp/CMakeLists.txt "$SCRIPT_DIR"/cpp/include "$SCRIPT_DIR"/cpp/src "$SCRIPT_DIR"/cpp/third_party "$SCRIPT_DIR"/cpp/tests "$INSTALL_DIR/cpp/"
+if [ -x "$SCRIPT_DIR/cpp/build/opensimwheel_hub" ]; then
+    mkdir -p "$INSTALL_DIR/cpp/build"
+    cp -f "$SCRIPT_DIR/cpp/build/opensimwheel_hub" "$INSTALL_DIR/cpp/build/opensimwheel_hub"
+    cp -f "$SCRIPT_DIR/config.ini" "$SCRIPT_DIR/osw_bridge.ini" "$INSTALL_DIR/cpp/build/"
+    mkdir -p "$INSTALL_DIR/cpp/build/web" && cp -rf "$SCRIPT_DIR/web/"* "$INSTALL_DIR/cpp/build/web/"
+fi
 chmod +x "$INSTALL_DIR/avvia_cpp.sh"
 [ -f "$INSTALL_DIR/uninstaller.sh" ] && chmod +x "$INSTALL_DIR/uninstaller.sh"
 chmod +x "$INSTALL_DIR"/scripts/*.sh 2>/dev/null || true

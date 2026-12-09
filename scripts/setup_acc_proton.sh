@@ -80,7 +80,7 @@ fi
 if [ ! -f "$PFX_ACC/drive_c/osw_shm/pythonw.exe" ]; then
     echo "Scaricamento Python embeddable per Proton..."
     TMP_ZIP="/tmp/python_embed_osw_$$.zip"
-    curl -fsSL "https://python.org" -o "$TMP_ZIP"
+    curl -fsSL "https://www.python.org/ftp/python/3.11.9/python-3.11.9-embed-amd64.zip" -o "$TMP_ZIP"
     unzip -qo "$TMP_ZIP" -d "$PFX_ACC/drive_c/osw_shm/"
     rm -f "$TMP_ZIP"
 fi

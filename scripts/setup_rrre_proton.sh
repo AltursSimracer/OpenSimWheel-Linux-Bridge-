@@ -30,7 +30,7 @@ install_python_embed() {
     mkdir -p "$shm_dir"
     if [ ! -f "$shm_dir/pythonw.exe" ]; then
         echo "[INFO] Scaricamento Python embeddable per Windows in $shm_dir..."
-        curl -fL "https://python.org" -o /tmp/py_embed.zip
+        curl -fL "https://www.python.org/ftp/python/3.11.9/python-3.11.9-embed-amd64.zip" -o /tmp/py_embed.zip
         unzip -qo /tmp/py_embed.zip -d "$shm_dir"
         rm -f /tmp/py_embed.zip
     fi
@@ -48,12 +48,16 @@ APPID="$(basename "$(dirname "$PFX_ROOT")")"
 export WINEPREFIX="$PFX_ROOT"
 export WINEFSYNC=1
 export WINEESYNC=1
-WS_PID=$(pgrep -f "wineserver" | while read -r pid; do grep -qz "$APPID" "/proc/$pid/environ" 2>/dev/null && echo "$pid" && break; done)
 WINE_BIN=""
-if test -n "$WS_PID" && test -e "/proc/$WS_PID/exe"; then
-    WINE_BIN="$(dirname "$(readlink -f "/proc/$WS_PID/exe")")/wine"
-fi
-if test -x "$WINE_BIN"; then
+for _ in $(seq 1 60); do
+    WS_PID=$(pgrep -f "wineserver" | while read -r pid; do grep -qz "$APPID" "/proc/$pid/environ" 2>/dev/null && echo "$pid" && break; done)
+    if [ -n "$WS_PID" ] && [ -e "/proc/$WS_PID/exe" ]; then
+        WINE_BIN="$(dirname "$(readlink -f "/proc/$WS_PID/exe")")/wine"
+        [ -x "$WINE_BIN" ] && break
+    fi
+    sleep 1
+done
+if [ -x "$WINE_BIN" ]; then
     exec "$WINE_BIN" "C:\osw_shm\pythonw.exe" "C:\osw_shm\SENDER_FILE"
 fi
 SHMEOF

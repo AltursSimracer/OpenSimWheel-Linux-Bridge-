@@ -267,7 +267,6 @@ int main(int argc, char* argv[]) {
     std::thread gui_thread([&]() {
         osw::run_racing_status_window(lcfg, testi, web_port, dash_state, dash_mtx, g_running);
     });
-    gui_thread.detach();
 
     if (sim_mode == "PMR") {
         porta_gioco = rileva_porta_udp_attiva(ip_nic, porta_gioco);
@@ -386,6 +385,7 @@ int main(int argc, char* argv[]) {
     web_server.stop();
     rf2_bridge.stop();
     lmu_bridge.stop_rest_poller();
+    if (gui_thread.joinable()) gui_thread.join();
     return 0;
 }
 
