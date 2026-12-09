@@ -22,12 +22,15 @@
 #include <csignal>
 #include <cstdlib>
 #include <chrono>
+#include <vector>
+#include <string>
+#include <array>
+#include <algorithm>
+#include <cctype>
+
 #ifndef _WIN32
 #include <glob.h>
 #include <unistd.h>
-#include <fcntl.h>
-#include <sys/ioctl.h>
-#include <linux/input.h>
 #endif
 
 namespace fs = std::filesystem;
@@ -36,10 +39,10 @@ namespace {
     std::atomic<bool> g_running{true};
 
     void signal_handler(int) {
-        g_running = false;
+        g_running.store(false, std::memory_order_release);
     }
 
-    #ifndef _WIN32
+#ifndef _WIN32
     std::vector<std::string> expand_glob(const std::string& pattern) {
         std::vector<std::string> results;
         glob_t glob_result{};
@@ -55,6 +58,9 @@ namespace {
     void set_proton_stop_flag(bool stop) {
         const std::vector<std::string> patterns = {
             "/run/media/*/*/SteamLibrary/steamapps/compatdata/*/pfx/drive_c/osw_shm",
+            "/run/media/*/*/steamapps/compatdata/*/pfx/drive_c/osw_shm",
+            "/mnt/*/SteamLibrary/steamapps/compatdata/*/pfx/drive_c/osw_shm",
+            "/mnt/*/steamapps/compatdata/*/pfx/drive_c/osw_shm",
             "~/.local/share/Steam/steamapps/compatdata/*/pfx/drive_c/osw_shm",
             "~/.steam/root/steamapps/compatdata/*/pfx/drive_c/osw_shm"
         };
@@ -75,6 +81,7 @@ namespace {
     bool avvia_sender_proton(const std::string& appid, const std::string& script_name) {
         const std::vector<std::string> patterns = {
             "~/.local/share/Steam/steamapps/compatdata/" + appid + "/pfx/drive_c/osw_shm/" + script_name,
+            "~/.steam/root/steamapps/compatdata/" + appid + "/pfx/drive_c/osw_shm/" + script_name,
             "/run/media/*/*/steamapps/compatdata/" + appid + "/pfx/drive_c/osw_shm/" + script_name,
             "/run/media/*/*/SteamLibrary/steamapps/compatdata/" + appid + "/pfx/drive_c/osw_shm/" + script_name,
             "/mnt/*/steamapps/compatdata/" + appid + "/pfx/drive_c/osw_shm/" + script_name,
@@ -85,51 +92,24 @@ namespace {
                 std::error_code ec;
                 if (fs::exists(match, ec)) {
                     std::string cmd = "nohup bash \"" + match + "\" >/dev/null 2>&1 &";
-                    std::system(cmd.c_str());
+                    int rc = std::system(cmd.c_str());
+                    (void)rc;
                     std::cout << "[OSW] Sender Proton avviato: " << match << std::endl;
                     return true;
                 }
             }
         }
+        std::cerr << "[OSW] ATTENZIONE: Sender Proton non trovato per AppID " << appid << " (" << script_name << ")" << std::endl;
         return false;
     }
-
-    #else
+#else
     void set_proton_stop_flag(bool) {}
     bool avvia_sender_proton(const std::string&, const std::string&) { return false; }
 #endif
-
-    uint16_t rileva_porta_udp_attiva(const std::string& ip_nic, uint16_t porta_richiesta) {
-        if (porta_richiesta != 0) return porta_richiesta;
-        std::cout << "[OSW] Avvio Auto-Sniffer UDP su " << ip_nic << "..." << std::endl;
-        const std::vector<uint16_t> porte_note = {7576, 20777, 5606, 9996, 4444};
-        std::vector<std::pair<uint16_t, std::unique_ptr<osw::UdpSocket>>> sockets;
-
-        for (uint16_t p : porte_note) {
-            auto s = std::make_unique<osw::UdpSocket>();
-            if (s->bind("0.0.0.0", p)) {
-                s->set_non_blocking(true);
-                sockets.emplace_back(p, std::move(s));
-            }
-        }
-
-        std::array<uint8_t, 64> buf{};
-        while (g_running && !sockets.empty()) {
-            for (const auto& [port, sock] : sockets) {
-                if (sock->recv_from(buf.data(), buf.size()) > 0) {
-                    std::cout << "[OSW] Rilevato traffico telemetria sulla porta: " << port << std::endl;
-                    return port;
-                }
-            }
-            std::this_thread::sleep_for(std::chrono::milliseconds(50));
-        }
-        return 7576;
-    }
-
-    #ifndef _WIN32
-    #endif
 } // namespace
+
 int main(int argc, char* argv[]) {
+    (void)argc;
     std::signal(SIGINT, signal_handler);
     std::signal(SIGTERM, signal_handler);
 
@@ -149,59 +129,51 @@ int main(int argc, char* argv[]) {
     std::string lingua = cfg.get("SETTINGS", "language", "auto");
     if (lingua.empty() || lingua == "auto") {
         std::string sys_lang = "en";
-#ifdef _WIN32
-        LANGID lid = ::GetUserDefaultUILanguage();
-        switch (lid & 0xFF) {
-            case LANG_ITALIAN: sys_lang = "it"; break;
-            case LANG_GERMAN:  sys_lang = "de"; break;
-            case LANG_FRENCH:  sys_lang = "fr"; break;
-            case LANG_SPANISH: sys_lang = "es"; break;
-            default:           sys_lang = "en"; break;
-        }
-#else
         const char* env_l = std::getenv("LANG");
         if (!env_l || !*env_l) env_l = std::getenv("LC_ALL");
         if (env_l && env_l[0] && env_l[1]) {
-            std::string code{static_cast<char>(std::tolower(static_cast<unsigned char>(env_l[0]))),
-                             static_cast<char>(std::tolower(static_cast<unsigned char>(env_l[1])))};
+            std::string code{
+                static_cast<char>(std::tolower(static_cast<unsigned char>(env_l[0]))),
+                static_cast<char>(std::tolower(static_cast<unsigned char>(env_l[1])))
+            };
             if (code == "it" || code == "de" || code == "fr" || code == "es" || code == "en") {
                 sys_lang = code;
             }
         }
-#endif
         lingua = sys_lang;
     }
+
     std::string ip_nic = cfg.get("HARDWARE", "nic_ip", "127.0.0.1");
-    std::string ip_display = cfg.get("HARDWARE", "volante_ip", "127.0.0.1");
+    std::string ip_display = cfg.get("HARDWARE", "volante_ip", "");
     uint16_t porta_gioco = static_cast<uint16_t>(cfg.get_int("SIMULATORE", "ascolto_porta_udp", 0));
     uint16_t porta_disp = static_cast<uint16_t>(cfg.get_int("HARDWARE", "volante_porta_udp", 20777));
 
-    if (ip_nic.empty() || ip_nic == "127.0.0.1") {
+    {
         std::string auto_nic = osw::rileva_ip_pc();
         if (auto_nic != "127.0.0.1") ip_nic = auto_nic;
+        else if (ip_nic.empty()) ip_nic = "127.0.0.1";
     }
     if (ip_display == "127.0.0.1" || ip_display == "0.0.0.0" || ip_display == "192.168.1.100") {
         ip_display.clear();
     }
 
-    std::string gioco_rilevato = osw::rileva_gioco_attivo();
-    std::string sim_selezionato = gioco_rilevato;
-
     const std::vector<std::string> elenco_sim = {
-        "PMR (Project Motor Racing)",
         "LMU (Le Mans Ultimate)",
         "ACC (Assetto Corsa Competizione)",
         "AC (Assetto Corsa)",
         "ACE (Assetto Corsa EVO)",
         "RRRE (RaceRoom)",
-        "rF2 (rFactor 2)"
+        "rF2 (rFactor 2)",
+        "PMR (Project Motor Racing)"
     };
+
+    std::string sim_selezionato = cfg.get("SIMULATORE", "ultimo_simulatore", elenco_sim.front());
 
     std::map<std::string, std::string> mappa_lingue;
     for (const auto& sec : cfg.sections()) {
         if (cfg.has_option(sec, "lang_name")) {
             std::string k = sec;
-            std::transform(k.begin(), k.end(), k.begin(), ::tolower);
+            std::transform(k.begin(), k.end(), k.begin(), [](unsigned char c) { return std::tolower(c); });
             mappa_lingue[k] = cfg.get(sec, "lang_name");
         }
     }
@@ -209,35 +181,80 @@ int main(int argc, char* argv[]) {
         mappa_lingue = {{"it", "IT - Italiano"}, {"en", "EN - English"}};
     }
 
+    // Aggancio immediato volante (pulsanti bianchi + barra RPM spenta) e LiveDash all'apertura del bridge
+    osw::DashState dash_state{};
+    std::mutex dash_mtx;
+
+    osw::MultiProtocolRouter router;
+    router.configure(
+        cfg.get_bool("PROTOCOLLI", "f1_udp", true),
+        cfg.get_bool("PROTOCOLLI", "open_json_udp", true),
+        static_cast<uint16_t>(cfg.get_int("PROTOCOLLI", "open_json_port", 20778)),
+        cfg.get("PROTOCOLLI", "serial_port", ""),
+        cfg.get_int("PROTOCOLLI", "serial_baud", 115200),
+        true,
+        true
+    );
+    router.send_pxn_gt_one_leds(dash_state);
+
+    uint16_t web_port = static_cast<uint16_t>(bridge_cfg.get_int("HUB_SETTINGS", "porta_web_dashboard", 8080));
+    osw::LiveDashServer web_server(dash_state, dash_mtx, web_dir.string());
+    if (web_server.start(web_port)) {
+        std::cout << "[OSW] Web Live Dash attiva su http://127.0.0.1:" << web_port << std::endl;
+    }
+
+    std::atomic<bool> launcher_open{true};
+    std::jthread launcher_led_thread([&](std::stop_token st) {
+        while (!st.stop_requested() && launcher_open.load(std::memory_order_acquire) && g_running.load(std::memory_order_acquire)) {
+            router.send_pxn_gt_one_leds(dash_state);
+            std::this_thread::sleep_for(std::chrono::milliseconds(150));
+        }
+    });
+
     std::string output_mode = "Auto / Tutti (UDP + USB + Web)";
     std::map<std::string, std::string> testi;
     osw::LauncherConfig lcfg{lingua, ip_nic, ip_display, porta_disp, porta_gioco, output_mode, sim_selezionato};
-    if (!osw::show_racing_launcher(cfg, ini_path.string(), mappa_lingue, elenco_sim, lcfg, testi)) {
+    bool launched = osw::show_racing_launcher(cfg, ini_path.string(), mappa_lingue, elenco_sim, lcfg, testi);
+    launcher_open.store(false, std::memory_order_release);
+    launcher_led_thread.request_stop();
+    launcher_led_thread.join();
+
+    if (!launched) {
+        router.clear_pxn_gt_one_leds();
+        web_server.stop();
         return 0;
     }
+
     lingua = lcfg.lingua;
     ip_nic = lcfg.ip_nic;
     ip_display = lcfg.ip_display;
+    std::mutex auto_disp_mtx;
+    if (ip_display.empty() && ip_nic != "127.0.0.1") {
+        std::thread([&, nic_copy = ip_nic]() {
+            std::string found = osw::cerca_display_in_rete(nic_copy);
+            if (!found.empty()) {
+                std::lock_guard<std::mutex> lk(auto_disp_mtx);
+                if (ip_display.empty()) {
+                    ip_display = found;
+                    std::cout << "[OSW] Auto-Discovery Dash/Display trovato su: " << found << std::endl;
+                }
+            }
+        }).detach();
+    }
     porta_disp = lcfg.porta_disp;
     porta_gioco = lcfg.porta_gioco;
     output_mode = lcfg.output_mode;
     sim_selezionato = lcfg.sim_selezionato;
-    if (sim_selezionato.find("Nessuno") != std::string::npos) {
-        std::string recheck = osw::rileva_gioco_attivo();
-        sim_selezionato = (recheck.find("Nessuno") == std::string::npos) ? recheck : "LMU (Le Mans Ultimate)";
-        lcfg.sim_selezionato = sim_selezionato;
-    }
 
     size_t paren = sim_selezionato.find('(');
     std::string sim_mode = (paren != std::string::npos) ? sim_selezionato.substr(0, paren) : sim_selezionato;
     while (!sim_mode.empty() && std::isspace(static_cast<unsigned char>(sim_mode.back()))) sim_mode.pop_back();
-    std::transform(sim_mode.begin(), sim_mode.end(), sim_mode.begin(), ::toupper);
+    std::transform(sim_mode.begin(), sim_mode.end(), sim_mode.begin(), [](unsigned char c) { return std::toupper(c); });
 
     bool want_udp = (output_mode.find("Auto") != std::string::npos || output_mode.find("UDP") != std::string::npos);
     bool want_usb = (output_mode.find("Auto") != std::string::npos || output_mode.find("USB") != std::string::npos);
     bool want_ser = (output_mode.find("Auto") != std::string::npos || output_mode.find("Seriale") != std::string::npos);
 
-    osw::MultiProtocolRouter router;
     router.configure(
         want_udp && cfg.get_bool("PROTOCOLLI", "f1_udp", true),
         want_udp && cfg.get_bool("PROTOCOLLI", "open_json_udp", true),
@@ -247,38 +264,21 @@ int main(int argc, char* argv[]) {
         want_usb,
         want_ser
     );
-    if (want_usb) {
-        osw::DashState init_dash{};
-        router.send_pxn_gt_one_leds(init_dash);
+    if (!want_usb) {
+        router.clear_pxn_gt_one_leds();
+    } else {
+        router.send_pxn_gt_one_leds(dash_state);
     }
 
-    osw::DashState dash_state;
-    std::mutex dash_mtx;
-
-    uint16_t web_port = static_cast<uint16_t>(bridge_cfg.get_int("HUB_SETTINGS", "porta_web_dashboard", 8080));
-    osw::LiveDashServer web_server(dash_state, dash_mtx, web_dir.string());
-    if (web_server.start(web_port)) {
-        std::cout << "[OSW] Web Live Dash attiva su http://127.0.0.1:" << web_port << std::endl;
-    }
-
-    std::string porta_str = (porta_gioco == 0) ? "Auto-Sniffer UDP" : std::to_string(porta_gioco);
-
-    // Finestra Pit-Wall Live Status leggera (4 Hz, <0.2% CPU)
-    std::thread gui_thread([&]() {
+    std::jthread gui_thread([&]() {
         osw::run_racing_status_window(lcfg, testi, web_port, dash_state, dash_mtx, g_running);
     });
 
-    if (sim_mode == "PMR") {
-        porta_gioco = rileva_porta_udp_attiva(ip_nic, porta_gioco);
-    }
-
     osw::UdpSocket out_sock;
-    if (!out_sock.bind(ip_nic, 0)) {
-        out_sock.bind("0.0.0.0", 0);
-    }
+    if (!out_sock.bind(ip_nic, 0)) out_sock.bind("0.0.0.0", 0);
 
     osw::UdpSocket udp_sock_game;
-    uint16_t acc_port = 9000;
+    constexpr uint16_t acc_port = 9000;
     bool bind_ok = false;
 
     if (sim_mode == "ACC") {
@@ -299,14 +299,16 @@ int main(int argc, char* argv[]) {
     } else if (sim_mode == "RF2") {
         bind_ok = true;
     } else {
-        if (porta_gioco == 9001 || porta_gioco == 9003 || porta_gioco == 9005 || porta_gioco == 9007 || porta_gioco == 9009 || porta_gioco == 0) {
+        if (porta_gioco == 0 || porta_gioco == 9001 || porta_gioco == 9003 ||
+            porta_gioco == 9005 || porta_gioco == 9007 || porta_gioco == 9009) {
             porta_gioco = 7576;
         }
         bind_ok = udp_sock_game.bind("0.0.0.0", porta_gioco);
     }
 
-    if (!bind_ok && g_running) {
-        osw::lancia_finestra_zenity({"--error", "--title=" + testi.at("err_title"), "--text=" + testi.at("err_bind"), "--width=400"}, lingua);
+    if (!bind_ok && g_running.load(std::memory_order_acquire)) {
+        std::cerr << "[OSW] Errore critico: impossibile aprire il canale per " << sim_mode << std::endl;
+        g_running.store(false, std::memory_order_release);
         return 1;
     }
     udp_sock_game.set_non_blocking(true);
@@ -319,26 +321,22 @@ int main(int argc, char* argv[]) {
     osw::Rf2Bridge rf2_bridge;
 
     std::array<uint8_t, 4096> rx_buf{};
-    std::cout << "=== OpenSimWheel C++20 Core Attivo (" << sim_mode << ") ===" << std::endl;
+    std::cout << "=== OpenSimWheel C++20 Release Core Attivo (" << sim_mode << ") ===" << std::endl;
 
     auto last_idle_led = std::chrono::steady_clock::now();
-    while (g_running) {
+    while (g_running.load(std::memory_order_acquire)) {
         auto now_loop = std::chrono::steady_clock::now();
-        if (want_usb && std::chrono::duration_cast<std::chrono::milliseconds>(now_loop - last_idle_led).count() >= 250) {
+        if (want_usb && std::chrono::duration_cast<std::chrono::milliseconds>(now_loop - last_idle_led).count() >= 100) {
             last_idle_led = now_loop;
             double now_sys_s = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
-            osw::DashState snap_idle;
-            {
-                std::lock_guard<std::mutex> lk(dash_mtx);
-                snap_idle = dash_state;
-            }
-            if ((now_sys_s - snap_idle.last_ts) > 0.5) {
-                router.send_pxn_gt_one_leds(snap_idle);
-            }
+            osw::DashState snap_idle{};
+            { std::lock_guard<std::mutex> lk(dash_mtx); snap_idle = dash_state; }
+            if ((now_sys_s - snap_idle.last_ts) > 0.35) router.send_pxn_gt_one_leds(snap_idle);
         }
+
         if (sim_mode == "RF2") {
             rf2_bridge.tick(out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
-            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            std::this_thread::sleep_for(std::chrono::milliseconds(8));
             continue;
         }
 
@@ -347,48 +345,25 @@ int main(int argc, char* argv[]) {
             if ((acc_bridge.conn_id() < 0 || (now_hs - acc_bridge.last_rx_ts()) > 3.0) &&
                 (now_hs - acc_bridge.last_hs_ts()) > 2.0) {
                 acc_bridge.send_handshake(udp_sock_game, acc_port, ip_nic);
-            acc_bridge.set_last_hs_ts(now_hs);
-                }
+                acc_bridge.set_last_hs_ts(now_hs);
+            }
         }
 
         int n = udp_sock_game.recv_from(rx_buf.data(), rx_buf.size());
         if (n > 0) {
-            if (sim_mode == "LMU") {
-                lmu_bridge.process_packet(rx_buf.data(), static_cast<size_t>(n), out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
-            } else if (sim_mode == "AC" || sim_mode == "ACE") {
-                ac_ace_bridge.process_packet(rx_buf.data(), static_cast<size_t>(n), out_sock, ip_display, porta_disp, dash_state, dash_mtx, router, sim_mode);
-            } else if (sim_mode == "ACC") {
-                acc_bridge.process_packet(rx_buf.data(), static_cast<size_t>(n), out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
-            } else if (sim_mode == "RRRE") {
-                rrre_bridge.process_packet(rx_buf.data(), static_cast<size_t>(n), out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
-            } else {
-                pmr_bridge.process_packet(rx_buf.data(), static_cast<size_t>(n), out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
-            }
+            if (sim_mode == "LMU") lmu_bridge.process_packet(rx_buf.data(), static_cast<size_t>(n), out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
+            else if (sim_mode == "AC" || sim_mode == "ACE") ac_ace_bridge.process_packet(rx_buf.data(), static_cast<size_t>(n), out_sock, ip_display, porta_disp, dash_state, dash_mtx, router, sim_mode);
+            else if (sim_mode == "ACC") acc_bridge.process_packet(rx_buf.data(), static_cast<size_t>(n), out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
+            else if (sim_mode == "RRRE") rrre_bridge.process_packet(rx_buf.data(), static_cast<size_t>(n), out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
+            else pmr_bridge.process_packet(rx_buf.data(), static_cast<size_t>(n), out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
         } else {
-            if (sim_mode == "ACC") {
-                acc_bridge.process_packet(nullptr, 0, out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
-            }
-            std::this_thread::sleep_for(std::chrono::milliseconds(16));
+            if (sim_mode == "ACC") acc_bridge.process_packet(nullptr, 0, out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
+            std::this_thread::sleep_for(std::chrono::milliseconds(8));
         }
     }
 
-    // Azzera display alla chiusura
-    osw::f1udp::PacketCarTelemetryData p6_end{};
-    p6_end.m_header.m_packetId = 6;
-    osw::f1udp::PacketCarStatusData p7_end{};
-    p7_end.m_header.m_packetId = 7;
-    out_sock.send_to(osw::f1udp::to_bytes(p6_end), ip_display, porta_disp);
-    out_sock.send_to(osw::f1udp::to_bytes(p7_end), ip_display, porta_disp);
-    router.clear_pxn_gt_one_leds();
-
     set_proton_stop_flag(true);
+    if (want_usb) router.clear_pxn_gt_one_leds();
     web_server.stop();
-    rf2_bridge.stop();
-    lmu_bridge.stop_rest_poller();
-    if (gui_thread.joinable()) gui_thread.join();
     return 0;
 }
-
-
-
-

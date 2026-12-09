@@ -31,9 +31,10 @@ namespace osw {
         style.FrameRounding = 6.0f;
         style.PopupRounding = 6.0f;
         style.GrabRounding = 6.0f;
-        style.FramePadding = ImVec2(10.0f, 7.0f);
-        style.ItemSpacing = ImVec2(10.0f, 9.0f);
-        style.WindowPadding = ImVec2(18.0f, 16.0f);
+        style.FramePadding = ImVec2(8.0f, 5.0f);
+        style.ItemSpacing = ImVec2(8.0f, 5.0f);
+        style.CellPadding = ImVec2(6.0f, 3.0f);
+        style.WindowPadding = ImVec2(16.0f, 12.0f);
         style.FrameBorderSize = 1.0f;
 
         ImVec4* c = style.Colors;
@@ -106,21 +107,17 @@ namespace osw {
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
         glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
 
-        const int win_w = 760, win_h = 560;
+        const int win_w = 740, win_h = 580;
         GLFWwindow* window = glfwCreateWindow(win_w, win_h, "OpenSimWheel - Pit-Wall Launcher", nullptr, nullptr);
         if (!window) { glfwTerminate(); return false; }
-        if (GLFWmonitor* mon = glfwGetPrimaryMonitor()) {
-            if (const GLFWvidmode* vm = glfwGetVideoMode(mon)) {
-                glfwSetWindowPos(window, (vm->width - win_w) / 2, (vm->height - win_h) / 2);
-            }
-        }
+        center_glfw_window(window, win_w, win_h);
         glfwMakeContextCurrent(window);
         glfwSwapInterval(1);
 
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
         ImGui::GetIO().IniFilename = nullptr;
-        ImGui::GetIO().FontGlobalScale = 1.25f;
+        ImGui::GetIO().FontGlobalScale = 1.15f;
         apply_motorsport_theme();
 
         ImGui_ImplGlfw_InitForOpenGL(window, true);
@@ -177,14 +174,13 @@ namespace osw {
             draw_racing_banner(out_testi["title"], "MOTORSPORT TELEMETRY ENGINE  |  LOW-CPU CORE");
 
             ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.08f, 0.14f, 0.20f, 1.00f));
-            ImGui::BeginChild("##NoticeBox", ImVec2(-1, 56), true);
+            ImGui::BeginChild("##NoticeBox", ImVec2(-1, 40), true);
             ImGui::TextWrapped("%s", out_testi["text"].c_str());
             ImGui::EndChild();
             ImGui::PopStyleColor();
-            ImGui::Spacing();
 
             if (ImGui::BeginTable("##FormGrid", 2, ImGuiTableFlags_SizingStretchProp)) {
-                ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, 235.0f);
+                ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, 210.0f);
                 ImGui::TableSetupColumn("Input", ImGuiTableColumnFlags_WidthStretch);
 
                 auto row_input = [&](const std::string& lbl, const char* id, char* buf, size_t sz, const char* hint) {
@@ -197,7 +193,28 @@ namespace osw {
                     ImGui::InputTextWithHint(id, hint, buf, sz);
                 };
 
-                row_input(out_testi["label_nic"], "##nic", buf_nic, sizeof(buf_nic), "Auto (es. 192.168.1.19)");
+                row_input(out_testi["label_nic"], "##nic", buf_nic, sizeof(buf_nic), "Auto (Ethernet / Wi-Fi)");
+                {
+                    std::string ip_lan = osw::rileva_ip_cablato();
+                    std::string ip_wlan = osw::rileva_ip_wifi();
+                    ImGui::TableNextRow();
+                    ImGui::TableSetColumnIndex(0);
+                    ImGui::TextColored(ImVec4(0.30f, 0.85f, 0.45f, 1.0f), "LiveDash Cablato (LAN)");
+                    ImGui::TableSetColumnIndex(1);
+                    if (!ip_lan.empty())
+                        ImGui::TextColored(ImVec4(0.30f, 0.85f, 0.45f, 1.0f), "http://%s:8080/livedash_hybrid.html", ip_lan.c_str());
+                    else
+                        ImGui::TextDisabled("Non collegato");
+
+                    ImGui::TableNextRow();
+                    ImGui::TableSetColumnIndex(0);
+                    ImGui::TextColored(ImVec4(0.35f, 0.78f, 1.0f, 1.0f), "LiveDash Wi-Fi (WLAN)");
+                    ImGui::TableSetColumnIndex(1);
+                    if (!ip_wlan.empty())
+                        ImGui::TextColored(ImVec4(0.35f, 0.78f, 1.0f, 1.0f), "http://%s:8080/livedash_hybrid.html", ip_wlan.c_str());
+                    else
+                        ImGui::TextDisabled("Non collegato");
+                }
                 row_input(out_testi["label_ip"], "##disp", buf_disp, sizeof(buf_disp), "Auto / IP Display (es. 192.168.1.25)");
                 row_input(out_testi["label_vport"], "##vport", buf_vport, sizeof(buf_vport), "20777");
                 row_input(out_testi["label_gport"], "##gport", buf_gport, sizeof(buf_gport), "0 = Auto-Sniffer");
@@ -295,7 +312,7 @@ namespace osw {
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
         glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
 
-        const int live_w = 560, live_h = 435;
+        const int live_w = 560, live_h = 360;
         GLFWwindow* window = glfwCreateWindow(live_w, live_h, "OpenSimWheel - Pit-Wall Live", nullptr, nullptr);
         if (!window) { glfwTerminate(); return; }
         center_glfw_window(window, live_w, live_h);
@@ -305,7 +322,7 @@ namespace osw {
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
         ImGui::GetIO().IniFilename = nullptr;
-        ImGui::GetIO().FontGlobalScale = 1.25f;
+        ImGui::GetIO().FontGlobalScale = 1.15f;
         apply_motorsport_theme();
 
         ImGui_ImplGlfw_InitForOpenGL(window, true);
@@ -345,17 +362,26 @@ namespace osw {
             auto it_title = testi.find("info_title");
             draw_racing_banner((it_title != testi.end()) ? it_title->second : "OSW Pit-Wall Active", active_cfg.sim_selezionato, rpm_ratio);
 
-            ImGui::BeginChild("##LiveBox", ImVec2(-1, 64), true);
-            ImGui::Columns(3, nullptr, false);
-            ImGui::TextDisabled("GEAR");
-            ImGui::TextColored(ImVec4(0.22f, 0.74f, 0.97f, 1.0f), "%s", gear.c_str());
-            ImGui::NextColumn();
-            ImGui::TextDisabled("RPM");
-            ImGui::Text("%d", rpm);
-            ImGui::NextColumn();
-            ImGui::TextDisabled("SPEED");
-            ImGui::Text("%d km/h", speed);
-            ImGui::Columns(1);
+            ImGui::BeginChild("##LiveBox", ImVec2(-1, 58), true);
+            if (ImGui::BeginTable("##LiveMetrics", 3, ImGuiTableFlags_SizingStretchSame)) {
+                auto centered_cell = [&](const char* lbl, const char* val, ImVec4 col) {
+                    ImGui::TableNextColumn();
+                    float cw = ImGui::GetColumnWidth();
+                    float lw = ImGui::CalcTextSize(lbl).x;
+                    float vw = ImGui::CalcTextSize(val).x;
+                    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (cw - lw) * 0.5f));
+                    ImGui::TextDisabled("%s", lbl);
+                    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (cw - vw) * 0.5f));
+                    ImGui::TextColored(col, "%s", val);
+                };
+                char rpm_buf[24], spd_buf[24];
+                std::snprintf(rpm_buf, sizeof(rpm_buf), "%d", rpm);
+                std::snprintf(spd_buf, sizeof(spd_buf), "%d km/h", speed);
+                centered_cell("GEAR", gear.c_str(), ImVec4(0.22f, 0.74f, 0.97f, 1.0f));
+                centered_cell("RPM", rpm_buf, ImVec4(0.95f, 0.96f, 0.98f, 1.0f));
+                centered_cell("SPEED", spd_buf, ImVec4(0.30f, 0.85f, 0.45f, 1.0f));
+                ImGui::EndTable();
+            }
             ImGui::EndChild();
 
             ImGui::Spacing();

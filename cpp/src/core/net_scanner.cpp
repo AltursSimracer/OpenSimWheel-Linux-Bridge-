@@ -14,6 +14,8 @@
     #include <tlhelp32.h>
 #else
     #include <sys/wait.h>
+    #include <ifaddrs.h>
+    #include <net/if.h>
 #endif
 
 namespace fs = std::filesystem;
@@ -29,7 +31,54 @@ namespace osw {
         return ::inet_pton(AF_INET, ip.c_str(), &(sa.sin_addr)) == 1;
     }
 
+    static std::string rileva_ip_per_tipo(bool solo_wifi) {
+#ifndef _WIN32
+        struct ifaddrs* ifaddr = nullptr;
+        if (::getifaddrs(&ifaddr) == 0 && ifaddr != nullptr) {
+            std::string found_ip;
+            for (struct ifaddrs* ifa = ifaddr; ifa != nullptr; ifa = ifa->ifa_next) {
+                if (!ifa->ifa_addr || ifa->ifa_addr->sa_family != AF_INET) continue;
+                if (!(ifa->ifa_flags & IFF_UP) || (ifa->ifa_flags & IFF_LOOPBACK)) continue;
+                std::string ifname = ifa->ifa_name ? ifa->ifa_name : "";
+                if (ifname.rfind("virbr", 0) == 0 || ifname.rfind("docker", 0) == 0 ||
+                    ifname.rfind("veth", 0) == 0 || ifname.rfind("br-", 0) == 0) continue;
+
+                bool is_wifi = (ifname.rfind("wl", 0) == 0 || std::filesystem::exists("/sys/class/net/" + ifname + "/wireless"));
+                bool is_wired = (!is_wifi && (ifname.rfind("en", 0) == 0 || ifname.rfind("eth", 0) == 0));
+
+                if (solo_wifi && !is_wifi) continue;
+                if (!solo_wifi && !is_wired) continue;
+
+                char ip_buf[INET_ADDRSTRLEN]{};
+                auto* sin = reinterpret_cast<sockaddr_in*>(ifa->ifa_addr);
+                ::inet_ntop(AF_INET, &sin->sin_addr, ip_buf, sizeof(ip_buf));
+                std::string cand_ip(ip_buf);
+                if (ip_valido(cand_ip) && cand_ip.rfind("127.", 0) != 0 && cand_ip.rfind("169.254.", 0) != 0) {
+                    found_ip = cand_ip;
+                    break;
+                }
+            }
+            ::freeifaddrs(ifaddr);
+            if (!found_ip.empty()) return found_ip;
+        }
+#endif
+        return "";
+    }
+
+    std::string rileva_ip_cablato() {
+        return rileva_ip_per_tipo(false);
+    }
+
+    std::string rileva_ip_wifi() {
+        return rileva_ip_per_tipo(true);
+    }
+
     std::string rileva_ip_pc() {
+        // Priorita' netta: 1) Cablato (Ethernet) se collegato -> 2) Wi-Fi se non c'e' cavo -> 3) Fallback
+        std::string lan = rileva_ip_cablato();
+        if (!lan.empty()) return lan;
+        std::string wlan = rileva_ip_wifi();
+        if (!wlan.empty()) return wlan;
 #ifdef _WIN32
         UdpSocket ensure_wsa;
         SOCKET s = ::socket(AF_INET, SOCK_DGRAM, 0);

@@ -202,7 +202,7 @@ namespace osw {
            << "\"vs_session_best\":" << serialize_delta(state_.delta_best) << ","
            << "\"vs_external_ref\":" << serialize_delta(state_.delta_ext)
            << "},"
-           << "\"best_lap\":" << state_.best_lap << "," 
+           << "\"cur_lap\":" << state_.cur_lap << "," << "\"best_lap\":" << state_.best_lap << "," 
            << "\"last_lap\":" << state_.last_lap << ","
            << "\"lap\":" << state_.lap << ","
            << "\"pos\":" << state_.pos << ","
@@ -249,12 +249,17 @@ namespace osw {
             std::ostringstream resp;
             resp << "HTTP/1.1 " << code << (code == 200 ? " OK\r\n" : " Not Found\r\n")
                  << "Content-Type: " << ctype << "\r\n"
+                 << "Access-Control-Allow-Origin: *\r\n"
                  << "Cache-Control: no-store\r\n"
                  << "Content-Length: " << body.size() << "\r\n"
                  << "Connection: close\r\n\r\n"
                  << body;
             std::string full = resp.str();
+#ifdef _WIN32
             ::send(client_fd, full.data(), static_cast<int>(full.size()), 0);
+#else
+            ::send(client_fd, full.data(), static_cast<int>(full.size()), MSG_NOSIGNAL);
+#endif
         };
 
         if (path == "/api/telemetry") {

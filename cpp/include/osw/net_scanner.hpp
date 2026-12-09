@@ -8,6 +8,8 @@ namespace osw {
 
     bool ip_valido(const std::string& ip);
     std::string rileva_ip_pc();
+    std::string rileva_ip_cablato();
+    std::string rileva_ip_wifi();
     std::string cerca_display_in_rete(const std::string& ip_pc);
     std::string rileva_gioco_attivo();
 

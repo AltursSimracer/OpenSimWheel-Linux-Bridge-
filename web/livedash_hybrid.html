@@ -55,6 +55,7 @@
 </style>
 </head>
 <body>
+<div id="net-pill" style="position:fixed;top:6px;left:16px;z-index:99;font-size:11px;font-weight:900;padding:2px 8px;border-radius:6px;background:#3a1010;color:#ff5555;border:1px solid #ff5555;">OFFLINE</div>
 <div class="dash-grid">
   <div class="left-col">
     <div class="box status-icons">
@@ -149,8 +150,12 @@
     lastPayload=d;renderDelta(d);
     if(d.lap_times){
       const predEl=document.getElementById("pred-lap");
-      predEl.textContent=formatLapTime(d.lap_times.predicted);
-      predEl.className="lap-time "+(d.lap_times.predicted_valid===false?"c-yellow":"c-white");
+      const hasPred=(d.lap_times.predicted&&d.lap_times.predicted>0);
+      const topTime=hasPred?d.lap_times.predicted:(d.cur_lap||0);
+      predEl.textContent=formatLapTime(topTime);
+      predEl.className="lap-time "+(hasPred?(d.lap_times.predicted_valid===false?"c-yellow":"c-white"):"c-white");
+      const predLbl=predEl.nextElementSibling;
+      if(predLbl)predLbl.textContent=hasPred?"PREDICTED LAP":"CURRENT LAP";
       document.getElementById("last-lap").textContent=formatLapTime(d.lap_times.last||d.last_lap);
       document.getElementById("best-lap").textContent=formatLapTime(d.lap_times.best||d.best_lap);
     }
@@ -182,7 +187,32 @@
     const now=new Date();
     document.getElementById("clock").textContent=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
   }
-  setInterval(async()=>{try{const r=await fetch("/api/telemetry");if(r.ok)updateDashboard(await r.json())}catch(e){}},20);
+  async function update(){
+    const pill=document.getElementById("net-pill");
+    try{
+      const r=await fetch("/api/telemetry",{cache:"no-store"});
+      if(r.ok){
+        const j=await r.json();
+        updateDashboard(j);
+        if(pill){
+          pill.textContent=j.connected?"LIVE":"BRIDGE OK (ATTESA GIOCO)";
+          pill.style.background=j.connected?"#0d3318":"#332b0d";
+          pill.style.color=j.connected?"#00e600":"#ffd000";
+          pill.style.borderColor=j.connected?"#00e600":"#ffd000";
+        }
+      }
+    }catch(e){
+      if(pill){
+        pill.textContent="OFFLINE";
+        pill.style.background="#3a1010";
+        pill.style.color="#ff5555";
+        pill.style.borderColor="#ff5555";
+      }
+    }finally{
+      setTimeout(update,60);
+    }
+  }
+  update();
 </script>
 </body>
 </html>

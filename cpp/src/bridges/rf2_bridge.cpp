@@ -309,7 +309,13 @@ namespace osw {
         ::close(s);
 #endif
         size_t body_pos = resp.find("\r\n\r\n");
-        return (body_pos != std::string::npos) ? resp.substr(body_pos + 4) : "";
+        if (body_pos == std::string::npos) return "";
+        std::string body = resp.substr(body_pos + 4);
+        size_t json_start = body.find_first_of("[{");
+        if (json_start != std::string::npos && json_start > 0) {
+            body = body.substr(json_start);
+        }
+        return body;
     }
 
     static double rf2_json_num(const std::string& obj, const std::string& key, double def_val = 0.0) {
@@ -365,14 +371,23 @@ namespace osw {
 
             for (int p : ports) {
                 std::string standings = http_get_local(p, "/rest/watch/standings");
-                if (!standings.empty() && standings.front() == '[') {
+                size_t arr_pos = standings.find('[');
+                if (arr_pos != std::string::npos) {
                     std::string found_obj;
-                    size_t cursor = 0;
+                    size_t cursor = arr_pos;
                     while ((cursor = standings.find("\"driverName\"", cursor)) != std::string::npos) {
                         size_t obj_start = standings.rfind('{', cursor);
-                        size_t obj_end = standings.find("},", cursor);
-                        if (obj_end == std::string::npos) obj_end = standings.find("}]", cursor);
-                        if (obj_start == std::string::npos || obj_end == std::string::npos) break;
+                        if (obj_start == std::string::npos) break;
+                        int depth = 0;
+                        size_t obj_end = std::string::npos;
+                        for (size_t i = obj_start; i < standings.size(); ++i) {
+                            if (standings[i] == '{') ++depth;
+                            else if (standings[i] == '}') {
+                                --depth;
+                                if (depth == 0) { obj_end = i; break; }
+                            }
+                        }
+                        if (obj_end == std::string::npos) break;
                         std::string obj = standings.substr(obj_start, obj_end - obj_start + 1);
                         if (found_obj.empty() || rf2_json_bool(obj, "player")) {
                             found_obj = obj;
@@ -491,12 +506,8 @@ namespace osw {
                     double t2_k = ebuf.at(8);
                     if (omega >= 0.0 && omega <= 2500.0 && t1_k >= 280.0 && t1_k <= 480.0 && fl_one == 1.0 && t2_k >= 280.0 && t2_k <= 480.0) {
                         rpm_raw = std::clamp(omega * 9.54929659 * 2.04, 0.0, 20000.0);
-                        if (lim_omega >= 350.0 && lim_omega <= 2200.0) {
-                            int det_max = static_cast<int>(std::round(lim_omega * 9.54929659 * 2.04));
-                            if (det_max >= 5000 && det_max <= 20000) {
-                                max_rpm_ = det_max;
-                            }
-                        }
+                        (void)lim_omega;
+                        // Auto-calibrazione dinamica sul picco reale del motore (evita falsi limiti a 14000 RPM)
                         if (rpm_raw > max_rpm_ && rpm_raw <= 20000.0) {
                             max_rpm_ = static_cast<int>(std::round(rpm_raw));
                         }
@@ -633,8 +644,8 @@ namespace osw {
         int rpm = static_cast<int>(std::round(rpm_raw));
         std::string gear_str = (gear_raw == -1) ? "R" : ((gear_raw == 0) ? "N" : std::to_string(gear_raw));
     bool in_pausa = (rpm <= 100);
-    int idle_rpm = static_cast<int>(max_rpm_ * 0.30);
-    int shift_rpm = static_cast<int>(max_rpm_ * 0.975);
+    int idle_rpm = static_cast<int>(max_rpm_ * 0.28);
+    int shift_rpm = static_cast<int>(max_rpm_ * 0.770);
     int led_pct = 0;
     uint16_t led_bits = 0;
     bool in_fuorigiri = false;

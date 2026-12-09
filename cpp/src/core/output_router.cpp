@@ -2,6 +2,7 @@
 #include <fstream>
 #include <thread>
 #include "osw/output_router.hpp"
+#include "osw/net_scanner.hpp"
 #include <cstdio>
 #include <algorithm>
 #include <cmath>
@@ -24,6 +25,13 @@ namespace osw {
 
     MultiProtocolRouter::~MultiProtocolRouter() {
         close_serial();
+        if (pxn_ctrl_fd_ != INVALID_SERIAL) {
+            std::array<uint8_t, 63> off_simhub{};
+            off_simhub[0] = 0x01; off_simhub[1] = 0x13; off_simhub[2] = 0x04;
+            off_simhub[3] = 0x01; off_simhub[4] = 0x01; off_simhub[5] = 0x01; off_simhub[6] = 0x00;
+            ::write(pxn_ctrl_fd_, off_simhub.data(), 63);
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
         close_pxn_hid();
     }
 
@@ -160,17 +168,26 @@ namespace osw {
 
         pxn_hid_fd_ = fd_main;
 
-        // 1. Commuta la base VD10 in SimHub Mode (01 FD 0B + 01 81 02 su interfaccia 29 byte) e tienila aperta
+        auto drain_hid = [](int fd) {
+            std::array<uint8_t, 64> tmp{};
+            while (::read(fd, tmp.data(), tmp.size()) > 0) {}
+        };
+
+        // 1. Commuta la base VD10 in SimHub Mode ufficiale (VDparser::writeSimHubEnabled: 01 13 04 01 01 01 01)
         if (fd_ctrl >= 0) {
             pxn_ctrl_fd_ = fd_ctrl;
             std::array<uint8_t, 63> mode_pkt{};
-            mode_pkt[0] = 0x01; mode_pkt[1] = 0xFD; mode_pkt[2] = 0x0B;
+            mode_pkt[0] = 0x01; mode_pkt[1] = 0x13; mode_pkt[2] = 0x04;
+            mode_pkt[3] = 0x01; mode_pkt[4] = 0x01; mode_pkt[5] = 0x01; mode_pkt[6] = 0x01;
             ::write(pxn_ctrl_fd_, mode_pkt.data(), 63);
-            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            std::this_thread::sleep_for(std::chrono::milliseconds(35));
+            drain_hid(pxn_ctrl_fd_);
+
             std::array<uint8_t, 63> ka_pkt{};
             ka_pkt[0] = 0x01; ka_pkt[1] = 0x81; ka_pkt[2] = 0x02;
             ::write(pxn_ctrl_fd_, ka_pkt.data(), 63);
-            std::this_thread::sleep_for(std::chrono::milliseconds(30));
+            std::this_thread::sleep_for(std::chrono::milliseconds(35));
+            drain_hid(pxn_ctrl_fd_);
         }
 
         // 2. Sblocca il controller LED del GT ONE (0xD2 0x01 -> 0xD2 0x02 0x01 -> 0xD0 0x03)
@@ -178,11 +195,14 @@ namespace osw {
         std::array<uint8_t, 64> init2{}; init2[0] = 0xD2; init2[1] = 0x02; init2[2] = 0x01;
         std::array<uint8_t, 64> init3{}; init3[0] = 0xD0; init3[1] = 0x03;
         ::write(pxn_hid_fd_, init1.data(), 64);
-        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        std::this_thread::sleep_for(std::chrono::milliseconds(25));
+        drain_hid(pxn_hid_fd_);
         ::write(pxn_hid_fd_, init2.data(), 64);
-        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        std::this_thread::sleep_for(std::chrono::milliseconds(25));
+        drain_hid(pxn_hid_fd_);
         ::write(pxn_hid_fd_, init3.data(), 64);
-        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        std::this_thread::sleep_for(std::chrono::milliseconds(25));
+        drain_hid(pxn_hid_fd_);
 
         // 3. Accende subito i 18 pulsanti in BIANCO all'apertura
         std::array<uint8_t, 64> b1{}; b1[0] = 0xD1; b1[1] = 0x00; b1[2] = 0x0C; b1[3] = 0x11;
@@ -200,7 +220,7 @@ namespace osw {
     void MultiProtocolRouter::send_pxn_gt_one_leds(const DashState& dash_state) {
         static auto last_led_send = std::chrono::steady_clock::now() - std::chrono::milliseconds(100);
         auto now = std::chrono::steady_clock::now();
-        if (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_led_send).count() < 35) return;
+        if (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_led_send).count() < 16) return;
         last_led_send = now;
 
         SerialHandle h = get_pxn_hid_fd();
@@ -214,13 +234,15 @@ namespace osw {
                 std::array<uint8_t, 63> ka_pkt{};
                 ka_pkt[0] = 0x01; ka_pkt[1] = 0x81; ka_pkt[2] = 0x02;
                 ::write(pxn_ctrl_fd_, ka_pkt.data(), 63);
+                std::array<uint8_t, 64> tmp{};
+                while (::read(pxn_ctrl_fd_, tmp.data(), tmp.size()) > 0) {}
             }
         }
 #endif
 
         double pct = (dash_state.led_pct > 0)
             ? (static_cast<double>(dash_state.led_pct) / 100.0)
-            : ((dash_state.max_rpm > 0 && dash_state.rpm > 0) ? ((static_cast<double>(dash_state.rpm) / dash_state.max_rpm - 0.55) / 0.43) : 0.0);
+            : ((dash_state.max_rpm > 0 && dash_state.rpm > 0) ? ((static_cast<double>(dash_state.rpm) / dash_state.max_rpm - 0.28) / 0.49) : 0.0);
         pct = std::clamp(pct, 0.0, 1.0);
 
         int active_leds = static_cast<int>(std::round(pct * 15.0));
@@ -235,7 +257,7 @@ namespace osw {
             else if (i < active_leds) {
                 if (i < 5)       { rep_rpm[off] = 0x00; rep_rpm[off+1] = 0xB0; rep_rpm[off+2] = 0x00; }
                 else if (i < 10) { rep_rpm[off] = 0xE0; rep_rpm[off+1] = 0x00; rep_rpm[off+2] = 0x00; }
-                else             { rep_rpm[off] = 0x00; rep_rpm[off+1] = 0xB0; rep_rpm[off+2] = 0x00; }
+                else             { rep_rpm[off] = 0x10; rep_rpm[off+1] = 0x40; rep_rpm[off+2] = 0xFF; }
             }
         }
 
@@ -277,9 +299,9 @@ namespace osw {
             rep_btn2[off] = btn_r; rep_btn2[off+1] = btn_g; rep_btn2[off+2] = btn_b;
         }
 
-        static uint8_t prev_r = 0xFF, prev_g = 0xFF, prev_b = 0xFF;
+        static uint8_t prev_r = 0x00, prev_g = 0x00, prev_b = 0x00;
         static int btn_refresh_cnt = 0;
-        bool update_btns = (btn_r != prev_r || btn_g != prev_g || btn_b != prev_b || (++btn_refresh_cnt >= 40));
+        bool update_btns = (btn_r != prev_r || btn_g != prev_g || btn_b != prev_b || (++btn_refresh_cnt >= 120));
         if (update_btns) {
             prev_r = btn_r; prev_g = btn_g; prev_b = btn_b;
             btn_refresh_cnt = 0;
@@ -289,18 +311,25 @@ namespace osw {
         DWORD written = 0;
         if (!::WriteFile(h, rep_rpm.data(), 64, &written, nullptr) || written != 64) { close_pxn_hid(); return; }
         if (update_btns) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            std::this_thread::sleep_for(std::chrono::milliseconds(12));
             ::WriteFile(h, rep_btn1.data(), 64, &written, nullptr);
-            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            std::this_thread::sleep_for(std::chrono::milliseconds(12));
             ::WriteFile(h, rep_btn2.data(), 64, &written, nullptr);
         }
 #else
+        auto drain_hid = [](int fd) {
+            std::array<uint8_t, 64> tmp{};
+            while (::read(fd, tmp.data(), tmp.size()) > 0) {}
+        };
         if (::write(h, rep_rpm.data(), 64) < 0) { close_pxn_hid(); return; }
+        drain_hid(h);
         if (update_btns) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            std::this_thread::sleep_for(std::chrono::milliseconds(8));
             ::write(h, rep_btn1.data(), 64);
-            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            drain_hid(h);
+            std::this_thread::sleep_for(std::chrono::milliseconds(8));
             ::write(h, rep_btn2.data(), 64);
+            drain_hid(h);
         }
 #endif
     }
@@ -378,10 +407,23 @@ namespace osw {
         last_send = now;
         frame_ = (frame_ + 1) & 0xFFFFFFFF;
         if (enable_usb_hid_) send_pxn_gt_one_leds(dash_state);
-        if (enable_f1_udp_ && !ip_display.empty() && !f1_packets.empty()) {
-            for (const auto& pkt : f1_packets) out_sock.send_to(pkt, ip_display, porta_display);
+        std::string target_ip = ip_display;
+        if (target_ip.empty()) {
+            std::string local_ip = rileva_ip_pc();
+            size_t dot = local_ip.rfind('.');
+            if (local_ip != "127.0.0.1" && dot != std::string::npos) {
+                target_ip = local_ip.substr(0, dot) + ".255";
+            }
         }
-        static auto last_uno_t = std::chrono::steady_clock::now(); auto now_uno = std::chrono::steady_clock::now(); if (enable_open_json_udp_ && !ip_display.empty() && std::chrono::duration_cast<std::chrono::milliseconds>(now_uno - last_uno_t).count() >= 35) { last_uno_t = now_uno;
+        if (enable_f1_udp_ && !f1_packets.empty()) {
+            for (const auto& pkt : f1_packets) {
+                out_sock.send_to(pkt, "127.0.0.1", porta_display);
+                if (!target_ip.empty() && target_ip != "127.0.0.1") {
+                    out_sock.send_to(pkt, target_ip, porta_display);
+                }
+            }
+        }
+        static auto last_uno_t = std::chrono::steady_clock::now(); auto now_uno = std::chrono::steady_clock::now(); if (enable_open_json_udp_ && std::chrono::duration_cast<std::chrono::milliseconds>(now_uno - last_uno_t).count() >= 35) { last_uno_t = now_uno;
             char json_buf[512];
             int len = std::snprintf(json_buf, sizeof(json_buf),
                 "{\"protocol\":\"OSW_OPEN_TELEMETRY_V1\",\"gear\":\"%s\",\"speed\":%d,\"rpm\":%d,\"max_rpm\":%d,\"fuel\":%.1f,\"fuel_laps\":%.0f,\"flag\":\"%s\",\"drs\":%d,\"abs\":%d,\"tc\":%d,\"bias\":%.1f,\"cur_lap\":%.3f,\"last_lap\":%.3f,\"best_lap\":%.3f,\"s1\":%.3f,\"s2\":%.3f,\"pos\":%d,\"lap\":%d,\"tfl\":%.0f,\"tfr\":%.0f,\"trl\":%.0f,\"trr\":%.0f,\"pfl\":%.1f,\"pfr\":%.1f,\"prl\":%.1f,\"prr\":%.1f}",
@@ -392,7 +434,12 @@ namespace osw {
                 dash_state.pos, dash_state.lap,
                 dash_state.tyre_fl, dash_state.tyre_fr, dash_state.tyre_rl, dash_state.tyre_rr,
                 dash_state.tyre_press[0], dash_state.tyre_press[1], dash_state.tyre_press[2], dash_state.tyre_press[3]);
-            if (len > 0 && len < static_cast<int>(sizeof(json_buf))) out_sock.send_to(json_buf, static_cast<size_t>(len), ip_display, open_json_port_);
+            if (len > 0 && len < static_cast<int>(sizeof(json_buf))) {
+                out_sock.send_to(json_buf, static_cast<size_t>(len), "127.0.0.1", open_json_port_);
+                if (!target_ip.empty() && target_ip != "127.0.0.1") {
+                    out_sock.send_to(json_buf, static_cast<size_t>(len), target_ip, open_json_port_);
+                }
+            }
         }
         SerialHandle sfd = enable_serial_ ? get_serial_fd() : INVALID_SERIAL;
         if (sfd != INVALID_SERIAL && (frame_ % 3 == 0) && std::chrono::steady_clock::now() >= ser_ready_after_) {
