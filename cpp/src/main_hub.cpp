@@ -266,7 +266,7 @@ int main(int argc, char* argv[]) {
     uint16_t porta_gioco = static_cast<uint16_t>(cfg.get_int("SIMULATORE", "ascolto_porta_udp", 0));
     uint16_t porta_disp = static_cast<uint16_t>(cfg.get_int("HARDWARE", "volante_porta_udp", 20777));
 
-    if (false) {
+    if (ip_nic.empty() || ip_nic == "127.0.0.1") {
         std::string auto_nic = osw::rileva_ip_pc();
         if (auto_nic != "127.0.0.1") ip_nic = auto_nic;
     }
