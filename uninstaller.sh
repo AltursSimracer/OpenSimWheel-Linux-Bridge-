@@ -12,7 +12,6 @@ HAS_GUI=false
 echo "=== Disinstallazione OpenSimWheel Linux Bridge v1.4.0 ==="
 
 # 1. Termina in modo pulito il Core e tutti i satelliti attivi (evitando di uccidere l'uninstaller stesso)
-pkill -15 -f "OpenSimWheel_Linux_Bridge.py" 2>/dev/null || true
 pkill -15 -f "_shm_sender.py" 2>/dev/null || true
 pkill -15 -f "_bridge.py" 2>/dev/null || true
 sleep 0.5

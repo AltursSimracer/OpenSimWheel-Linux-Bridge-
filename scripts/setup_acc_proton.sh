@@ -66,10 +66,10 @@ mkdir -p "$PFX_ACC/drive_c/osw_shm"
 
 if [ -f "$SCRIPT_DIR/core/acc_shm_sender.py" ]; then
     cp -f "$SCRIPT_DIR/core/acc_shm_sender.py" "$PFX_ACC/drive_c/osw_shm/"
-elif [ -f "$SCRIPT_DIR/../bridges/acc_shm_sender.py" ]; then
-    cp -f "$SCRIPT_DIR/../bridges/acc_shm_sender.py" "$PFX_ACC/drive_c/osw_shm/"
-elif [ -f "$SCRIPT_DIR/../bridges/acc_shm_sender.py" ]; then
-    cp -f "$SCRIPT_DIR/../bridges/acc_shm_sender.py" "$PFX_ACC/drive_c/osw_shm/"
+elif [ -f "$SCRIPT_DIR/proton_shm/acc_shm_sender.py" ]; then
+    cp -f "$SCRIPT_DIR/proton_shm/acc_shm_sender.py" "$PFX_ACC/drive_c/osw_shm/"
+elif [ -f "$SCRIPT_DIR/proton_shm/acc_shm_sender.py" ]; then
+    cp -f "$SCRIPT_DIR/proton_shm/acc_shm_sender.py" "$PFX_ACC/drive_c/osw_shm/"
 elif [ -f "$SCRIPT_DIR/acc_shm_sender.py" ]; then
     cp -f "$SCRIPT_DIR/acc_shm_sender.py" "$PFX_ACC/drive_c/osw_shm/"
 else

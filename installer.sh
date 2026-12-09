@@ -22,14 +22,12 @@ fi
 
 # 2. Copia file core e configurazione centrale osw_bridge.ini
 mkdir -p "$INSTALL_DIR/logs"
-cp -r "$SCRIPT_DIR"/OpenSimWheel_Linux_Bridge.py "$SCRIPT_DIR"/delta_tracker.py "$SCRIPT_DIR"/avvia_cpp.sh "$SCRIPT_DIR"/uninstaller.sh "$SCRIPT_DIR"/*.ini "$SCRIPT_DIR"/LICENSE.txt "$SCRIPT_DIR"/bridges "$SCRIPT_DIR"/web "$SCRIPT_DIR"/scripts "$INSTALL_DIR/"
+cp -r "$SCRIPT_DIR"/avvia_cpp.sh "$SCRIPT_DIR"/uninstaller.sh "$SCRIPT_DIR"/*.ini "$SCRIPT_DIR"/LICENSE.txt "$SCRIPT_DIR"/web "$SCRIPT_DIR"/scripts "$INSTALL_DIR/"
 mkdir -p "$INSTALL_DIR/cpp"
 cp -r "$SCRIPT_DIR"/cpp/CMakeLists.txt "$SCRIPT_DIR"/cpp/include "$SCRIPT_DIR"/cpp/src "$SCRIPT_DIR"/cpp/third_party "$SCRIPT_DIR"/cpp/tests "$INSTALL_DIR/cpp/"
 chmod +x "$INSTALL_DIR/avvia_cpp.sh"
-chmod +x "$INSTALL_DIR/OpenSimWheel_Linux_Bridge.py"
 [ -f "$INSTALL_DIR/uninstaller.sh" ] && chmod +x "$INSTALL_DIR/uninstaller.sh"
 chmod +x "$INSTALL_DIR"/scripts/*.sh 2>/dev/null || true
-chmod +x "$INSTALL_DIR"/bridges/*.py 2>/dev/null || true
 
 if [ -f "$ROOT_PKG/osw_bridge.ini" ] && [ ! -f "$CONFIG_DIR/osw_bridge.ini" ]; then
     cp "$ROOT_PKG/osw_bridge.ini" "$CONFIG_DIR/osw_bridge.ini"
@@ -124,7 +122,6 @@ if command -v zenity >/dev/null 2>&1; then
             NOTE_ACE="Configurer mémoire partagée Steam Proton (AppID 3058630)"
             NOTE_RRRE="Configurer mémoire partagée Steam Proton (AppID 211500)"
             KERNEL_TITLE="Optimisation du Noyau (Optionnel) - OpenSimWheel"
-            KERNEL_TEXT="Voulez-vous optimiser les paramètres du noyau Linux (shmmax, shmall, ptrace_scope=0) pour l'accès à la mémoire partagée entre Proton et les bridges de télémétrie ?\n\n(Mot de passe administrateur requis. Choisissez 'Non' pour ne pas modifier sysctl.)"
             KERNEL_OK="[OK] Paramètres noyau appliqués (/etc/sysctl.d/99-opensimwheel-shm.conf)"
             ;;
         es)
@@ -138,7 +135,6 @@ if command -v zenity >/dev/null 2>&1; then
             NOTE_ACE="Configurar memoria compartida Steam Proton (AppID 3058630)"
             NOTE_RRRE="Configurar memoria compartida Steam Proton (AppID 211500)"
             KERNEL_TITLE="Optimización del Kernel (Opcional) - OpenSimWheel"
-            KERNEL_TEXT="¿Deseas optimizar los parámetros del kernel Linux (shmmax, shmall, ptrace_scope=0) para el acceso a la memoria compartida entre Proton y los bridges de telemetría?\n\n(Requiere contraseña de administrador. Elige 'No' si prefieres no modificar sysctl.)"
             KERNEL_OK="[OK] Parámetros del kernel aplicados (/etc/sysctl.d/99-opensimwheel-shm.conf)"
             ;;
         *)
@@ -152,7 +148,6 @@ if command -v zenity >/dev/null 2>&1; then
             NOTE_ACE="Configure Steam Proton Shared Memory (AppID 3058630)"
             NOTE_RRRE="Configure Steam Proton Shared Memory (AppID 211500)"
             KERNEL_TITLE="Kernel Optimization (Optional) - OpenSimWheel"
-            KERNEL_TEXT="Do you want to optimize Linux kernel parameters (shmmax, shmall, ptrace_scope=0) to ensure telemetry Shared Memory access between Proton and the bridges?\n\n(Requires administrator password. Select 'No' if you already use a gaming kernel or prefer not to touch sysctl.)"
             KERNEL_OK="[OK] Kernel Shared Memory parameters applied (/etc/sysctl.d/99-opensimwheel-shm.conf)"
             ;;
     esac
@@ -190,17 +185,14 @@ if command -v zenity >/dev/null 2>&1; then
             ;;
         fr)
             K_TITLE="Optimisation du Noyau (Optionnel)"
-            K_TEXT="Voulez-vous optimiser les paramètres du noyau Linux (shmmax, shmall, ptrace_scope=0) pour l'accès à la mémoire partagée entre Proton et les bridges ?\n\n(Mot de passe administrateur requis. Choisissez 'Non' pour ne pas modifier sysctl.)"
             K_OK="[OK] Noyau Shared Memory optimisé (/etc/sysctl.d/99-opensimwheel-shm.conf)"
             ;;
         es)
             K_TITLE="Optimización del Kernel (Opcional)"
-            K_TEXT="¿Deseas optimizar los parámetros del kernel Linux (shmmax, shmall, ptrace_scope=0) para el acceso a la memoria compartida entre Proton y los bridges?\n\n(Requiere contraseña de administrador. Elige 'No' si prefieres no modificar sysctl.)"
             K_OK="[OK] Kernel Shared Memory optimizado (/etc/sysctl.d/99-opensimwheel-shm.conf)"
             ;;
         *)
             K_TITLE="Kernel Optimization (Optional)"
-            K_TEXT="Do you want to optimize Linux kernel parameters (shmmax, shmall, ptrace_scope=0) to ensure telemetry Shared Memory access between Proton and the bridges?\n\n(Requires administrator password. Select 'No' if you already use a gaming kernel or prefer not to touch sysctl.)"
             K_OK="[OK] Kernel Shared Memory optimized (/etc/sysctl.d/99-opensimwheel-shm.conf)"
             ;;
     esac

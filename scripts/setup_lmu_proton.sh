@@ -97,7 +97,7 @@ PFX_DIR=$(find_pfx "$APPID") || { echo "[ERRORE] Prefisso Steam per Le Mans Ulti
 SHM_DIR="$PFX_DIR/pfx/drive_c/osw_shm"
 
 install_python_embed "$SHM_DIR"
-cp -f "$ROOT_DIR/bridges/lmu_shm_sender.py" "$SHM_DIR/lmu_shm_sender.py"
+cp -f "$SCRIPT_DIR/proton_shm/lmu_shm_sender.py" "$SHM_DIR/lmu_shm_sender.py"
 write_launcher "$SHM_DIR" "start_lmu_shm.sh" "lmu_shm_sender.py"
 
 echo "[OK] Le Mans Ultimate (LMU) ($APPID): configurato con successo in $SHM_DIR!"
