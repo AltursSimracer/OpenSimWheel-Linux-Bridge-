@@ -482,11 +482,16 @@ namespace osw {
                     double fl_one = ebuf.at(7);
                     double t2_k = ebuf.at(8);
                     if (omega >= 0.0 && omega <= 2500.0 && t1_k >= 280.0 && t1_k <= 480.0 && fl_one == 1.0 && t2_k >= 280.0 && t2_k <= 480.0) {
-                        rpm_raw = omega * 9.54929659 * 2.04;
-                        if (lim_omega >= 450.0 && lim_omega <= 2200.0) {
-                            max_rpm_ = static_cast<int>(lim_omega * 9.54929659 * 1.02);
+                        rpm_raw = std::clamp(omega * 9.54929659 * 2.04, 0.0, 20000.0);
+                        if (lim_omega >= 350.0 && lim_omega <= 2200.0) {
+                            int det_max = static_cast<int>(std::round(lim_omega * 9.54929659 * 2.04));
+                            if (det_max >= 5000 && det_max <= 20000) {
+                                max_rpm_ = det_max;
+                            }
                         }
-                        if (rpm_raw > max_rpm_) max_rpm_ = static_cast<int>(rpm_raw);
+                        if (rpm_raw > max_rpm_ && rpm_raw <= 20000.0) {
+                            max_rpm_ = static_cast<int>(std::round(rpm_raw));
+                        }
                         got_rpm = true;
                     } else {
                         engine_addr_ = 0;

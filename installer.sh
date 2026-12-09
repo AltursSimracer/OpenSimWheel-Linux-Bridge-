@@ -21,7 +21,7 @@ fi
 
 # 2. Copia file core e configurazione centrale osw_bridge.ini
 mkdir -p "$INSTALL_DIR/logs"
-cp -r "$SCRIPT_DIR"/OpenSimWheel_Linux_Bridge.py "$SCRIPT_DIR"/avvia_cpp.sh "$SCRIPT_DIR"/uninstaller.sh "$SCRIPT_DIR"/*.ini "$SCRIPT_DIR"/LICENSE.txt "$SCRIPT_DIR"/bridges "$SCRIPT_DIR"/web "$SCRIPT_DIR"/scripts "$INSTALL_DIR/"
+cp -r "$SCRIPT_DIR"/OpenSimWheel_Linux_Bridge.py "$SCRIPT_DIR"/delta_tracker.py "$SCRIPT_DIR"/avvia_cpp.sh "$SCRIPT_DIR"/uninstaller.sh "$SCRIPT_DIR"/*.ini "$SCRIPT_DIR"/LICENSE.txt "$SCRIPT_DIR"/bridges "$SCRIPT_DIR"/web "$SCRIPT_DIR"/scripts "$INSTALL_DIR/"
 mkdir -p "$INSTALL_DIR/cpp"
 cp -r "$SCRIPT_DIR"/cpp/CMakeLists.txt "$SCRIPT_DIR"/cpp/include "$SCRIPT_DIR"/cpp/src "$SCRIPT_DIR"/cpp/third_party "$SCRIPT_DIR"/cpp/tests "$INSTALL_DIR/cpp/"
 chmod +x "$INSTALL_DIR/avvia_cpp.sh"
@@ -34,11 +34,11 @@ if [ -f "$ROOT_PKG/osw_bridge.ini" ] && [ ! -f "$CONFIG_DIR/osw_bridge.ini" ]; t
     cp "$ROOT_PKG/osw_bridge.ini" "$CONFIG_DIR/osw_bridge.ini"
 fi
 
-# 3. Creazione voce menu e icona Desktop (v1.4.0 universale)
+# 3. Creazione voce menu e icona Desktop (v1.6.0 universale)
 DESKTOP_FILE="$APP_DIR/opensimwheel-linux.desktop"
 cat << EOD > "$DESKTOP_FILE"
 [Desktop Entry]
-Version=1.4.0
+Version=1.6.0
 Type=Application
 Name=OpenSimWheel Hub
 Comment=Universal Telemetry Bridge for Sim-Racing Wheels, Wi-Fi Displays & Web LiveDash
@@ -58,7 +58,7 @@ if [ -d "$DESKTOP_DIR" ]; then
 fi
 
 update-desktop-database "$APP_DIR" 2>/dev/null || true
-echo "[OK] OpenSimWheel Linux v1.4.0 installato in $INSTALL_DIR"
+echo "[OK] OpenSimWheel Linux v1.6.0 installato in $INSTALL_DIR"
 
 # 4. Configurazione Simulatori Proton & Ottimizzazione Kernel (Zenity 5 lingue + Fallback)
 LANG_CODE="${LANG:0:2}"
@@ -84,7 +84,7 @@ EOF
 if command -v zenity >/dev/null 2>&1; then
     case "$LANG_CODE" in
         it)
-            TITLE="Configurazione Simulatori - OpenSimWheel Hub v1.5.0"
+            TITLE="Configurazione Simulatori - OpenSimWheel Hub v1.6.0"
             TEXT="Installazione completata!\n\n• LMU, rFactor 2 e PMR: pronti subito (100% nativi, zero plugin).\n• Seleziona i simulatori Proton da configurare automaticamente:"
             COL_SEL="Attiva"
             COL_SIM="Simulatore"
@@ -98,7 +98,7 @@ if command -v zenity >/dev/null 2>&1; then
             KERNEL_OK="[OK] Parametri Kernel Shared Memory applicati (/etc/sysctl.d/99-opensimwheel-shm.conf)"
             ;;
         de)
-            TITLE="Simulator-Einrichtung - OpenSimWheel Hub v1.5.0"
+            TITLE="Simulator-Einrichtung - OpenSimWheel Hub v1.6.0"
             TEXT="Installation abgeschlossen!\n\n• LMU, rFactor 2 und PMR: Sofort einsatzbereit (100% nativ, ohne Plugins).\n• Wähle die Proton-Simulatoren für die automatische Einrichtung:"
             COL_SEL="Aktiv"
             COL_SIM="Simulator"
@@ -112,7 +112,7 @@ if command -v zenity >/dev/null 2>&1; then
             KERNEL_OK="[OK] Kernel Shared-Memory-Parameter angewendet (/etc/sysctl.d/99-opensimwheel-shm.conf)"
             ;;
         fr)
-            TITLE="Configuration Simulateurs - OpenSimWheel Hub v1.5.0"
+            TITLE="Configuration Simulateurs - OpenSimWheel Hub v1.6.0"
             TEXT="Installation terminée !\n\n• LMU, rFactor 2 et PMR : prêts immédiatement (100% natif, sans plugin).\n• Sélectionnez les simulateurs Proton à configurer automatiquement :"
             COL_SEL="Activer"
             COL_SIM="Simulateur"
@@ -126,7 +126,7 @@ if command -v zenity >/dev/null 2>&1; then
             KERNEL_OK="[OK] Paramètres noyau appliqués (/etc/sysctl.d/99-opensimwheel-shm.conf)"
             ;;
         es)
-            TITLE="Configuración de Simuladores - OpenSimWheel Hub v1.5.0"
+            TITLE="Configuración de Simuladores - OpenSimWheel Hub v1.6.0"
             TEXT="¡Instalación completada!\n\n• LMU, rFactor 2 y PMR: listos de inmediato (100% nativos, sin plugins).\n• Selecciona los simuladores Proton a configurar automáticamente:"
             COL_SEL="Activar"
             COL_SIM="Simulador"
@@ -140,7 +140,7 @@ if command -v zenity >/dev/null 2>&1; then
             KERNEL_OK="[OK] Parámetros del kernel aplicados (/etc/sysctl.d/99-opensimwheel-shm.conf)"
             ;;
         *)
-            TITLE="Simulator Setup - OpenSimWheel Hub v1.5.0"
+            TITLE="Simulator Setup - OpenSimWheel Hub v1.6.0"
             TEXT="Installation complete!\n\n• LMU, rFactor 2 & PMR: ready out-of-the-box (100% native, zero plugins).\n• Select the Proton simulators to configure automatically:"
             COL_SEL="Enable"
             COL_SIM="Simulator"
