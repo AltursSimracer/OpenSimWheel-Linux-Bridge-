@@ -58,6 +58,24 @@ if [ -d "$DESKTOP_DIR" ]; then
 fi
 
 update-desktop-database "$APP_DIR" 2>/dev/null || true
+
+# Centra automaticamente la finestra su KDE Plasma Wayland/X11 se disponibile
+if command -v kwriteconfig6 >/dev/null 2>&1; then
+    kwriteconfig6 --file kwinrulesrc --group "OpenSimWheelCenter" --key "Description" "OpenSimWheel Hub Centrato"
+    kwriteconfig6 --file kwinrulesrc --group "OpenSimWheelCenter" --key "wmclass" "opensimwheel_hub"
+    kwriteconfig6 --file kwinrulesrc --group "OpenSimWheelCenter" --key "wmclassmatch" "2"
+    kwriteconfig6 --file kwinrulesrc --group "OpenSimWheelCenter" --key "placement" "4"
+    kwriteconfig6 --file kwinrulesrc --group "OpenSimWheelCenter" --key "placementrule" "3"
+    CURR=$(kreadconfig6 --file kwinrulesrc --group "General" --key "rules")
+    if [[ "$CURR" != *"OpenSimWheelCenter"* ]]; then
+        NEW_RULES="${CURR:+$CURR,}OpenSimWheelCenter"
+        COUNT=$(echo "$NEW_RULES" | tr ',' '
+' | wc -l)
+        kwriteconfig6 --file kwinrulesrc --group "General" --key "rules" "$NEW_RULES"
+        kwriteconfig6 --file kwinrulesrc --group "General" --key "count" "$COUNT"
+    fi
+    qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+fi
 echo "[OK] OpenSimWheel Linux v1.6.0 installato in $INSTALL_DIR"
 
 # 4. Configurazione Simulatori Proton & Ottimizzazione Kernel (Zenity 5 lingue + Fallback)

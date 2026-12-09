@@ -61,6 +61,12 @@ namespace osw {
                 cmd.assign((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
             } catch (...) { continue; }
             if (cmd.find("--type=") != std::string::npos) continue;
+            if (cmd.find("steam-runtime") != std::string::npos ||
+                cmd.find("reaper") != std::string::npos ||
+                cmd.find("srt-bwrap") != std::string::npos ||
+                cmd.find("pv-adverb") != std::string::npos ||
+                cmd.find("proton") != std::string::npos ||
+                cmd.find("steam.exe") != std::string::npos) continue;
             if (cmd.find("Le Mans Ultimate.exe") != std::string::npos) return {static_cast<ProcessId>(std::stoi(fname)), true};
             if (cmd.find("rFactor2.exe") != std::string::npos) return {static_cast<ProcessId>(std::stoi(fname)), false};
         }

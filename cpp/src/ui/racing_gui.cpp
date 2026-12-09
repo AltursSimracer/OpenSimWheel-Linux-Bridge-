@@ -11,6 +11,20 @@
 
 namespace osw {
 
+    static void center_glfw_window(GLFWwindow* window, int w, int h) {
+        if (GLFWmonitor* mon = glfwGetPrimaryMonitor()) {
+            int mx = 0, my = 0, mw = 0, mh = 0;
+            glfwGetMonitorWorkarea(mon, &mx, &my, &mw, &mh);
+            if (mw > 0 && mh > 0) {
+                glfwSetWindowPos(window, mx + (mw - w) / 2, my + (mh - h) / 2);
+                return;
+            }
+            if (const GLFWvidmode* vm = glfwGetVideoMode(mon)) {
+                glfwSetWindowPos(window, (vm->width - w) / 2, (vm->height - h) / 2);
+            }
+        }
+    }
+
     static void apply_motorsport_theme() {
         ImGuiStyle& style = ImGui::GetStyle();
         style.WindowRounding = 0.0f;
@@ -90,10 +104,16 @@ namespace osw {
         if (!glfwInit()) return false;
         glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
-        glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
+        glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
 
-        GLFWwindow* window = glfwCreateWindow(630, 535, "OpenSimWheel - Pit-Wall Launcher", nullptr, nullptr);
+        const int win_w = 760, win_h = 560;
+        GLFWwindow* window = glfwCreateWindow(win_w, win_h, "OpenSimWheel - Pit-Wall Launcher", nullptr, nullptr);
         if (!window) { glfwTerminate(); return false; }
+        if (GLFWmonitor* mon = glfwGetPrimaryMonitor()) {
+            if (const GLFWvidmode* vm = glfwGetVideoMode(mon)) {
+                glfwSetWindowPos(window, (vm->width - win_w) / 2, (vm->height - win_h) / 2);
+            }
+        }
         glfwMakeContextCurrent(window);
         glfwSwapInterval(1);
 
@@ -145,10 +165,13 @@ namespace osw {
             ImGui_ImplGlfw_NewFrame();
             ImGui::NewFrame();
 
-            int dw = 0, dh = 0;
+            int dw = 0, dh = 0, ww = 0, wh = 0;
             glfwGetFramebufferSize(window, &dw, &dh);
+            glfwGetWindowSize(window, &ww, &wh);
+            if (ww <= 0) ww = dw;
+            if (wh <= 0) wh = dh;
             ImGui::SetNextWindowPos(ImVec2(0, 0));
-            ImGui::SetNextWindowSize(ImVec2((float)dw, (float)dh));
+            ImGui::SetNextWindowSize(ImVec2((float)ww, (float)wh));
             ImGui::Begin("##MainLauncher", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove);
 
             draw_racing_banner(out_testi["title"], "MOTORSPORT TELEMETRY ENGINE  |  LOW-CPU CORE");
@@ -272,8 +295,10 @@ namespace osw {
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
         glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
 
-        GLFWwindow* window = glfwCreateWindow(530, 415, "OpenSimWheel - Pit-Wall Live", nullptr, nullptr);
+        const int live_w = 560, live_h = 435;
+        GLFWwindow* window = glfwCreateWindow(live_w, live_h, "OpenSimWheel - Pit-Wall Live", nullptr, nullptr);
         if (!window) { glfwTerminate(); return; }
+        center_glfw_window(window, live_w, live_h);
         glfwMakeContextCurrent(window);
         glfwSwapInterval(1);
 
@@ -308,10 +333,13 @@ namespace osw {
             ImGui_ImplGlfw_NewFrame();
             ImGui::NewFrame();
 
-            int dw = 0, dh = 0;
+            int dw = 0, dh = 0, ww = 0, wh = 0;
             glfwGetFramebufferSize(window, &dw, &dh);
+            glfwGetWindowSize(window, &ww, &wh);
+            if (ww <= 0) ww = dw;
+            if (wh <= 0) wh = dh;
             ImGui::SetNextWindowPos(ImVec2(0, 0));
-            ImGui::SetNextWindowSize(ImVec2((float)dw, (float)dh));
+            ImGui::SetNextWindowSize(ImVec2((float)ww, (float)wh));
             ImGui::Begin("##StatusDash", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove);
 
             auto it_title = testi.find("info_title");
