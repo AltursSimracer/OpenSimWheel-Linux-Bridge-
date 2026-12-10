@@ -1,5 +1,10 @@
 # OpenSimWheel Hub v1.6.2 (Linux & Windows)
 
+[![GitHub Release](https://shields.io)](https://github.com)
+[![GitHub Last Commit](https://shields.io)](https://github.com)
+[![GitHub Downloads](https://shields.io)](https://github.com)
+[![License](https://shields.io)](LICENSE.txt)
+
 Cross-platform **100% Native C++20 100Hz Sim-Racing Telemetry Bridge** for **Linux** and **Windows 10/11**, supporting **Le Mans Ultimate (LMU)**, **rFactor 2 (rF2)**, **Assetto Corsa Competizione (ACC)**, **Assetto Corsa (AC)**, **Assetto Corsa EVO (ACE)**, **RaceRoom Racing Experience (RRRE)**, and **Project Motor Racing (PMR)**.
 
 Routes real-time telemetry (**RPM, shift LEDs, gears, speed, fuel & remaining laps, Battery / ERS / KERS SoC with Deploy/Regen status, TC, ABS, Brake Bias, FIA flags, tyre temps/IMO, pressures, wear, and lap/sector times**) to:
