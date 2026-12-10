@@ -15,11 +15,11 @@
 ## v1.6.0 (3-Mode Live Delta Tracker & Transparent Lap States)
 
 ### Italiano
-- **Live Delta a 3 Riferimenti (`VS Session Best`, `VS Last Lap`, `VS External Ref`):** Aggiunto il modulo `DeltaTracker` sia nel core nativo **C++20** (`cpp/include/osw/DeltaTracker.hpp`) sia in **Python** (`delta_tracker.py`). Calcola il delta istantaneo lungo il tracciato a 100Hz e salva automaticamente su disco i migliori giri per pista e auto così da avere il riferimento esterno attivo fin dal Giro 1.
+- **Live Delta a 3 Riferimenti (`VS Session Best`, `VS Last Lap`, `VS External Ref`):** Aggiunto il modulo `DeltaTracker` nel core nativo **C++20** (`cpp/include/osw/DeltaTracker.hpp`). Calcola il delta istantaneo lungo il tracciato a 100Hz e salva automaticamente su disco i migliori giri per pista e auto così da avere il riferimento esterno attivo fin dal Giro 1.
 - **Trasparenza Totale per il Pilota & Predicted Lap Continuo:** Nella Web Live Dash (`livedash_hybrid.html`), i giri non calcolati mostrano chiaramente il motivo (`GIRO 1 (REG. REF)`, `GIRO INVALIDATO`, `PIT LANE`) al posto di un fuorviante `0.000`. Il **Predicted Lap** continua a scorrere in giallo durante i giri invalidati.
 
 ### English
-- **3-Mode Live Delta Tracker (`VS Session Best`, `VS Last Lap`, `VS External Ref`):** Added `DeltaTracker` to both the native **C++20** core (`cpp/include/osw/DeltaTracker.hpp`) and **Python** bridge (`delta_tracker.py`), featuring 100Hz *O(log n)* distance-based interpolation and automatic JSON persistence of best laps per track/car combo.
+- **3-Mode Live Delta Tracker (`VS Session Best`, `VS Last Lap`, `VS External Ref`):** Added `DeltaTracker` to the native **C++20** core (`cpp/include/osw/DeltaTracker.hpp`), featuring 100Hz *O(log n)* distance-based interpolation and automatic JSON persistence of best laps per track/car combo.
 - **Explicit Uncalculated Lap States & Continuous Predicted Lap:** `livedash_hybrid.html` now displays explicit status badges (`LAP 1 RECORDING`, `INVALID LAP`, `PIT LANE`) instead of ambiguous zeros, while keeping **Predicted Lap** live (highlighted in yellow on invalid laps) and preserving UDP compatibility for SF1000 alongside USB HID wheels like PXN VD10 / GT One.
 
 ---

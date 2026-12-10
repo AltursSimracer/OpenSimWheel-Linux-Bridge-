@@ -1,6 +1,6 @@
 # Guida Utente — OpenSimWheel Hub v1.5.0 (Linux & Windows)
 
-Bridge telemetrico multipiattaforma **C++20** & Python a **100Hz** (con regolazione adattiva anti-stutter Wi-Fi) per **Le Mans Ultimate (LMU)**, **rFactor 2 (rF2)**, **Assetto Corsa Competizione (ACC)**, **Assetto Corsa (AC)**, **Assetto Corsa EVO (ACE)**, **RaceRoom Racing Experience (RRRE)** e **Project Motor Racing (PMR)**.
+Bridge telemetrico multipiattaforma **100% nativo C++20** a **100Hz** (con regolazione adattiva anti-stutter Wi-Fi) per **Le Mans Ultimate (LMU)**, **rFactor 2 (rF2)**, **Assetto Corsa Competizione (ACC)**, **Assetto Corsa (AC)**, **Assetto Corsa EVO (ACE)**, **RaceRoom Racing Experience (RRRE)** e **Project Motor Racing (PMR)**.
 
 Invia telemetria in tempo reale (**giri motore, LED di cambiata, marce, velocità, carburante e giri rimanenti, Batteria / ERS / KERS SoC con stato Deploy/Regen, TC, ABS, ripartizione frenata/Bias, bandiere FIA, temperature gomme/IMO a 3 zone, pressioni, usura e tempi sul giro/settori**) a:
 - **Volanti con display Wi-Fi/UDP & schermi DDU** compatibili con lo standard UDP F1 2020/2023 (`porta 20777` — inclusi Thrustmaster SF1000, volanti custom ESP32/VoCore e app per smartphone/tablet come SimHub, SimDashboard, DashPanel, RS Dash).
@@ -18,7 +18,7 @@ Invia telemetria in tempo reale (**giri motore, LED di cambiata, marce, velocit�
 4. Per disinstallare mantenendo le impostazioni, esegui `~/.local/share/OpenSimWheel/uninstaller.sh` (oppure `./uninstaller.sh --purge` per rimuovere anche `~/.config/OpenSimWheel`).
 
 ### Avvio del Core Nativo C++20 (`./avvia_cpp.sh`)
-Oltre al bridge in Python, puoi avviare il core deterministico **C++20** con l'interfaccia leggera **Dear ImGui Motorsport Pit-Wall** (~0,1% di CPU a riposo) tramite `./avvia_cpp.sh`:
+Puoi avviare il core deterministico **C++20** con l'interfaccia leggera **Dear ImGui Motorsport Pit-Wall** (~0,1% di CPU a riposo) tramite `./avvia_cpp.sh`:
 1. **Rilevamento automatico:** Lascia vuote le caselle IP/Porta nella finestra iniziale (oppure usa i valori precompilati rilevati automaticamente) per agganciare l'IP LAN/Wi-Fi locale del PC e la porta attiva del simulatore (`0.0.0.0`).
 2. **Routing Output Modulare:** Scegli dal menu a tendina se inviare la telemetria a tutte le uscite (**Auto / Tutte**), solo alla **Web Live Dash**, a un **Dispositivo UDP**, a un **Volante/LED USB HID** o a una **MCU Seriale**.
 

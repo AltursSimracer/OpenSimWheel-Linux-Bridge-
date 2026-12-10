@@ -1,6 +1,6 @@
 # User Guide — OpenSimWheel Hub v1.5.0 (Linux & Windows)
 
-Cross-platform **C++20** & Python **100Hz** telemetry bridge (with adaptive anti-stutter Wi-Fi pacing) for **Le Mans Ultimate (LMU)**, **rFactor 2 (rF2)**, **Assetto Corsa Competizione (ACC)**, **Assetto Corsa (AC)**, **Assetto Corsa EVO (ACE)**, **RaceRoom Racing Experience (RRRE)**, and **Project Motor Racing (PMR)**.
+Cross-platform **100% native C++20 100Hz** telemetry bridge (with adaptive anti-stutter Wi-Fi pacing) for **Le Mans Ultimate (LMU)**, **rFactor 2 (rF2)**, **Assetto Corsa Competizione (ACC)**, **Assetto Corsa (AC)**, **Assetto Corsa EVO (ACE)**, **RaceRoom Racing Experience (RRRE)**, and **Project Motor Racing (PMR)**.
 
 Routes real-time telemetry (**RPM, shift LEDs, gears, speed, fuel & remaining laps, Battery / ERS / KERS SoC with Deploy/Regen status, TC, ABS, Brake Bias, FIA flags, 3-zone IMO tyre temps, pressures, wear, and lap/sector times**) to:
 - **Wi-Fi / UDP Steering Wheels & DDU Displays** supporting the F1 2020/2023 UDP standard (`port 20777` — including Thrustmaster SF1000, custom ESP32/VoCore wheels, and mobile/tablet apps like SimHub, SimDashboard, DashPanel, RS Dash).
@@ -18,7 +18,7 @@ Routes real-time telemetry (**RPM, shift LEDs, gears, speed, fuel & remaining la
 4. To uninstall while keeping settings, run `~/.local/share/OpenSimWheel/uninstaller.sh` (or `./uninstaller.sh --purge` to remove `~/.config/OpenSimWheel` as well).
 
 ### Launching the Native C++20 Core (`./avvia_cpp.sh`)
-Alongside the Python bridge, you can launch the deterministic **C++20 core** with the lightweight **Dear ImGui Motorsport Pit-Wall** GUI (~0.1% idle CPU) via `./avvia_cpp.sh`:
+You can launch the deterministic **C++20 core** with the lightweight **Dear ImGui Motorsport Pit-Wall** GUI (~0.1% idle CPU) via `./avvia_cpp.sh`:
 1. **Auto-Detection:** Leave IP/Port entries blank in the startup dialog (or rely on pre-filled auto-detected values) to automatically bind your PC LAN/Wi-Fi IP and active simulator port (`0.0.0.0`).
 2. **Modular Output Routing:** Select from the dropdown whether to route telemetry to all outputs (**Auto / All**), **Web Live Dash only**, a **UDP Device**, a **USB HID Wheel/LEDs**, or a **Serial MCU**.
 

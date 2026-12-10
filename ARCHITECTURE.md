@@ -16,12 +16,12 @@
 
 ### 2. Cross-Platform Simulator Readers (Linux & Windows)
 - **Native Windows 10/11 Shared Memory Readers:** Directly reads Windows Shared Memory blocks for **LMU, rF2, ACC, AC, ACE, RRRE**, and **PMR** with zero Python or external plugin dependencies.
-- **Linux Shared Memory Proton Bridges (`bridges/*_bridge.py` & `scripts/setup_*_proton.sh`):** Lightweight Windows embeddable Python senders (`*_shm_sender.py`) run inside the active `wineserver` context for **AC, ACC, ACE, and RRRE**, reading `Local\acpmf_*`, `Local\acevo_pmf_*`, or `Local\$R3E` via `mmap` and forwarding compact binary frames over localhost UDP (`9001`, `9003`, `9005`, `9007`).
+- **Linux Shared Memory Proton Senders (`scripts/proton_shm/*_shm_sender.py` & `scripts/setup_*_proton.sh`):** Lightweight internal Wine/Proton Shared Memory readers run inside the active `wineserver` context for **LMU, AC, ACC, ACE, and RRRE**, reading Windows memory mappings (`LMU_Data`, `Local\acpmf_*`, `Local\acevo_pmf_*`, `Local\$R3E`) and forwarding compact binary frames over localhost UDP (`9001`, `9003`, `9005`, `9007`, `9009`) to the C++20 hub.
 - **Linux DLL-Free Native Memory & REST Scanners (`rF2` & `LMU`):** Reads engine RPM, gears, hybrid energy, and 4-wheel IMO/wear/pressure blocks directly from the Wine process address space via Linux `process_vm_readv` combined with the game's local REST API (`5397` / `6397`).
 - **Universal UDP Auto-Sniffer (`0.0.0.0`):** Listens simultaneously on `127.0.0.1` and physical LAN interfaces to auto-detect active simulator ports, including native UDP telemetry from **Project Motor Racing (PMR)** (`port 7576`).
 
-### 3. Legacy Python Hub, Deployment & Build Scripts
-- **Python Hub & Auto-Healer (`OpenSimWheel_Linux_Bridge.py`):** Full fallback Python implementation with automatic NIC IP detection, subnet scanning, and `config.ini` / `osw_bridge.ini` validation.
+### 3. Deployment, Self-Healing Vault & Build Scripts
+- **Build, Installer & Self-Healing Vault (`avvia_cpp.sh`, `installer.sh`, `gestisci_vault.sh`):** Automated CMake C++20 release compilation, desktop integration, and AES-256 PIN-protected Golden Vault backup & restore.
 - **Cross-Platform Build & Installation:**
   - **Linux:** `./avvia_cpp.sh` for instant CMake Release compilation and launch, plus multilingual Zenity `installer.sh` / `uninstaller.sh` and Proton bridge setup scripts (`setup_ac_proton.sh`, `setup_acc_proton.sh`, `setup_ace_proton.sh`, `setup_rrre_proton.sh`).
   - **Windows 10/11:** One-command automated toolchain setup (`Git`, `CMake`, `MSVC BuildTools`) and Release build via `install_windows.ps1`.
