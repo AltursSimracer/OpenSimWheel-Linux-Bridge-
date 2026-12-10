@@ -105,6 +105,8 @@ while True:
         flg_b = struct.unpack_from("<i", buf, 896)[0] if len(buf) >= 900 else 0
         tc_set = struct.unpack_from("<i", buf, 1476)[0] if len(buf) >= 1480 else 0
         abs_set = struct.unpack_from("<i", buf, 1484)[0] if len(buf) >= 1488 else 0
+        if not (0 <= tc_set <= 15): tc_set = 0
+        if not (0 <= abs_set <= 15): abs_set = 0
         bb_rear = struct.unpack_from("<f", buf, 1556)[0] if len(buf) >= 1560 else 0.0
         w_fl, w_fr, w_rl, w_rr = struct.unpack_from("<ffff", buf, 1652)
         t_fl, t_fr, t_rl, t_rr = struct.unpack_from("<ffff", buf, 1748)

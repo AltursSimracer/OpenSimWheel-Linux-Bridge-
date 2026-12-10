@@ -34,15 +34,15 @@
   .speed-row { display: flex; justify-content: space-around; align-items: baseline; border-top: 1px solid var(--border); padding-top: 6px; margin-top: 4px; }
   .big-metric { font-size: 1.9rem; font-weight: 800; font-variant-numeric: tabular-nums; }
   .unit { font-size: 0.72rem; color: var(--muted); font-weight: 700; margin-left: 3px; }
-  .tyre-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tyre-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .tyre-card { background: #0a0d12; border: 1px solid #1e2530; border-radius: 6px; padding: 6px; }
   .tyre-head { display: flex; justify-content: space-between; font-size: 0.72rem; font-weight: 800; color: var(--muted); }
   .tyre-psi { color: var(--cyan); font-size: 0.88rem; font-weight: 800; }
   .imo-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin: 5px 0; }
   .imo-cell { text-align: center; padding: 4px 2px; border-radius: 3px; font-size: 0.82rem; font-weight: 800; background: #163222; color: #fff; font-variant-numeric: tabular-nums; }
   .tyre-foot { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--muted); font-weight: 700; }
-  .elec-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  .elec-pill { background: #0a0d12; border: 1px solid var(--border); border-radius: 6px; padding: 6px 4px; text-align: center; }
+  .elec-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .elec-pill { min-width: 0; overflow: hidden; background: #0a0d12; border: 1px solid var(--border); border-radius: 6px; padding: 6px 4px; text-align: center; }
   .elec-lbl { font-size: 0.65rem; font-weight: 800; color: var(--muted); }
   .elec-val { font-size: 1.25rem; font-weight: 900; color: var(--text); font-variant-numeric: tabular-nums; }
   .tc-c { color: #38bdf8; } .abs-c { color: #fbbf24; } .bb-c { color: #f87171; }

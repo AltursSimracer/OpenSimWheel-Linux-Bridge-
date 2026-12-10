@@ -42,6 +42,12 @@ struct DashState {
     int ers_charging{0};
     int ers_mode{0};
 
+    bool pxn_manual_active{false};
+    int pxn_manual_tc{2};
+    int pxn_manual_abs{1};
+    double pxn_manual_bb{56.5};
+    int pxn_manual_drs{0};
+
     int drs{0};
     int drs_avail{0};
     int engine_temp{0};

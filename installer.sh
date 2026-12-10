@@ -39,12 +39,12 @@ if [ -f "$ROOT_PKG/osw_bridge.ini" ] && [ ! -f "$CONFIG_DIR/osw_bridge.ini" ]; t
     cp "$ROOT_PKG/osw_bridge.ini" "$CONFIG_DIR/osw_bridge.ini"
 fi
 
-# 3. Creazione voce menu e icona Desktop (v1.6.0 universale)
+# 3. Creazione voce menu e icona Desktop (v1.6.2 universale)
 rm -f "$APP_DIR/opensimwheel.desktop"
 DESKTOP_FILE="$APP_DIR/opensimwheel-linux.desktop"
 cat << EOD > "$DESKTOP_FILE"
 [Desktop Entry]
-Version=1.6.0
+Version=1.6.2
 Type=Application
 Name=OpenSimWheel Hub
 Comment=Universal Telemetry Bridge for Sim-Racing Wheels, Wi-Fi Displays & Web LiveDash
@@ -65,7 +65,7 @@ fi
 
 update-desktop-database "$APP_DIR" 2>/dev/null || true
 
-echo "[OK] OpenSimWheel Linux v1.6.0 installato in $INSTALL_DIR"
+echo "[OK] OpenSimWheel Linux v1.6.2 installato in $INSTALL_DIR"
 
 # 4. Configurazione Simulatori Proton & Ottimizzazione Kernel (Zenity 5 lingue + Fallback)
 LANG_CODE="${LANG:0:2}"
@@ -91,7 +91,7 @@ EOF
 if command -v zenity >/dev/null 2>&1; then
     case "$LANG_CODE" in
         it)
-            TITLE="Configurazione Simulatori - OpenSimWheel Hub v1.6.0"
+            TITLE="Configurazione Simulatori - OpenSimWheel Hub v1.6.2"
             TEXT="Installazione completata!\n\n• LMU, rFactor 2 e PMR: pronti subito (100% nativi, zero plugin).\n• Seleziona i simulatori Proton da configurare automaticamente:"
             COL_SEL="Attiva"
             COL_SIM="Simulatore"
@@ -105,7 +105,7 @@ if command -v zenity >/dev/null 2>&1; then
             KERNEL_OK="[OK] Parametri Kernel Shared Memory applicati (/etc/sysctl.d/99-opensimwheel-shm.conf)"
             ;;
         de)
-            TITLE="Simulator-Einrichtung - OpenSimWheel Hub v1.6.0"
+            TITLE="Simulator-Einrichtung - OpenSimWheel Hub v1.6.2"
             TEXT="Installation abgeschlossen!\n\n• LMU, rFactor 2 und PMR: Sofort einsatzbereit (100% nativ, ohne Plugins).\n• Wähle die Proton-Simulatoren für die automatische Einrichtung:"
             COL_SEL="Aktiv"
             COL_SIM="Simulator"
@@ -119,7 +119,7 @@ if command -v zenity >/dev/null 2>&1; then
             KERNEL_OK="[OK] Kernel Shared-Memory-Parameter angewendet (/etc/sysctl.d/99-opensimwheel-shm.conf)"
             ;;
         fr)
-            TITLE="Configuration Simulateurs - OpenSimWheel Hub v1.6.0"
+            TITLE="Configuration Simulateurs - OpenSimWheel Hub v1.6.2"
             TEXT="Installation terminée !\n\n• LMU, rFactor 2 et PMR : prêts immédiatement (100% natif, sans plugin).\n• Sélectionnez les simulateurs Proton à configurer automatiquement :"
             COL_SEL="Activer"
             COL_SIM="Simulateur"
@@ -132,7 +132,7 @@ if command -v zenity >/dev/null 2>&1; then
             KERNEL_OK="[OK] Paramètres noyau appliqués (/etc/sysctl.d/99-opensimwheel-shm.conf)"
             ;;
         es)
-            TITLE="Configuración de Simuladores - OpenSimWheel Hub v1.6.0"
+            TITLE="Configuración de Simuladores - OpenSimWheel Hub v1.6.2"
             TEXT="¡Instalación completada!\n\n• LMU, rFactor 2 y PMR: listos de inmediato (100% nativos, sin plugins).\n• Selecciona los simuladores Proton a configurar automáticamente:"
             COL_SEL="Activar"
             COL_SIM="Simulador"
@@ -145,7 +145,7 @@ if command -v zenity >/dev/null 2>&1; then
             KERNEL_OK="[OK] Parámetros del kernel aplicados (/etc/sysctl.d/99-opensimwheel-shm.conf)"
             ;;
         *)
-            TITLE="Simulator Setup - OpenSimWheel Hub v1.6.0"
+            TITLE="Simulator Setup - OpenSimWheel Hub v1.6.2"
             TEXT="Installation complete!\n\n• LMU, rFactor 2 & PMR: ready out-of-the-box (100% native, zero plugins).\n• Select the Proton simulators to configure automatically:"
             COL_SEL="Enable"
             COL_SIM="Simulator"
@@ -241,4 +241,9 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="36e6", ATTR{idProduct}=="4003", MODE="0666", 
 UDEV
     sudo udevadm control --reload-rules 2>/dev/null || true
     sudo udevadm trigger 2>/dev/null || true
+fi
+
+if command -v firewall-cmd >/dev/null 2>&1 && systemctl is-active --quiet firewalld 2>/dev/null; then
+    sudo firewall-cmd --add-port=7576/udp --add-port=9000/udp --add-port=8080/tcp --add-port=20777/udp --add-port=20778/udp --permanent >/dev/null 2>&1 || true
+    sudo firewall-cmd --reload >/dev/null 2>&1 || true
 fi

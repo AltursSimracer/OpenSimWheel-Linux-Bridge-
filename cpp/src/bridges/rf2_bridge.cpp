@@ -705,6 +705,7 @@ namespace osw {
         dash_state.abs = abs_rf2;
         dash_state.bias = bb_rf2;
         dash_state.brake_bias = bb_rf2;
+        dash_state.drs = (rf2_json_num(player_json, "rearFlapActivated", 0.0) > 0.5) ? 1 : 0;
         dash_state.gear = gear_str;
         dash_state.speed = speed_kmh;
         dash_state.rpm = rpm;

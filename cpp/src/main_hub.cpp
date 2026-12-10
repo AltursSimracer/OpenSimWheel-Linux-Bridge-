@@ -31,6 +31,9 @@
 #ifndef _WIN32
 #include <glob.h>
 #include <unistd.h>
+#include <fcntl.h>
+#include <poll.h>
+#include <linux/joystick.h>
 #endif
 
 namespace fs = std::filesystem;
@@ -225,6 +228,24 @@ int main(int argc, char* argv[]) {
         return 0;
     }
 
+    if (bridge_cfg.get_int("HUB_SETTINGS", "auto_apri_livedash", 0) != 0 &&
+        lcfg.output_mode.find("Solo UDP") == std::string::npos &&
+        lcfg.output_mode.find("Solo USB") == std::string::npos &&
+        lcfg.output_mode.find("UDP Only") == std::string::npos &&
+        lcfg.output_mode.find("USB Only") == std::string::npos) {
+        std::string dash_url = "http://127.0.0.1:" + std::to_string(web_port) + "/";
+        std::thread([dash_url]() {
+            std::this_thread::sleep_for(std::chrono::milliseconds(400));
+#ifdef _WIN32
+            std::string cmd = "start \"\" \"" + dash_url + "\"";
+            (void)std::system(cmd.c_str());
+#else
+            std::string cmd = "(gio open \"" + dash_url + "\" || /usr/bin/firefox --new-window \"" + dash_url + "\" || xdg-open \"" + dash_url + "\") >/dev/null 2>&1 &";
+            (void)std::system(cmd.c_str());
+#endif
+        }).detach();
+    }
+
     lingua = lcfg.lingua;
     ip_nic = lcfg.ip_nic;
     ip_display = lcfg.ip_display;
@@ -271,8 +292,88 @@ int main(int argc, char* argv[]) {
     }
 
     std::jthread gui_thread([&]() {
-        osw::run_racing_status_window(lcfg, testi, web_port, dash_state, dash_mtx, g_running);
+        osw::run_racing_status_window(lcfg, testi, web_port, web_server, dash_state, dash_mtx, g_running);
     });
+
+    std::atomic<bool> manual_override{false};
+    std::atomic<int> manual_tc{2};
+    std::atomic<int> manual_abs{1};
+    std::atomic<double> manual_bb{56.5};
+    std::atomic<int> manual_drs{0};
+
+#ifndef _WIN32
+    std::jthread wheel_rotary_thread([&](std::stop_token st) {
+        if (sim_mode == "LMU") return;
+        int js_fd = -1;
+        while (!st.stop_requested() && g_running.load(std::memory_order_acquire)) {
+            if (js_fd < 0) {
+                auto matches = expand_glob("/dev/input/by-id/usb-PXN_*-joystick");
+                for (const auto& m : matches) {
+                    if (m.find("-event-joystick") != std::string::npos) continue;
+                    js_fd = ::open(m.c_str(), O_RDONLY | O_NONBLOCK);
+                    if (js_fd >= 0) {
+                        std::cout << "[OSW] Manettini PXN collegati su: " << m << std::endl;
+                        break;
+                    }
+                }
+                if (js_fd < 0) {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+                    continue;
+                }
+            }
+            struct pollfd pfd{js_fd, POLLIN, 0};
+            int pr = ::poll(&pfd, 1, 200);
+            if (pr < 0) {
+                ::close(js_fd);
+                js_fd = -1;
+                continue;
+            }
+            if (pr == 0 || !(pfd.revents & POLLIN)) continue;
+
+            struct js_event ev{};
+            while (::read(js_fd, &ev, sizeof(ev)) == static_cast<ssize_t>(sizeof(ev))) {
+                uint8_t type = ev.type & ~JS_EVENT_INIT;
+                if (type == JS_EVENT_BUTTON && ev.value == 1) {
+                    std::lock_guard<std::mutex> lk(dash_mtx);
+                    if (!manual_override.load(std::memory_order_acquire)) {
+                        if (dash_state.tc > 0) manual_tc.store(dash_state.tc);
+                        if (dash_state.abs > 0) manual_abs.store(dash_state.abs);
+                        if (dash_state.brake_bias > 1.0) manual_bb.store(dash_state.brake_bias);
+                        else if (dash_state.bias > 1.0) manual_bb.store(dash_state.bias);
+                        manual_drs.store(dash_state.drs > 0 ? 1 : 0);
+                        manual_override.store(true, std::memory_order_release);
+                    }
+                    switch (ev.number) {
+                        case 28: manual_tc.store(std::max(0, manual_tc.load() - 1)); break;
+                        case 29: manual_tc.store(std::min(12, manual_tc.load() + 1)); break;
+                        case 30: {
+                            double nb = std::clamp(std::round((manual_bb.load() - 0.5) * 10.0) / 10.0, 45.0, 75.0);
+                            manual_bb.store(nb);
+                            break;
+                        }
+                        case 31: {
+                            double nb = std::clamp(std::round((manual_bb.load() + 0.5) * 10.0) / 10.0, 45.0, 75.0);
+                            manual_bb.store(nb);
+                            break;
+                        }
+                        case 36: manual_abs.store(std::max(0, manual_abs.load() - 1)); break;
+                        case 37: manual_abs.store(std::min(12, manual_abs.load() + 1)); break;
+                        case 4:
+                            manual_drs.store(manual_drs.load() > 0 ? 0 : 1);
+                            break;
+                        default: break;
+                    }
+                    dash_state.pxn_manual_active = true;
+                    dash_state.pxn_manual_tc = manual_tc.load();
+                    dash_state.pxn_manual_abs = manual_abs.load();
+                    dash_state.pxn_manual_bb = manual_bb.load();
+                    dash_state.pxn_manual_drs = manual_drs.load();
+                }
+            }
+        }
+        if (js_fd >= 0) ::close(js_fd);
+    });
+#endif
 
     osw::UdpSocket out_sock;
     if (!out_sock.bind(ip_nic, 0)) out_sock.bind("0.0.0.0", 0);
@@ -336,6 +437,7 @@ int main(int argc, char* argv[]) {
 
         if (sim_mode == "RF2") {
             rf2_bridge.tick(out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
+
             std::this_thread::sleep_for(std::chrono::milliseconds(8));
             continue;
         }
@@ -356,6 +458,7 @@ int main(int argc, char* argv[]) {
             else if (sim_mode == "ACC") acc_bridge.process_packet(rx_buf.data(), static_cast<size_t>(n), out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
             else if (sim_mode == "RRRE") rrre_bridge.process_packet(rx_buf.data(), static_cast<size_t>(n), out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
             else pmr_bridge.process_packet(rx_buf.data(), static_cast<size_t>(n), out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
+
         } else {
             if (sim_mode == "ACC") acc_bridge.process_packet(nullptr, 0, out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
             std::this_thread::sleep_for(std::chrono::milliseconds(8));

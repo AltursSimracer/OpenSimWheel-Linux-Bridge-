@@ -27,6 +27,15 @@ namespace osw {
 
         bool start(uint16_t port = 8080);
         void stop();
+        bool is_running() const { return running_.load(); }
+        void set_default_dash(const std::string& dash) {
+            std::lock_guard<std::mutex> lk(mtx_);
+            default_dash_ = dash;
+        }
+        std::string default_dash() const {
+            std::lock_guard<std::mutex> lk(mtx_);
+            return default_dash_;
+        }
 
     private:
         void accept_loop();
@@ -36,6 +45,7 @@ namespace osw {
         DashState& state_;
         std::mutex& mtx_;
         std::string web_dir_;
+        std::string default_dash_{"auto"};
         SocketHandle server_fd_{INVALID_SOCK};
         std::atomic<bool> running_{false};
         std::thread accept_thread_;

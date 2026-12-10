@@ -222,8 +222,8 @@ namespace osw {
             dash_state.tyre_press = {p_fl, p_fr, p_rl, p_rr};
             dash_state.tyre_wear = {static_cast<double>(life_fl), static_cast<double>(life_fr),
                 static_cast<double>(life_rl), static_cast<double>(life_rr)};
-                dash_state.tc = std::max(0, tc_v);
-                dash_state.abs = std::max(0, abs_v);
+                dash_state.tc = (tc_v >= 0 && tc_v <= 15) ? tc_v : 0;
+                dash_state.abs = (abs_v >= 0 && abs_v <= 15) ? abs_v : 0;
                 dash_state.bias = bb_v;
                 dash_state.brake_bias = bb_v;
                 dash_state.flag = flag_str;

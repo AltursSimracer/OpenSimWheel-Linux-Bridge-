@@ -134,7 +134,7 @@ while True:
             abs_out = 0
         elif _abs_f <= 1.0:
             abs_out = int(round(_abs_f * 10)) if _abs_f >= 0.15 else 1
-                      else:
+        else:
             abs_out = int(round(_abs_f))
 
         shm_stat.seek(0)

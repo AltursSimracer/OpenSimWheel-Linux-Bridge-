@@ -116,6 +116,11 @@ while True:
         shm_gfx.seek(0)
         g = shm_gfx.read(1400)
         completed_laps, position, i_cur_time, i_last_time, i_best_time = struct.unpack_from("<iiiii", g, 132)
+        if not (0 <= completed_laps <= 999): completed_laps = 0
+        if not (1 <= position <= 99): position = 1
+        if not (0 <= i_cur_time <= 36000000): i_cur_time = 0
+        if not (0 <= i_last_time <= 36000000): i_last_time = 0
+        if not (0 <= i_best_time <= 36000000): i_best_time = 0
         cur_sector, last_sector_ms = struct.unpack_from("<ii", g, 164)
         norm_spline, = struct.unpack_from("<f", g, 248)
         flag_id, = struct.unpack_from("<i", g, 1328)
@@ -161,7 +166,7 @@ while True:
             _clean_f(p_fl), _clean_f(p_fr), _clean_f(p_rl), _clean_f(p_rr),
             _clean_f(w_fl, 100.0), _clean_f(w_fr, 100.0), _clean_f(w_rl, 100.0), _clean_f(w_rr, 100.0),
             tc_out, abs_out,
-            _clean_f(bb_val), int(flag_id),
+            (_clean_f(bb_val) if 0.2 <= _clean_f(bb_val) <= 0.9 or 20.0 <= _clean_f(bb_val) <= 90.0 else 0.0), int(flag_id),
             _clean_f(ti_fl, 25.0), _clean_f(tm_fl, 25.0), _clean_f(to_fl, 25.0),
             _clean_f(ti_fr, 25.0), _clean_f(tm_fr, 25.0), _clean_f(to_fr, 25.0),
             _clean_f(ti_rl, 25.0), _clean_f(tm_rl, 25.0), _clean_f(to_rl, 25.0),

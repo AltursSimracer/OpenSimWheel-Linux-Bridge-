@@ -23,13 +23,15 @@ namespace osw {
                                    DashState& dash_state,
                                    std::mutex& dash_mtx,
                                    MultiProtocolRouter& router) {
-        if (!data || (len != 101 && len != 79 && len != 964)) return;
+        if (!data || len < 45) return;
+        const uint8_t pkt_id = data[0];
+        if (pkt_id > 2) return;
 
         double tempo = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
         float session_time = std::chrono::duration<float>(std::chrono::steady_clock::now() - start_mono_).count();
 
-        if (len == 101) {
-            float prog = read_unaligned<float>(data, 60);
+        if (pkt_id == 1 && len >= 60) {
+            float prog = read_unaligned<float>(data, len - 41);
             if (prog >= 0.0f && prog <= 1.0f) {
                 if (prev_progress_ > 0.85 && prev_progress_ <= 0.999 &&
                     prog >= 0.0001f && prog < 0.10f && vel_filtrata_ > 30.0) {
@@ -63,16 +65,17 @@ namespace osw {
             return;
         }
 
-        if (len == 79) {
-            float t_len = read_unaligned<float>(data, 56);
-            float t_air = read_unaligned<float>(data, 68);
-            float t_trk = read_unaligned<float>(data, 72);
+        if (pkt_id == 0 && len >= 45) {
+            float t_len = read_unaligned<float>(data, len - 23);
+            float t_air = read_unaligned<float>(data, len - 11);
+            float t_trk = read_unaligned<float>(data, len - 7);
             if (t_len > 500.0f && t_len < 30000.0f) track_len_m_ = static_cast<int>(std::round(t_len));
             if (t_air > -10.0f && t_air < 60.0f) air_temp_c_ = static_cast<int>(std::round(t_air));
             if (t_trk > -10.0f && t_trk < 80.0f) track_temp_c_ = static_cast<int>(std::round(t_trk));
             return;
         }
 
+        if (pkt_id != 2 || len < 964) return;
         uint8_t packet_type = *(data + 4);
         if (packet_type != 0) return;
 
@@ -194,9 +197,12 @@ namespace osw {
                 std::round((25.8 + std::max(0.0, dash_state.tyre_rl - 25.0) * 0.028) * 10.0) / 10.0,
                 std::round((25.8 + std::max(0.0, dash_state.tyre_rr - 25.0) * 0.028) * 10.0) / 10.0
             };
-            dash_state.tc = 2;
-            dash_state.abs = 1;
-            dash_state.bias = 56.5;
+            if (dash_state.brake_bias <= 0.1) {
+                dash_state.tc = 2;
+                dash_state.abs = 1;
+                dash_state.bias = 56.5;
+                dash_state.brake_bias = 56.5;
+            }
 
             dash_state.has_imo = false;
             dash_state.tyre_fl_imo = build_imo(dash_state.tyre_fl_imo, std::nullopt, dash_state.tyre_fl);
@@ -293,10 +299,11 @@ namespace osw {
         p7.m_header.m_packetId = 7;
         p7.m_header.m_sessionTime = session_time;
         p7.m_header.m_frameIdentifier = frame_id_;
-        p7.m_carStatusData.m_tractionControl = 2;
-        p7.m_carStatusData.m_antiLockBrakes = 1;
+        p7.m_carStatusData.m_tractionControl = 0;
+        p7.m_carStatusData.m_antiLockBrakes = 0;
         p7.m_carStatusData.m_fuelMix = 1;
         p7.m_carStatusData.m_frontBrakeBias = 50;
+        p7.m_carStatusData.m_drsAllowed = 0;
         p7.m_carStatusData.m_fuelInTank = static_cast<float>(fuel_in_tank);
         p7.m_carStatusData.m_fuelCapacity = static_cast<float>(fuel_capacity_);
         p7.m_carStatusData.m_fuelRemainingLaps = static_cast<float>(fuel_laps);

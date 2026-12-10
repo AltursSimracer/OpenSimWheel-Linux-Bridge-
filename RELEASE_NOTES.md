@@ -1,4 +1,11 @@
-# Release Notes — OpenSimWheel Hub v1.6.1
+# Release Notes — OpenSimWheel Hub v1.6.2
+
+## What's New in v1.6.2 (2026-12-10)
+
+- **General Release Bug & Regression Fix:** Fixed all regressions and cross-simulator stability issues from the previous release, restoring full telemetry, steering wheel LEDs, and Live Dash reliability across all 7 simulators (`LMU`, `PMR`, `rF2`, `AC`, `ACC`, `ACE`, `RRRE`).
+- **PXN GT ONE / VD10 Physical Rotary & DRS Support:** Direct Linux joystick integration for **TC (`BTN 28/29`)**, **Brake Bias (`BTN 30/31`)**, **ABS (`BTN 36/37`)**, and **DRS (`BTN 4`)** with zero-flicker atomic state serialization across `PMR`, `rF2`, `AC`, `ACC`, `ACE`, and `RRRE` (while keeping native game sync on `LMU`).
+- **Pit-Wall Live Dash Quick-Selector & Auto IP Detection:** Floating 20-second Live Dash launcher (`GT3 DDU`, `Hybrid Prototype`, `Formula`) with automatic Wi-Fi / LAN / Localhost URL detection and one-click copy/open for external tablets, phones, or secondary screens.
+- **Proton Shared Memory & HTTP Socket Hardening:** Added `SOCK_CLOEXEC` on port `8080` to prevent socket inheritance across simulator switches, sanitized Shared Memory registers for **Assetto Corsa EVO (`ACE`)** and **RaceRoom (`RRRE`)**, added dynamic shift-LED `max_rpm` auto-calibration on **ACE**, and locked GT3 Live Dash grid columns against layout jitter.
 
 ## What's New in v1.6.1 (2026-12-10)
 

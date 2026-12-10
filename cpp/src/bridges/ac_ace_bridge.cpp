@@ -101,6 +101,15 @@ void AcAceBridge::process_packet(const uint8_t* data, size_t len,
 
     int rpm = std::clamp(base.rpm, 0, 20000);
     int max_rpm = (base.max_rpm > 1000) ? std::clamp(base.max_rpm, 4000, 20000) : 8500;
+    if (sim_name == "ACE") {
+        static int ace_peak_rpm = 7000;
+        if (rpm == 0) {
+            ace_peak_rpm = 7000;
+        } else if (rpm > ace_peak_rpm) {
+            ace_peak_rpm = rpm;
+        }
+        max_rpm = ace_peak_rpm;
+    }
     int speed_kmh = std::clamp(static_cast<int>(std::round(base.speed_f)), 0, 380);
 
     int gear_display = 0;
@@ -117,14 +126,14 @@ void AcAceBridge::process_packet(const uint8_t* data, size_t len,
     }
 
     bool in_pausa = (rpm == 0);
-    int idle_rpm = 1200;
+    int idle_rpm = std::max(900, static_cast<int>(max_rpm * 0.16));
     int led_pct = 0;
     uint16_t led_bits = 0;
     bool in_fuorigiri = false;
 
     if (!in_pausa && max_rpm > idle_rpm) {
         double ratio_rpm = (rpm - idle_rpm) / static_cast<double>(max_rpm - idle_rpm);
-        led_pct = std::clamp(static_cast<int>((ratio_rpm / 0.93) * 100.0), 0, 100);
+        led_pct = std::clamp(static_cast<int>((ratio_rpm / 0.95) * 100.0), 0, 100);
         in_fuorigiri = (led_pct >= 100);
         if (in_fuorigiri) {
             bool lampeggio = (static_cast<int>(tempo * 18.0) % 2 == 0);

@@ -1,3 +1,4 @@
+#include "osw/web_server.hpp"
 #include "osw/racing_gui.hpp"
 #include "osw/net_scanner.hpp"
 #include "imgui.h"
@@ -111,7 +112,7 @@ namespace osw {
         GLFWwindow* window = glfwCreateWindow(win_w, win_h, "OpenSimWheel - Pit-Wall Launcher", nullptr, nullptr);
         if (!window) { glfwTerminate(); return false; }
         center_glfw_window(window, win_w, win_h);
-        glfwMakeContextCurrent(window);
+        glfwMakeContextCurrent(window); glfwSetWindowAttrib(window, GLFW_FLOATING, GLFW_TRUE);
         glfwSwapInterval(1);
 
         IMGUI_CHECKVERSION();
@@ -136,6 +137,7 @@ namespace osw {
             "Periferica USB HID (Volante/LED)",
             "Dispositivo Seriale (MCU/Arduino)"
         };
+
         int idx_out = 0;
         for (int i = 0; i < (int)output_modes.size(); ++i)
             if (output_modes[i] == out_cfg.output_mode) idx_out = i;
@@ -201,10 +203,16 @@ namespace osw {
                     ImGui::TableSetColumnIndex(0);
                     ImGui::TextColored(ImVec4(0.30f, 0.85f, 0.45f, 1.0f), "LiveDash Cablato (LAN)");
                     ImGui::TableSetColumnIndex(1);
-                    if (!ip_lan.empty())
+                    if (!ip_lan.empty()) {
                         ImGui::TextColored(ImVec4(0.30f, 0.85f, 0.45f, 1.0f), "http://%s:8080/", ip_lan.c_str());
-                    else
+                        if (ImGui::IsItemHovered()) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+                        if (ImGui::IsItemClicked()) {
+                            std::string u = "gio open \"http://" + ip_lan + ":8080/\" >/dev/null 2>&1 || setsid -f xdg-open \"http://" + ip_lan + ":8080/\" >/dev/null 2>&1";
+                            (void)std::system(u.c_str());
+                        }
+                    } else {
                         ImGui::TextDisabled("Non collegato");
+                    }
 
                     ImGui::TableNextRow();
                     ImGui::TableSetColumnIndex(0);
@@ -303,6 +311,7 @@ namespace osw {
         const LauncherConfig& active_cfg,
         const std::map<std::string, std::string>& testi,
         uint16_t web_port,
+        LiveDashServer& web_server,
         const DashState& dash_state,
         std::mutex& dash_mtx,
         std::atomic<bool>& g_running
@@ -312,11 +321,11 @@ namespace osw {
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
         glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
 
-        const int live_w = 560, live_h = 360;
+        const int live_w = 620, live_h = 520;
         GLFWwindow* window = glfwCreateWindow(live_w, live_h, "OpenSimWheel - Pit-Wall Live", nullptr, nullptr);
         if (!window) { glfwTerminate(); return; }
         center_glfw_window(window, live_w, live_h);
-        glfwMakeContextCurrent(window);
+        glfwMakeContextCurrent(window); glfwSetWindowAttrib(window, GLFW_FLOATING, GLFW_TRUE);
         glfwSwapInterval(1);
 
         IMGUI_CHECKVERSION();
@@ -328,8 +337,38 @@ namespace osw {
         ImGui_ImplGlfw_InitForOpenGL(window, true);
         ImGui_ImplOpenGL3_Init("#version 130");
 
+        std::string ip_wifi = osw::rileva_ip_wifi();
+        std::string ip_lan  = osw::rileva_ip_cablato();
+        std::string ip_pc   = osw::rileva_ip_pc();
+        std::string best_net_ip = !ip_wifi.empty() ? ip_wifi : (!ip_lan.empty() ? ip_lan : ip_pc);
+        std::string detected_disp = active_cfg.ip_display.empty()
+            ? osw::cerca_display_in_rete(best_net_ip)
+            : active_cfg.ip_display;
+
+        int selected_dash = 0;
+        if (active_cfg.sim_selezionato.find("PMR") != std::string::npos ||
+            active_cfg.sim_selezionato.find("ACC") != std::string::npos ||
+            active_cfg.sim_selezionato.find("(AC)") != std::string::npos ||
+            active_cfg.sim_selezionato.find("ACE") != std::string::npos ||
+            active_cfg.sim_selezionato.find("RRRE") != std::string::npos) {
+            selected_dash = 1;
+        } else if (active_cfg.sim_selezionato.find("LMU") != std::string::npos ||
+                   active_cfg.sim_selezionato.find("rF2") != std::string::npos) {
+            selected_dash = 2;
+        }
+
+        const char* dash_ids[]    = { "auto", "gt3", "hybrid", "classic", "timing" };
+        const char* dash_labels[] = { "AUTO", "GT3", "HYBRID", "CLASSIC", "TIMING" };
+        const char* dash_files[]  = { "", "livedash_gt3.html", "livedash_hybrid.html", "livedash_classic.html", "timing.html" };
+        web_server.set_default_dash(dash_ids[selected_dash]);
+
+        constexpr double kPanelTimeoutSec = 20.0;
+        bool show_dash_panel = true; glfwSetWindowAttrib(window, GLFW_FLOATING, GLFW_TRUE);
+        double panel_open_time = glfwGetTime();
+        std::string status_feedback;
+
         while (!glfwWindowShouldClose(window) && g_running.load()) {
-            glfwWaitEventsTimeout(0.25);
+            glfwWaitEventsTimeout(0.10);
 
             std::string gear = "N";
             int rpm = 0, max_rpm = 8500, speed = 0, ers_act = 0, ers_chg = 0;
@@ -362,7 +401,7 @@ namespace osw {
             auto it_title = testi.find("info_title");
             draw_racing_banner((it_title != testi.end()) ? it_title->second : "OSW Pit-Wall Active", active_cfg.sim_selezionato, rpm_ratio);
 
-            ImGui::BeginChild("##LiveBox", ImVec2(-1, 58), true);
+            ImGui::BeginChild("##LiveBox", ImVec2(-1, 56), true);
             if (ImGui::BeginTable("##LiveMetrics", 3, ImGuiTableFlags_SizingStretchSame)) {
                 auto centered_cell = [&](const char* lbl, const char* val, ImVec4 col) {
                     ImGui::TableNextColumn();
@@ -391,18 +430,115 @@ namespace osw {
                 char overlay[48];
                 std::snprintf(overlay, sizeof(overlay), "ERS / BAT: %.1f%%  [%s]", ers_pct, ers_act ? "DEPLOY" : (ers_chg ? "REGEN" : "READY"));
                 ImGui::PushStyleColor(ImGuiCol_PlotHistogram, bar_col);
-                ImGui::ProgressBar(frac, ImVec2(-1, 24.0f), overlay);
+                ImGui::ProgressBar(frac, ImVec2(-1, 22.0f), overlay);
                 ImGui::PopStyleColor();
             } else {
-                ImGui::ProgressBar(0.0f, ImVec2(-1, 24.0f), "ERS / KERS: NO HYBRID");
+                ImGui::ProgressBar(0.0f, ImVec2(-1, 22.0f), "ERS / KERS: NO HYBRID");
             }
 
             ImGui::Spacing();
-            std::string target_str = active_cfg.ip_display.empty() ? "Auto / Local" : (active_cfg.ip_display + ":" + std::to_string(active_cfg.porta_disp));
-            std::string porta_str = (active_cfg.porta_gioco == 0) ? "Auto-Sniffer UDP" : std::to_string(active_cfg.porta_gioco);
-            ImGui::Text("PC NIC:  %s", active_cfg.ip_nic.c_str());
-            ImGui::Text("Target:  %s", target_str.c_str());
-            ImGui::Text("Game UDP: %s   |   Web Dash: http://127.0.0.1:%u", porta_str.c_str(), web_port);
+
+            bool dash_on = web_server.is_running();
+            std::string full_net_url = "http://" + best_net_ip + ":" + std::to_string(web_port) + "/" + dash_files[selected_dash];
+            std::string full_loc_url = "http://127.0.0.1:" + std::to_string(web_port) + "/" + dash_files[selected_dash];
+
+            if (show_dash_panel) {
+                double elapsed = glfwGetTime() - panel_open_time;
+                double remaining = kPanelTimeoutSec - elapsed;
+                if (remaining <= 0.0) {
+                    show_dash_panel = false; glfwSetWindowAttrib(window, GLFW_FLOATING, GLFW_FALSE);
+                } else {
+                    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.075f, 0.125f, 0.185f, 1.00f));
+                    ImGui::BeginChild("##DashSelectorBox", ImVec2(-1, 156.0f), true);
+
+                    ImGui::TextColored(ImVec4(0.22f, 0.74f, 0.97f, 1.0f), "LIVE DASH (iPad / Telefono / 2° Monitor)");
+                    ImGui::SameLine(ImGui::GetContentRegionAvail().x - 135.0f);
+                    ImGui::TextDisabled("Auto-hide: %02ds", (int)std::ceil(remaining));
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton("X")) {
+                        show_dash_panel = false; glfwSetWindowAttrib(window, GLFW_FLOATING, GLFW_FALSE);
+                    }
+
+                    ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(0.22f, 0.74f, 0.97f, 0.75f));
+                    ImGui::ProgressBar(static_cast<float>(remaining / kPanelTimeoutSec), ImVec2(-1, 4.0f), "");
+                    ImGui::PopStyleColor();
+
+                    if (dash_on) {
+                        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.06f, 0.65f, 0.43f, 1.0f));
+                        if (ImGui::Button("DASH: ATTIVA (ON)", ImVec2(150.0f, 26.0f))) {
+                            web_server.stop();
+                            panel_open_time = glfwGetTime();
+                        }
+                        ImGui::PopStyleColor();
+                    } else {
+                        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.55f, 0.18f, 0.18f, 1.0f));
+                        if (ImGui::Button("DASH: SPENTA (OFF)", ImVec2(150.0f, 26.0f))) {
+                            web_server.start(web_port);
+                            web_server.set_default_dash(dash_ids[selected_dash]);
+                            panel_open_time = glfwGetTime();
+                        }
+                        ImGui::PopStyleColor();
+                    }
+                    ImGui::SameLine();
+                    ImGui::TextColored(ImVec4(0.30f, 0.85f, 0.45f, 1.0f), "%s", full_net_url.c_str());
+
+                    float chip_w = (ImGui::GetContentRegionAvail().x - 4.0f * 6.0f) / 5.0f;
+                    for (int i = 0; i < 5; ++i) {
+                        if (i > 0) ImGui::SameLine(0.0f, 6.0f);
+                        bool is_sel = (selected_dash == i);
+                        if (is_sel) {
+                            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.14f, 0.52f, 0.85f, 1.0f));
+                        } else {
+                            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.14f, 0.18f, 0.25f, 1.0f));
+                        }
+                        if (ImGui::Button(dash_labels[i], ImVec2(chip_w, 28.0f))) {
+                            selected_dash = i;
+                            panel_open_time = glfwGetTime();
+                            if (!web_server.is_running()) web_server.start(web_port);
+                            web_server.set_default_dash(dash_ids[selected_dash]);
+                            status_feedback = std::string("Dash selezionata: ") + dash_labels[i];
+                        }
+                        ImGui::PopStyleColor();
+                    }
+
+                    float act_w = (ImGui::GetContentRegionAvail().x - 8.0f) * 0.5f;
+                    if (ImGui::Button("APRI SU MONITOR / BROWSER", ImVec2(act_w, 26.0f))) {
+                        panel_open_time = glfwGetTime();
+                        if (!web_server.is_running()) web_server.start(web_port);
+                        web_server.set_default_dash(dash_ids[selected_dash]);
+                        std::string cmd = "gio open \"" + full_loc_url + "\" >/dev/null 2>&1 || firefox --new-window \"" + full_loc_url + "\" >/dev/null 2>&1 || setsid -f xdg-open \"" + full_loc_url + "\" >/dev/null 2>&1";
+                        (void)std::system(cmd.c_str());
+                        status_feedback = "Aperta nel browser!";
+                    }
+                    ImGui::SameLine(0.0f, 8.0f);
+                    if (ImGui::Button("COPIA URL (iPad / Telefono)", ImVec2(act_w, 26.0f))) {
+                        panel_open_time = glfwGetTime();
+                        ImGui::SetClipboardText(full_net_url.c_str());
+                        status_feedback = "URL copiato negli appunti!";
+                    }
+
+                    if (!status_feedback.empty()) {
+                        ImGui::TextColored(ImVec4(0.95f, 0.80f, 0.25f, 1.0f), "%s", status_feedback.c_str());
+                    }
+
+                    ImGui::EndChild();
+                    ImGui::PopStyleColor();
+                }
+            } else {
+                std::string target_str = detected_disp.empty() ? "Auto / Local" : (detected_disp + ":" + std::to_string(active_cfg.porta_disp));
+                std::string porta_str = (active_cfg.porta_gioco == 0) ? "Auto-Sniffer UDP" : std::to_string(active_cfg.porta_gioco);
+                ImGui::Text("Target UDP: %s  |  Game UDP: %s", target_str.c_str(), porta_str.c_str());
+                ImGui::Text("Rete LiveDash: %s  [%s]", full_net_url.c_str(), dash_on ? "ATTIVA" : "SPENTA");
+                if (ImGui::Button("CONFIGURA / SCEGLI LIVE DASH (iPad / Monitor)", ImVec2(-1, 30.0f))) {
+                    ip_wifi = osw::rileva_ip_wifi();
+                    ip_lan  = osw::rileva_ip_cablato();
+                    ip_pc   = osw::rileva_ip_pc();
+                    best_net_ip = !ip_wifi.empty() ? ip_wifi : (!ip_lan.empty() ? ip_lan : ip_pc);
+                    show_dash_panel = true; glfwSetWindowAttrib(window, GLFW_FLOATING, GLFW_TRUE);
+                    panel_open_time = glfwGetTime();
+                    status_feedback.clear();
+                }
+            }
 
             ImGui::Spacing();
             ImGui::Separator();

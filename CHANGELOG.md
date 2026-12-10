@@ -1,3 +1,9 @@
+## [v1.6.2] - 2026-12-10
+- **General Release Bug & Regression Fix**: Resolved all regressions and cross-simulator stability issues introduced in the previous release, restoring complete end-to-end compatibility across all 7 supported titles (`LMU`, `PMR`, `rF2`, `AC`, `ACC`, `ACE`, `RRRE`).
+- **Direct PXN GT ONE / VD10 Rotary & DRS Hardware Sync**: Native Linux joystick listener (`/dev/input/by-id/usb-PXN_*-joystick`) mapping physical encoders **TC (`BTN 28/29`)**, **Brake Bias (`BTN 30/31`)**, **ABS (`BTN 36/37`)**, and **DRS Toggle (`BTN 4`)** into zero-flicker atomic `DashState` fields (`pxn_manual_*`) across `PMR`, `rF2`, `AC`, `ACC`, `ACE`, and `RRRE` while preserving native game sync on `LMU`.
+- **Pit-Wall Live Dash Quick-Selector & IP Auto-Scanner**: Integrated 20-second floating Live Dash selector inside *Pit-Wall Live* (appears on top of fullscreen sims at launch, then auto-hides) with automatic Wi-Fi / LAN / Localhost IP detection and one-click browser launch / URL copy.
+- **Web Server `SOCK_CLOEXEC` & 7-Sim Shared Memory Hardening**: Prevented Proton/Wine child processes from inheriting HTTP port `8080`, sanitized out-of-range `acpmf_graphics` and `$R3E` registers (`ACE` & `RRRE`), added dynamic shift-LED `max_rpm` auto-calibration on `Assetto Corsa EVO`, native `rearFlapActivated` DRS on `rF2`, and fixed CSS Grid layout stability (`minmax(0, 1fr)`) in `livedash_gt3.html`.
+
 ## [v1.6.1] - 2026-12-10
 - **LMU Proton SHM Auto-Calibration**: Real-time offsets for TC (`idx-42`), ABS (`idx-40`), Engine Map (`idx-38`), and Brake Bias (`idx-132`) with automatic REST fallback verification.
 - **PXN GT ONE LEDs**: Instant Linux joystick throttle synchronization + Live Dash 40 Hz polling.

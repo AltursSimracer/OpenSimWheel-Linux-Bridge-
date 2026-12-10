@@ -39,10 +39,15 @@ namespace osw {
     }
 
     bool LiveDashServer::start(uint16_t port) {
+        if (running_.load()) return true;
 #ifdef _WIN32
         UdpSocket ensure_wsa;
 #endif
+        #ifdef SOCK_CLOEXEC
+        server_fd_ = ::socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+#else
         server_fd_ = ::socket(AF_INET, SOCK_STREAM, 0);
+#endif
         if (server_fd_ == INVALID_SOCK) return false;
 
         int opt = 1;
@@ -166,17 +171,17 @@ namespace osw {
            << "\"fuel\":" << state_.fuel << ","
            << "\"fuel_cap\":" << state_.fuel_cap << ","
            << "\"fuel_laps\":" << state_.fuel_laps << ","
-           << "\"tc\":" << state_.tc << ","
-           << "\"abs\":" << state_.abs << ","
-           << "\"bias\":" << state_.bias << ","
-           << "\"brake_bias\":" << state_.brake_bias << ","
+           << "\"tc\":" << (state_.pxn_manual_active ? state_.pxn_manual_tc : state_.tc) << ","
+           << "\"abs\":" << (state_.pxn_manual_active ? state_.pxn_manual_abs : state_.abs) << ","
+           << "\"bias\":" << (state_.pxn_manual_active ? state_.pxn_manual_bb : state_.bias) << ","
+           << "\"brake_bias\":" << (state_.pxn_manual_active ? state_.pxn_manual_bb : state_.brake_bias) << ","
            << "\"flag\":\"" << escape_json(state_.flag) << "\","
            << "\"ers\":" << state_.ers << ","
            << "\"battery_pct\":" << state_.ers << ","
            << "\"ers_active\":" << state_.ers_active << ","
            << "\"ers_charging\":" << state_.ers_charging << ","
            << "\"ers_mode\":" << state_.ers_mode << ","
-           << "\"drs\":" << state_.drs << ","
+           << "\"drs\":" << (state_.pxn_manual_active ? state_.pxn_manual_drs : state_.drs) << ","
            << "\"drs_avail\":" << state_.drs_avail << ","
            << "\"engine_temp\":" << state_.engine_temp << ","
            << "\"tyre_fl\":" << state_.tyre_fl << ","
@@ -202,7 +207,7 @@ namespace osw {
            << "\"vs_session_best\":" << serialize_delta(state_.delta_best) << ","
            << "\"vs_external_ref\":" << serialize_delta(state_.delta_ext)
            << "},"
-           << "\"cur_lap\":" << state_.cur_lap << "," << "\"best_lap\":" << state_.best_lap << "," 
+           << "\"cur_lap\":" << state_.cur_lap << "," << "\"best_lap\":" << state_.best_lap << ","
            << "\"last_lap\":" << state_.last_lap << ","
            << "\"lap\":" << state_.lap << ","
            << "\"pos\":" << state_.pos << ","
@@ -268,7 +273,15 @@ namespace osw {
             std::string fname = "livedash_hybrid.html";
             {
                 std::lock_guard<std::mutex> lk(mtx_);
-                if (!state_.sim.empty() && state_.ers <= 0.1 &&
+                if (default_dash_ == "gt3") {
+                    fname = "livedash_gt3.html";
+                } else if (default_dash_ == "hybrid") {
+                    fname = "livedash_hybrid.html";
+                } else if (default_dash_ == "classic") {
+                    fname = "livedash_classic.html";
+                } else if (default_dash_ == "timing") {
+                    fname = "timing.html";
+                } else if (!state_.sim.empty() && state_.ers <= 0.1 &&
                     state_.sim.find("Le Mans") == std::string::npos &&
                     state_.sim.find("LMU") == std::string::npos &&
                     state_.sim.find("rFactor") == std::string::npos &&

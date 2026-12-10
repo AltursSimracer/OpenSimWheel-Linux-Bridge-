@@ -7,6 +7,7 @@
 #include <mutex>
 #include "osw/ini_config.hpp"
 #include "osw/output_router.hpp"
+#include "osw/web_server.hpp"
 
 namespace osw {
 
@@ -33,6 +34,7 @@ namespace osw {
         const LauncherConfig& active_cfg,
         const std::map<std::string, std::string>& testi,
         uint16_t web_port,
+        LiveDashServer& web_server,
         const DashState& dash_state,
         std::mutex& dash_mtx,
         std::atomic<bool>& g_running
