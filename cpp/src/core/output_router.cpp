@@ -19,6 +19,7 @@
     #include <dirent.h>
     #include <sys/ioctl.h>
     #include <linux/hidraw.h>
+    #include <linux/joystick.h>
 #endif
 
 namespace osw {
@@ -217,6 +218,56 @@ namespace osw {
         return pxn_hid_fd_;
 #endif
     }
+    
+#ifndef _WIN32
+    static double read_linux_throttle_pct() {
+        static int js_fd = -1;
+        static double throttle_pct = 0.0;
+        static auto last_scan = std::chrono::steady_clock::now() - std::chrono::seconds(10);
+        auto now = std::chrono::steady_clock::now();
+
+        if (js_fd < 0 && std::chrono::duration_cast<std::chrono::seconds>(now - last_scan).count() >= 2) {
+            last_scan = now;
+            for (int i = 0; i < 8; ++i) {
+                std::string name_path = "/sys/class/input/js" + std::to_string(i) + "/device/name";
+                std::ifstream nf(name_path);
+                std::string dev_name;
+                if (nf && std::getline(nf, dev_name)) {
+                    if (dev_name.find("Pedal") != std::string::npos || dev_name.find("pedal") != std::string::npos || dev_name.find("Thrustmaster") != std::string::npos) {
+                        std::string dev_path = "/dev/input/js" + std::to_string(i);
+                        int fd = ::open(dev_path.c_str(), O_RDONLY | O_NONBLOCK);
+                        if (fd >= 0) {
+                            js_fd = fd;
+                            throttle_pct = 0.0;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (js_fd >= 0) {
+            struct js_event ev{};
+            while (true) {
+                ssize_t n = ::read(js_fd, &ev, sizeof(ev));
+                if (n == sizeof(ev)) {
+                    if ((ev.type & ~JS_EVENT_INIT) == JS_EVENT_AXIS && ev.number == 0) {
+                        throttle_pct = std::clamp((static_cast<double>(ev.value) + 32767.0) / 65534.0, 0.0, 1.0);
+                    }
+                } else {
+                    if (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK) {
+                        ::close(js_fd);
+                        js_fd = -1;
+                        throttle_pct = 0.0;
+                    }
+                    break;
+                }
+            }
+        }
+        return throttle_pct;
+    }
+#endif
+
     void MultiProtocolRouter::send_pxn_gt_one_leds(const DashState& dash_state) {
         static auto last_led_send = std::chrono::steady_clock::now() - std::chrono::milliseconds(100);
         auto now = std::chrono::steady_clock::now();
@@ -240,9 +291,18 @@ namespace osw {
         }
 #endif
 
-        double pct = (dash_state.led_pct > 0)
-            ? (static_cast<double>(dash_state.led_pct) / 100.0)
-            : ((dash_state.max_rpm > 0 && dash_state.rpm > 0) ? ((static_cast<double>(dash_state.rpm) / dash_state.max_rpm - 0.28) / 0.49) : 0.0);
+        double pct = 0.0;
+#ifndef _WIN32
+        double pedal_pct = read_linux_throttle_pct();
+        if (pedal_pct > 0.01) {
+            pct = pedal_pct;
+        } else
+#endif
+        if (dash_state.led_pct > 0) {
+            pct = static_cast<double>(dash_state.led_pct) / 100.0;
+        } else if (dash_state.max_rpm > 0 && dash_state.rpm > 0) {
+            pct = (static_cast<double>(dash_state.rpm) / dash_state.max_rpm - 0.28) / 0.49;
+        }
         pct = std::clamp(pct, 0.0, 1.0);
 
         int active_leds = static_cast<int>(std::round(pct * 15.0));

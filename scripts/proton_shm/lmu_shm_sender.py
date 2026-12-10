@@ -21,6 +21,53 @@ def connect_lmu():
         ptr = k32.MapViewOfFile(hMap, 0x0004, 0, 0, 0)
     return bool(ptr)
 
+
+import urllib.request, json as _json
+
+_cal_done = False
+_off_tc, _off_abs, _off_map, _off_bb = -42, -40, -38, -132
+
+def auto_calibrate_offsets(raw, idx):
+    global _cal_done, _off_tc, _off_abs, _off_map, _off_bb
+    if _cal_done:
+        return
+    try:
+        req = urllib.request.urlopen("http://127.0.0.1:" + str(6397) + "/rest/garage/UIScreen/CarSetupOverview", timeout=0.35)
+        data = _json.loads(req.read().decode("utf-8", errors="ignore"))
+        def find_v(obj, keys):
+            if isinstance(obj, dict):
+                for k in keys:
+                    if k in obj and isinstance(obj[k], dict):
+                        v = obj[k].get("value")
+                        if isinstance(v, (int, float)): return int(round(v))
+                        sv = str(obj[k].get("stringValue", ""))
+                        try: return int(round(float(sv)))
+                        except Exception: pass
+                for v in obj.values():
+                    r = find_v(v, keys)
+                    if r is not None: return r
+            elif isinstance(obj, list):
+                for item in obj:
+                    r = find_v(item, keys)
+                    if r is not None: return r
+            return None
+
+        exp_tc = find_v(data, ["VM_TRACTIONCONTROLMAP", "VM_TRACTION_CONTROL"])
+        exp_abs = find_v(data, ["VM_ANTILOCKBRAKESYSTEMMAP", "VM_ANTILOCK_BRAKES"])
+        if exp_tc is not None and raw[idx + _off_tc] != exp_tc:
+            for cand in range(-80, -16, 2):
+                if raw[idx + cand] == exp_tc:
+                    _off_tc = cand
+                    break
+        if exp_abs is not None and raw[idx + _off_abs] != exp_abs:
+            for cand in range(-80, -16, 2):
+                if cand != _off_tc and raw[idx + cand] == exp_abs:
+                    _off_abs = cand
+                    break
+        _cal_done = True
+    except Exception:
+        pass
+
 def find_player_idx(raw):
     for idx in range(129000, 326000, 4):
         try:
@@ -60,9 +107,13 @@ while True:
         rear_bias, = struct.unpack_from("<d", raw, idx - 132)
         bat_frac, = struct.unpack_from("<d", raw, idx - 92)
         boost_tq, = struct.unpack_from("<d", raw, idx - 84)
+        auto_calibrate_offsets(raw, idx)
         boost_state = raw[idx - 44]
-        tc_val = raw[idx - 38]
-        abs_val = raw[idx - 32]
+        tc_val = raw[idx + _off_tc]
+        abs_val = raw[idx + _off_abs]
+        map_val = raw[idx + _off_map]
+        if boost_state == 0 and map_val > 0:
+            boost_state = 10 + map_val
         soc_pct, virt_en = struct.unpack_from("<ff", raw, idx - 20)
 
         yellow_state, = struct.unpack_from("<b", raw, 1761)

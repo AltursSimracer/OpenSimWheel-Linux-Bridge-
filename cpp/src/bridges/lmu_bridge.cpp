@@ -238,7 +238,7 @@ void LmuBridge::process_packet(const uint8_t* data, size_t len,
         else if (ers_pct > prev_ers_ + 0.008) ers_charging = 1;
     }
     prev_ers_ = ers_pct;
-    int ers_mode = ers_active ? 2 : (ers_pct > 0.0 ? 1 : 0);
+    int ers_mode = (pkt.boost_state >= 10) ? (pkt.boost_state - 10) : (ers_active ? 2 : (ers_pct > 0.0 ? 1 : 0));
 
     double front_bias = (pkt.rear_bias >= 0.15 && pkt.rear_bias <= 0.85)
                             ? std::round((1.0 - pkt.rear_bias) * 1000.0) / 10.0
