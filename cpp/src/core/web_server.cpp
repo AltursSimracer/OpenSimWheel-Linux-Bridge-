@@ -265,7 +265,17 @@ namespace osw {
         if (path == "/api/telemetry") {
             send_http(200, "application/json", build_telemetry_json());
         } else {
-            std::string fname = "livedash.html";
+            std::string fname = "livedash_hybrid.html";
+            {
+                std::lock_guard<std::mutex> lk(mtx_);
+                if (!state_.sim.empty() && state_.ers <= 0.1 &&
+                    state_.sim.find("Le Mans") == std::string::npos &&
+                    state_.sim.find("LMU") == std::string::npos &&
+                    state_.sim.find("rFactor") == std::string::npos &&
+                    state_.sim.find("RF2") == std::string::npos) {
+                    fname = "livedash_gt3.html";
+                }
+            }
             if (path == "/gt3" || path == "/gt3.html" || path == "/livedash_gt3.html") fname = "livedash_gt3.html";
             else if (path == "/hybrid" || path == "/hybrid.html" || path == "/livedash_hybrid.html") fname = "livedash_hybrid.html";
             else if (path == "/classic" || path == "/classic.html" || path == "/livedash_classic.html") fname = "livedash_classic.html";

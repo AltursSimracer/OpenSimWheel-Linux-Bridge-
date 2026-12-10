@@ -202,7 +202,7 @@ namespace osw {
                     ImGui::TextColored(ImVec4(0.30f, 0.85f, 0.45f, 1.0f), "LiveDash Cablato (LAN)");
                     ImGui::TableSetColumnIndex(1);
                     if (!ip_lan.empty())
-                        ImGui::TextColored(ImVec4(0.30f, 0.85f, 0.45f, 1.0f), "http://%s:8080/livedash_hybrid.html", ip_lan.c_str());
+                        ImGui::TextColored(ImVec4(0.30f, 0.85f, 0.45f, 1.0f), "http://%s:8080/", ip_lan.c_str());
                     else
                         ImGui::TextDisabled("Non collegato");
 
@@ -211,7 +211,7 @@ namespace osw {
                     ImGui::TextColored(ImVec4(0.35f, 0.78f, 1.0f, 1.0f), "LiveDash Wi-Fi (WLAN)");
                     ImGui::TableSetColumnIndex(1);
                     if (!ip_wlan.empty())
-                        ImGui::TextColored(ImVec4(0.35f, 0.78f, 1.0f, 1.0f), "http://%s:8080/livedash_hybrid.html", ip_wlan.c_str());
+                        ImGui::TextColored(ImVec4(0.35f, 0.78f, 1.0f, 1.0f), "http://%s:8080/", ip_wlan.c_str());
                     else
                         ImGui::TextDisabled("Non collegato");
                 }
