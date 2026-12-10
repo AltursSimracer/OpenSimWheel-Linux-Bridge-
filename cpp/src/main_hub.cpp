@@ -302,17 +302,26 @@ int main(int argc, char* argv[]) {
     std::atomic<int> manual_drs{0};
 
 #ifndef _WIN32
-    std::jthread wheel_rotary_thread([&](std::stop_token st) {
-        if (sim_mode == "LMU") return;
+    const std::string wheel_js_glob = cfg.get("CONTROLS", "wheel_js_glob", "/dev/input/by-id/usb-PXN_*-joystick");
+    const int btn_tc_dec = cfg.get_int("CONTROLS", "btn_tc_dec", 28);
+    const int btn_tc_inc = cfg.get_int("CONTROLS", "btn_tc_inc", 29);
+    const int btn_bb_dec = cfg.get_int("CONTROLS", "btn_bb_dec", 30);
+    const int btn_bb_inc = cfg.get_int("CONTROLS", "btn_bb_inc", 31);
+    const int btn_abs_dec = cfg.get_int("CONTROLS", "btn_abs_dec", 36);
+    const int btn_abs_inc = cfg.get_int("CONTROLS", "btn_abs_inc", 37);
+    const int btn_drs = cfg.get_int("CONTROLS", "btn_drs", 4);
+
+    std::jthread wheel_rotary_thread([&, wheel_js_glob, btn_tc_dec, btn_tc_inc, btn_bb_dec, btn_bb_inc, btn_abs_dec, btn_abs_inc, btn_drs](std::stop_token st) {
+        if (sim_mode == "LMU" || wheel_js_glob.empty()) return;
         int js_fd = -1;
         while (!st.stop_requested() && g_running.load(std::memory_order_acquire)) {
             if (js_fd < 0) {
-                auto matches = expand_glob("/dev/input/by-id/usb-PXN_*-joystick");
+                auto matches = expand_glob(wheel_js_glob);
                 for (const auto& m : matches) {
                     if (m.find("-event-joystick") != std::string::npos) continue;
                     js_fd = ::open(m.c_str(), O_RDONLY | O_NONBLOCK);
                     if (js_fd >= 0) {
-                        std::cout << "[OSW] Manettini PXN collegati su: " << m << std::endl;
+                        std::cout << "[OSW] Manettini volante collegati su: " << m << std::endl;
                         break;
                     }
                 }
@@ -334,6 +343,10 @@ int main(int argc, char* argv[]) {
             while (::read(js_fd, &ev, sizeof(ev)) == static_cast<ssize_t>(sizeof(ev))) {
                 uint8_t type = ev.type & ~JS_EVENT_INIT;
                 if (type == JS_EVENT_BUTTON && ev.value == 1) {
+                    int b = static_cast<int>(ev.number);
+                    if (b != btn_tc_dec && b != btn_tc_inc && b != btn_bb_dec && b != btn_bb_inc &&
+                        b != btn_abs_dec && b != btn_abs_inc && b != btn_drs) continue;
+
                     std::lock_guard<std::mutex> lk(dash_mtx);
                     if (!manual_override.load(std::memory_order_acquire)) {
                         if (dash_state.tc > 0) manual_tc.store(dash_state.tc);
@@ -343,26 +356,18 @@ int main(int argc, char* argv[]) {
                         manual_drs.store(dash_state.drs > 0 ? 1 : 0);
                         manual_override.store(true, std::memory_order_release);
                     }
-                    switch (ev.number) {
-                        case 28: manual_tc.store(std::max(0, manual_tc.load() - 1)); break;
-                        case 29: manual_tc.store(std::min(12, manual_tc.load() + 1)); break;
-                        case 30: {
-                            double nb = std::clamp(std::round((manual_bb.load() - 0.5) * 10.0) / 10.0, 45.0, 75.0);
-                            manual_bb.store(nb);
-                            break;
-                        }
-                        case 31: {
-                            double nb = std::clamp(std::round((manual_bb.load() + 0.5) * 10.0) / 10.0, 45.0, 75.0);
-                            manual_bb.store(nb);
-                            break;
-                        }
-                        case 36: manual_abs.store(std::max(0, manual_abs.load() - 1)); break;
-                        case 37: manual_abs.store(std::min(12, manual_abs.load() + 1)); break;
-                        case 4:
-                            manual_drs.store(manual_drs.load() > 0 ? 0 : 1);
-                            break;
-                        default: break;
-                    }
+                    if (b == btn_tc_dec) manual_tc.store(std::max(0, manual_tc.load() - 1));
+                    else if (b == btn_tc_inc) manual_tc.store(std::min(12, manual_tc.load() + 1));
+                    else if (b == btn_bb_dec) {
+                        double nb = std::clamp(std::round((manual_bb.load() - 0.5) * 10.0) / 10.0, 45.0, 75.0);
+                        manual_bb.store(nb);
+                    } else if (b == btn_bb_inc) {
+                        double nb = std::clamp(std::round((manual_bb.load() + 0.5) * 10.0) / 10.0, 45.0, 75.0);
+                        manual_bb.store(nb);
+                    } else if (b == btn_abs_dec) manual_abs.store(std::max(0, manual_abs.load() - 1));
+                    else if (b == btn_abs_inc) manual_abs.store(std::min(12, manual_abs.load() + 1));
+                    else if (b == btn_drs) manual_drs.store(manual_drs.load() > 0 ? 0 : 1);
+
                     dash_state.pxn_manual_active = true;
                     dash_state.pxn_manual_tc = manual_tc.load();
                     dash_state.pxn_manual_abs = manual_abs.load();
