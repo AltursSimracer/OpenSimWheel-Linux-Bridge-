@@ -103,3 +103,10 @@ La dashboard ibrida (`/hybrid`) integra un motore di calcolo **Live Delta a 100H
   - `PIT LANE`: Vettura nella corsia dei box.
   - `NESSUN REF CARICATO`: Nessun giro esterno salvato ancora per questa pista/auto.
 - **Predicted Lap Continuo:** Il tempo sul giro previsto (`PREDICTED LAP`) si aggiorna ad ogni centesimo di secondo. Se il giro viene invalidato, continua a scorrere colorandosi di **giallo** per non farti mai perdere il riferimento sul passo.
+
+
+## Backup Auto-Riparante Protetto da PIN (`gestisci_vault.sh`)
+
+Per mettere al sicuro la tua configurazione funzionante contro modifiche accidentali:
+- **Sigilla la versione corrente con il tuo PIN:** `./gestisci_vault.sh seal`
+- **Ripristina, ricompila e risincronizza Proton con il tuo PIN:** `./gestisci_vault.sh restore`

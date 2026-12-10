@@ -103,3 +103,10 @@ The Hybrid Live Dash (`/hybrid`) features a **100Hz Live Delta engine** (`DeltaT
   - `PIT LANE`: Car is inside the pit lane.
   - `NESSUN REF CARICATO` / `NO REF LOADED`: No external reference saved yet for this track/car combo.
 - **Continuous Predicted Lap:** `PREDICTED LAP` updates continuously every hundredth of a second. If a lap is invalidated, it keeps running in **yellow** so you never lose track of your live pace.
+
+
+## PIN-Protected Self-Healing Vault (`gestisci_vault.sh`)
+
+To protect your working build from accidental overwrites:
+- **Seal current build with your personal PIN:** `./gestisci_vault.sh seal`
+- **Restore, rebuild & re-sync Proton senders with your PIN:** `./gestisci_vault.sh restore`

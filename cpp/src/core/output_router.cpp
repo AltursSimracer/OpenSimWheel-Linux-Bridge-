@@ -294,11 +294,17 @@ namespace osw {
         double pct = 0.0;
 #ifndef _WIN32
         double pedal_pct = read_linux_throttle_pct();
-        if (pedal_pct > 0.01) {
-            pct = pedal_pct;
-        } else
+#else
+        double pedal_pct = 0.0;
 #endif
-        if (dash_state.led_pct > 0) {
+        bool in_neutral_or_idle = (dash_state.gear == "N" || dash_state.rpm <= 1200);
+        if (!in_neutral_or_idle && dash_state.led_pct > 0) {
+            pct = static_cast<double>(dash_state.led_pct) / 100.0;
+        } else if (!in_neutral_or_idle && dash_state.max_rpm > 0 && dash_state.rpm > 0) {
+            pct = (static_cast<double>(dash_state.rpm) / dash_state.max_rpm - 0.28) / 0.49;
+        } else if (pedal_pct > 0.01) {
+            pct = pedal_pct;
+        } else if (dash_state.led_pct > 0) {
             pct = static_cast<double>(dash_state.led_pct) / 100.0;
         } else if (dash_state.max_rpm > 0 && dash_state.rpm > 0) {
             pct = (static_cast<double>(dash_state.rpm) / dash_state.max_rpm - 0.28) / 0.49;

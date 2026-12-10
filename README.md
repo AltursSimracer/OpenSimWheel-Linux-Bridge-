@@ -1,4 +1,4 @@
-# OpenSimWheel Hub v1.6.0 (Linux & Windows)
+# OpenSimWheel Hub v1.6.1 (Linux & Windows)
 
 Cross-platform **C++20 & Python 100Hz Sim-Racing Telemetry Bridge** for **Linux** and **Windows 10/11**, supporting **Le Mans Ultimate (LMU)**, **rFactor 2 (rF2)**, **Assetto Corsa Competizione (ACC)**, **Assetto Corsa (AC)**, **Assetto Corsa EVO (ACE)**, **RaceRoom Racing Experience (RRRE)**, and **Project Motor Racing (PMR)**.
 
@@ -83,3 +83,18 @@ Routes real-time telemetry (**RPM, shift LEDs, gears, speed, fuel & remaining la
 
 [![Ko-fi](https://img.shields.io/badge/Support%20on-Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/alturs)
 [![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.me/Alturs329)
+
+---
+
+## Self-Healing Golden Vault (PIN-Protected Backup)
+
+To protect verified calibrations and local builds from accidental overwrites or game updates, **OpenSimWheel Hub v1.6.1** includes an AES-256 encrypted self-healing backup manager (`gestisci_vault.sh`):
+
+- **Seal current verified build with a personal PIN:**
+  ```bash
+  ./gestisci_vault.sh seal
+  ```
+- **Restore, rebuild & re-sync Proton SHM senders using your PIN:**
+  ```bash
+  ./gestisci_vault.sh restore
+  ```
