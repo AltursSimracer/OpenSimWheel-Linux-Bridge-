@@ -1,4 +1,4 @@
-# User Guide — OpenSimWheel Hub v1.5.0 (Linux & Windows)
+# User Guide — OpenSimWheel Hub v1.6.1 (Linux & Windows)
 
 Cross-platform **100% native C++20 100Hz** telemetry bridge (with adaptive anti-stutter Wi-Fi pacing) for **Le Mans Ultimate (LMU)**, **rFactor 2 (rF2)**, **Assetto Corsa Competizione (ACC)**, **Assetto Corsa (AC)**, **Assetto Corsa EVO (ACE)**, **RaceRoom Racing Experience (RRRE)**, and **Project Motor Racing (PMR)**.
 
