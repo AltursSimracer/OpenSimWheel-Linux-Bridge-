@@ -1,3 +1,9 @@
+## [v1.6.1] - 2026-12-10
+- **LMU Proton SHM Auto-Calibration**: Real-time offsets for TC (`idx-42`), ABS (`idx-40`), Engine Map (`idx-38`), and Brake Bias (`idx-132`) with automatic REST fallback verification.
+- **PXN GT ONE LEDs**: Instant Linux joystick throttle synchronization + Live Dash 40 Hz polling.
+- **Self-Healing PIN Vault (`gestisci_vault.sh`)**: AES-256 encrypted local backup to restore or seal verified builds.
+- **Clean Desktop Integration**: Single `Game` category entry in application menus.
+
 # Changelog - OpenSimWheel Hub
 
 ## v1.6.0 (2026-12-08)

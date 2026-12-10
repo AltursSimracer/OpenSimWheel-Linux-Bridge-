@@ -40,6 +40,7 @@ if [ -f "$ROOT_PKG/osw_bridge.ini" ] && [ ! -f "$CONFIG_DIR/osw_bridge.ini" ]; t
 fi
 
 # 3. Creazione voce menu e icona Desktop (v1.6.0 universale)
+rm -f "$APP_DIR/opensimwheel.desktop"
 DESKTOP_FILE="$APP_DIR/opensimwheel-linux.desktop"
 cat << EOD > "$DESKTOP_FILE"
 [Desktop Entry]
@@ -51,7 +52,7 @@ Exec=$INSTALL_DIR/avvia_cpp.sh
 Path=$INSTALL_DIR
 Icon=$INSTALL_DIR/web/zenity_simracing.png
 Terminal=false
-Categories=Game;Utility;
+Categories=Game;
 StartupNotify=true
 EOD
 
