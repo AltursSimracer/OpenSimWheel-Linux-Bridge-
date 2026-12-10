@@ -110,3 +110,10 @@ La dashboard ibrida (`/hybrid`) integra un motore di calcolo **Live Delta a 100H
 Per mettere al sicuro la tua configurazione funzionante contro modifiche accidentali:
 - **Sigilla la versione corrente con il tuo PIN:** `./gestisci_vault.sh seal`
 - **Ripristina, ricompila e risincronizza Proton con il tuo PIN:** `./gestisci_vault.sh restore`
+
+### Selezione Automatica della Live Dash (`http://<IP-PC>:8080/`)
+
+Aprendo l'indirizzo principale `http://<IP-PC>:8080/`, il server sceglie automaticamente la grafica ideale in base al simulatore attivo:
+- **Layout Hybrid / Prototipi (`livedash_hybrid.html`):** Caricato automaticamente per **Le Mans Ultimate (LMU)**, **rFactor 2 (rF2)** o vetture dotate di ERS / Batteria / Virtual Energy.
+- **Layout GT3 / Turismo (`livedash_gt3.html`):** Caricato automaticamente per **ACC**, **Assetto Corsa (AC)**, **Assetto Corsa EVO (ACE)**, **RaceRoom (RRRE)** e **Project Motor Racing (PMR)**.
+- **Selezione Manuale Diretta:** Puoi comunque forzare in qualsiasi momento una specifica grafica aprendo `/hybrid`, `/gt3`, `/classic` oppure `/timing`.

@@ -5,6 +5,7 @@
 - **Le Mans Ultimate (LMU) Real-Time SHM & Auto-Calibration:** Updated Proton Shared Memory offsets for live **Traction Control (`TC`)**, **ABS**, **Engine Map (`MAP`)**, and **Brake Bias (`BB`)**, with automatic REST-assisted offset verification (`127.0.0.1:6397`) and `map` broadcast in `OSW_OPEN_TELEMETRY_V1` UDP frames.
 - **PXN GT ONE Dual-Mode RPM & Pedal LEDs:** Drives the 15 top RGB LEDs from real engine RPM + shift flash while in gear, seamlessly switching to real-time Linux joystick throttle position (`evdev`/`js`) in neutral, pit lane, or fallback mode.
 - **Self-Healing PIN-Encrypted Golden Vault (`gestisci_vault.sh`):** Allows users to seal (`./gestisci_vault.sh seal`) and restore/recompile (`./gestisci_vault.sh restore`) their verified bridge configuration using a personal AES-256 PIN.
+- **Automatic Live Dash Selection (`http://<PC-IP>:8080/`):** Automatically serves `livedash_hybrid.html` for LMU/rF2/ERS vehicles and `livedash_gt3.html` for ACC/AC/ACE/RRRE/PMR, while keeping `/hybrid`, `/gt3`, `/classic`, and `/timing` direct routes.
 - **Clean Linux Desktop Launcher (`installer.sh`):** Single `Categories=Game;` entry without duplicate menu icons.
 
 ---

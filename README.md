@@ -98,3 +98,10 @@ To protect verified calibrations and local builds from accidental overwrites or 
   ```bash
   ./gestisci_vault.sh restore
   ```
+
+### Automatic Live Dash Selection (`http://<PC-IP>:8080/`)
+
+Opening the root URL `http://<PC-IP>:8080/` automatically selects the optimal dashboard layout for the active simulator:
+- **Hybrid / Prototype Layout (`livedash_hybrid.html`):** Automatically loaded for **Le Mans Ultimate (LMU)**, **rFactor 2 (rF2)**, or any vehicle equipped with ERS / Battery / Virtual Energy.
+- **GT3 / Touring Layout (`livedash_gt3.html`):** Automatically loaded for **ACC**, **Assetto Corsa (AC)**, **Assetto Corsa EVO (ACE)**, **RaceRoom (RRRE)**, and **Project Motor Racing (PMR)**.
+- **Manual Override URLs:** You can always open a specific layout directly via `/hybrid`, `/gt3`, `/classic`, or `/timing`.
