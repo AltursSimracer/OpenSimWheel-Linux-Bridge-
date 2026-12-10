@@ -1,8 +1,33 @@
 ## [v1.6.2] - 2026-12-10
-- **General Release Bug & Regression Fix**: Resolved all regressions and cross-simulator stability issues introduced in the previous release, restoring complete end-to-end compatibility across all 7 supported titles (`LMU`, `PMR`, `rF2`, `AC`, `ACC`, `ACE`, `RRRE`).
-- **Direct PXN GT ONE / VD10 Rotary & DRS Hardware Sync**: Native Linux joystick listener (`/dev/input/by-id/usb-PXN_*-joystick`) mapping physical encoders **TC (`BTN 28/29`)**, **Brake Bias (`BTN 30/31`)**, **ABS (`BTN 36/37`)**, and **DRS Toggle (`BTN 4`)** into zero-flicker atomic `DashState` fields (`pxn_manual_*`) across `PMR`, `rF2`, `AC`, `ACC`, `ACE`, and `RRRE` while preserving native game sync on `LMU`.
-- **Pit-Wall Live Dash Quick-Selector & IP Auto-Scanner**: Integrated 20-second floating Live Dash selector inside *Pit-Wall Live* (appears on top of fullscreen sims at launch, then auto-hides) with automatic Wi-Fi / LAN / Localhost IP detection and one-click browser launch / URL copy.
-- **Web Server `SOCK_CLOEXEC` & 7-Sim Shared Memory Hardening**: Prevented Proton/Wine child processes from inheriting HTTP port `8080`, sanitized out-of-range `acpmf_graphics` and `$R3E` registers (`ACE` & `RRRE`), added dynamic shift-LED `max_rpm` auto-calibration on `Assetto Corsa EVO`, native `rearFlapActivated` DRS on `rF2`, and fixed CSS Grid layout stability (`minmax(0, 1fr)`) in `livedash_gt3.html`.
+### Italiano (IT)
+- **Fix Bug Generale & Regressioni della Release:** Risolti tutti i bug di stabilità e le regressioni della release precedente, ripristinando la piena compatibilità telemetrica, LED volante e Live Dash su tutti e 7 i simulatori (`LMU`, `PMR`, `rF2`, `AC`, `ACC`, `ACE`, `RRRE`).
+- **Supporto Universale Manettini Rotativi & DRS (`config.ini [CONTROLS]`):** Listener joystick Linux nativo (`/dev/input/by-id/usb-PXN_*-joystick` di default, personalizzabile in `config.ini`) per **TC (`BTN 28/29`)**, **Brake Bias (`BTN 30/31`)**, **ABS (`BTN 36/37`)** e **DRS (`BTN 4`)** con stato atomico anti-sfarfallio su `PMR`, `rF2`, `AC`, `ACC`, `ACE` e `RRRE` (mantenendo la sincronizzazione nativa su `LMU`).
+- **Selettore Rapido Pit-Wall Live Dash & Scansione IP Automatica:** Finestra flottante a 20 secondi per scegliere la Live Dash (`GT3 DDU`, `Hybrid Prototype`, `Formula`), rilevamento automatico degli IP locali (Wi-Fi / LAN / Localhost) e apertura/copia URL in un clic.
+- **Hardening Socket HTTP (`SOCK_CLOEXEC`) & Shared Memory 7 Simulatori:** Impedita l'ereditarietà della porta `8080` ai processi figli Proton/Wine, sanitizzati i registri Shared Memory fuori scala su **ACE** e **RRRE**, aggiunta auto-calibrazione dinamica del limitatore `max_rpm` per i LED su **Assetto Corsa EVO**, supporto DRS nativo (`rearFlapActivated`) su **rF2** e griglia CSS bloccata su `livedash_gt3.html`.
+
+### English (EN)
+- **General Release Bug & Regression Fix:** Resolved all regressions and cross-simulator stability issues introduced in the previous release, restoring complete end-to-end compatibility across all 7 supported titles (`LMU`, `PMR`, `rF2`, `AC`, `ACC`, `ACE`, `RRRE`).
+- **Universal Wheel Rotary & DRS Hardware Sync (`config.ini [CONTROLS]`):** Native Linux joystick listener (`/dev/input/by-id/usb-PXN_*-joystick` default, customizable in `config.ini`) mapping physical encoders **TC (`BTN 28/29`)**, **Brake Bias (`BTN 30/31`)**, **ABS (`BTN 36/37`)**, and **DRS Toggle (`BTN 4`)** into zero-flicker atomic `DashState` fields across `PMR`, `rF2`, `AC`, `ACC`, `ACE`, and `RRRE` while preserving native game sync on `LMU`.
+- **Pit-Wall Live Dash Quick-Selector & IP Auto-Scanner:** 20-second floating Live Dash selector inside *Pit-Wall Live* with automatic Wi-Fi / LAN / Localhost IP detection and one-click browser launch / URL copy.
+- **Web Server `SOCK_CLOEXEC` & 7-Sim Shared Memory Hardening:** Prevented Proton/Wine child processes from inheriting HTTP port `8080`, sanitized out-of-range Shared Memory registers on **ACE** and **RRRE**, added dynamic shift-LED `max_rpm` auto-calibration on **Assetto Corsa EVO**, native `rearFlapActivated` DRS on **rF2**, and locked CSS Grid columns (`minmax(0, 1fr)`) in `livedash_gt3.html`.
+
+### Deutsch (DE)
+- **Allgemeiner Release-Bugfix & Regressionsbehebung:** Alle Stabilitätsprobleme und Regressionen der vorherigen Version wurden behoben; volle Telemetrie-, Lenkrad-LED- und Live-Dash-Kompatibilität auf allen 7 Simulatoren (`LMU`, `PMR`, `rF2`, `AC`, `ACC`, `ACE`, `RRRE`) wiederhergestellt.
+- **Universelle Drehregler- & DRS-Hardware-Synchronisation (`config.ini [CONTROLS]`):** Nativer Linux-Joystick-Listener (Standard PXN GT ONE / VD10, über `config.ini` für jedes Lenkrad anpassbar) für **TC**, **Brake Bias**, **ABS** und **DRS** ohne Flackern.
+- **Pit-Wall Live-Dash Schnellauswahl & Automatische IP-Erkennung:** 20-Sekunden-Overlay zur Auswahl des Dashboards (`GT3 DDU`, `Hybrid Prototype`, `Formula`) mit automatischer WLAN-/LAN-/Localhost-IP-Erkennung.
+- **`SOCK_CLOEXEC` & Shared-Memory-Härtung:** Verhindert das Blockieren von Port `8080` durch Proton/Wine-Kindprozesse, bereinigt ungültige Shared-Memory-Werte in **ACE** und **RRRE** und kalibriert Shift-LEDs in **Assetto Corsa EVO** automatisch.
+
+### Français (FR)
+- **Correction Générale des Bugs & Régressions :** Résolution complète des régressions de la version précédente avec compatibilité totale télémétrie, LED volant et Live Dash sur les 7 simulateurs (`LMU`, `PMR`, `rF2`, `AC`, `ACC`, `ACE`, `RRRE`).
+- **Synchronisation Matérielle Universelle des Encodeurs & DRS (`config.ini [CONTROLS]`) :** Écoute native du joystick Linux (PXN GT ONE / VD10 par défaut, personnalisable dans `config.ini`) pour **TC**, **Brake Bias**, **ABS** et **DRS** sans scintillement.
+- **Sélecteur Rapide Pit-Wall Live Dash & Détection IP Automatique :** Fenêtre flottante de 20 secondes pour choisir le tableau de bord (`GT3 DDU`, `Hybrid Prototype`, `Formula`) avec détection automatique des adresses IP Wi-Fi / LAN / Localhost.
+- **Sécurisation `SOCK_CLOEXEC` & Shared Memory :** Empêche les processus Proton/Wine d'hériter du port `8080`, assainit les registres Shared Memory sur **ACE** et **RRRE**, et calibre automatiquement les LED RPM sur **Assetto Corsa EVO**.
+
+### Español (ES)
+- **Corrección General de Errores y Regresiones:** Solucionados todos los problemas de estabilidad y regresiones de la versión anterior, restaurando la compatibilidad completa de telemetría, LEDs del volante y Live Dash en los 7 simuladores (`LMU`, `PMR`, `rF2`, `AC`, `ACC`, `ACE`, `RRRE`).
+- **Sincronización Hardware Universal de Selectores y DRS (`config.ini [CONTROLS]`):** Lector nativo de joystick Linux (PXN GT ONE / VD10 por defecto, configurable en `config.ini`) para **TC**, **Brake Bias**, **ABS** y **DRS** sin parpadeos.
+- **Selector Rápido Pit-Wall Live Dash y Detección Automática de IP:** Ventana flotante de 20 segundos para elegir el dashboard (`GT3 DDU`, `Hybrid Prototype`, `Formula`) con detección automática de IP Wi-Fi / LAN / Localhost.
+- **Endurecimiento `SOCK_CLOEXEC` y Shared Memory:** Evita que los procesos hijos de Proton/Wine hereden el puerto `8080`, sanea los registros de memoria compartida en **ACE** y **RRRE** y autocalibra los LEDs RPM en **Assetto Corsa EVO**.
 
 ## [v1.6.1] - 2026-12-10
 - **LMU Proton SHM Auto-Calibration**: Real-time offsets for TC (`idx-42`), ABS (`idx-40`), Engine Map (`idx-38`), and Brake Bias (`idx-132`) with automatic REST fallback verification.
