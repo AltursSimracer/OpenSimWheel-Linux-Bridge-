@@ -39,12 +39,17 @@ if [ -f "$ROOT_PKG/osw_bridge.ini" ] && [ ! -f "$CONFIG_DIR/osw_bridge.ini" ]; t
     cp "$ROOT_PKG/osw_bridge.ini" "$CONFIG_DIR/osw_bridge.ini"
 fi
 
-# 3. Creazione voce menu e icona Desktop (v1.7.0 universale)
-rm -f "$APP_DIR/opensimwheel.desktop"
+# 3. Pulizia doppie icone precedenti + creazione unica voce menu e icona Desktop (v1.7.1)
+find "$APP_DIR" -maxdepth 1 -iname "*opensimwheel*.desktop" -delete 2>/dev/null || true
+find "$HOME/.local/share/applications" -maxdepth 1 -iname "*osw*bridge*.desktop" -delete 2>/dev/null || true
+if [ -d "$DESKTOP_DIR" ]; then
+    find "$DESKTOP_DIR" -maxdepth 1 -iname "*opensimwheel*.desktop" -delete 2>/dev/null || true
+fi
+[ -d "$HOME/.local/share/opensimwheel" ] && [ "$INSTALL_DIR" != "$HOME/.local/share/opensimwheel" ] && rm -rf "$HOME/.local/share/opensimwheel"
 DESKTOP_FILE="$APP_DIR/opensimwheel-linux.desktop"
 cat << EOD > "$DESKTOP_FILE"
 [Desktop Entry]
-Version=1.7.0
+Version=1.7.1
 Type=Application
 Name=OpenSimWheel Hub
 Comment=Universal Telemetry Bridge for Sim-Racing Wheels, Wi-Fi Displays & Web LiveDash
@@ -64,8 +69,10 @@ if [ -d "$DESKTOP_DIR" ]; then
 fi
 
 update-desktop-database "$APP_DIR" 2>/dev/null || true
+command -v kbuildsycoca6 >/dev/null 2>&1 && kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
+command -v kbuildsycoca5 >/dev/null 2>&1 && kbuildsycoca5 --noincremental >/dev/null 2>&1 || true
 
-echo "[OK] OpenSimWheel Linux v1.7.0 installato in $INSTALL_DIR"
+echo "[OK] OpenSimWheel Linux v1.7.1 installato in $INSTALL_DIR"
 
 # 4. Configurazione Simulatori Proton & Ottimizzazione Kernel (Zenity 5 lingue + Fallback)
 LANG_CODE="${LANG:0:2}"
