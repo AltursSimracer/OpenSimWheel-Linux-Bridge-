@@ -6,7 +6,6 @@ Pont de télémétrie multiplateforme **100 % natif C++20** à **100Hz** (avec r
 Envoie la télémétrie en temps réel (**régime moteur, LED de changement de rapport, vitesses, vitesse, carburant et tours restants, Batterie / ERS / KERS SoC avec état Deploy/Regen, TC, ABS, répartition de freinage/Bias, drapeaux FIA, températures des pneus/IMO 3 zones, pressions, usure et temps au tour/secteur**) vers :
 - **Volants avec écran Wi-Fi/UDP & écrans DDU** compatibles avec le standard UDP F1 2020/2023 (`port 20777` — y compris Thrustmaster SF1000, volants custom ESP32/VoCore et applications mobile/tablette comme SimHub, SimDashboard, DashPanel, RS Dash).
 - **Volants & LED USB HID** (sortie HID native sous Linux & Windows, y compris PXN GT One / VD10).
-- **Arduino & MCU Série** (y compris le firmware dédié d'affichage Pit-Wall Wi-Fi/UDP + TFT Arduino UNO Q dans `arduino/OpenSimWheel_UNO_Q`).
 - **Web Live Dash + PitWall Timing intégrés** (`http://<IP-DU-PC>:8080` et `/timing`), accessibles depuis le navigateur de n'importe quel PC, tablette ou smartphone sans matériel supplémentaire.
 - **Web Live Dash Hybrid & GT3 (`http://<VOTRE_IP_PC>:8080/hybrid` et `/gt3`) :** Tableau de bord haute lisibilité incluant l’état hybride **DRS / ERS / KERS**, pressions/usure des pneus, électronique et temps au tour centrés, idéal pour les écrans dédiés de 7 pouces.
 

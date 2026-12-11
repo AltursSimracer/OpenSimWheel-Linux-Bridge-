@@ -6,7 +6,6 @@ Plattformübergreifende **100 % native C++20 100Hz**-Telemetrie-Bridge (mit adap
 Sendet Echtzeit-Telemetrie (**Drehzahl, Schalt-LEDs, Gänge, Geschwindigkeit, Kraftstoff & verbleibende Runden, Batterie / ERS / KERS SoC mit Deploy-/Regen-Status, TC, ABS, Bremsbalance/Bias, FIA-Flaggen, 3-Zonen-IMO-Reifentemperaturen, Reifendruck, Verschleiß sowie Runden- und Sektorzeiten**) an:
 - **WLAN-/UDP-Lenkräder & DDU-Displays** nach dem F1-2020/2023-UDP-Standard (`Port 20777` — z. B. Thrustmaster SF1000, eigene ESP32/VoCore-Displays sowie Smartphone-/Tablet-Apps wie SimHub, SimDashboard, DashPanel, RS Dash).
 - **USB-HID-Lenkräder & -LEDs** (native HID-Ausgabe unter Linux & Windows, einschließlich PXN GT One / VD10).
-- **Arduino & serielle MCUs** (einschließlich spezieller Arduino UNO Q WLAN/UDP- + TFT-Pit-Wall-Display-Firmware unter `arduino/OpenSimWheel_UNO_Q`).
 - **Integriertes Web Live Dash + PitWall Timing** (`http://<PC-IP>:8080` und `/timing`), direkt im Browser auf PC, Tablet oder Smartphone nutzbar — ganz ohne zusätzliche Hardware.
 - **Web Live Dash Hybrid & GT3 (`http://<DEINE_PC_IP>:8080/hybrid` und `/gt3`):** Übersichts-Dashboard mit **DRS / ERS / KERS**-Hybridstatus, Reifendruck/-verschleiß, Elektronik und zentrierten Rundenzeiten — ideal für dedizierte 7-Zoll-Displays.
 

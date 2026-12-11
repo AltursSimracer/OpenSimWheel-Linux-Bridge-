@@ -6,7 +6,6 @@ Cross-platform **100% native C++20 100Hz** telemetry bridge (with adaptive anti-
 Routes real-time telemetry (**RPM, shift LEDs, gears, speed, fuel & remaining laps, Battery / ERS / KERS SoC with Deploy/Regen status, TC, ABS, Brake Bias, FIA flags, 3-zone IMO tyre temps, pressures, wear, and lap/sector times**) to:
 - **Wi-Fi / UDP Steering Wheels & DDU Displays** supporting the F1 2020/2023 UDP standard (`port 20777` — including Thrustmaster SF1000, custom ESP32/VoCore wheels, and mobile/tablet apps like SimHub, SimDashboard, DashPanel, RS Dash).
 - **USB HID Steering Wheels & LEDs** (native Linux & Windows HID output, including PXN GT One / VD10).
-- **Arduino & Serial MCUs** (including dedicated Arduino UNO Q Wi-Fi/UDP + TFT Pit-Wall display firmware in `arduino/OpenSimWheel_UNO_Q`).
 - **Built-in Web Live Dash + PitWall Timing** (`http://<PC-IP>:8080` and `/timing`), accessible from any PC, tablet, or smartphone browser with zero extra hardware.
 - **Web Live Dash Hybrid & GT3 (`http://<YOUR_PC_IP>:8080/hybrid` and `/gt3`):** High-visibility dashboard layout featuring **DRS / ERS / KERS** hybrid status, tyre pressures/wear, electronics, and centered lap times, ideal for dedicated 7-inch displays.
 

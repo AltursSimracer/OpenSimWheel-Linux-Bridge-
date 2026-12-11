@@ -11,7 +11,6 @@ Routes real-time telemetry (**RPM, shift LEDs, gears, speed, fuel & remaining la
 
 - **Wi-Fi / UDP Steering Wheels & DDU Displays** supporting the F1 2020/2023 UDP standard (port `20777` — including Thrustmaster SF1000, ESP32/VoCore custom wheels, and mobile/tablet apps like SimHub, SimDashboard, DashPanel, RS Dash).
 - **USB HID Steering Wheels & LEDs** (native Linux & Windows HID output, including PXN GT One / VD10).
-- **Arduino & Serial MCUs** (including dedicated **Arduino UNO Q** Wi-Fi/UDP + TFT Pit-Wall display firmware in `arduino/OpenSimWheel_UNO_Q`).
 - **Built-in Web Live Dash + PitWall Timing** (`http://<PC-IP>:8080` and `/timing`), accessible from any PC, tablet, or smartphone browser with zero extra hardware.
 
 ---
@@ -44,7 +43,6 @@ Routes real-time telemetry (**RPM, shift LEDs, gears, speed, fuel & remaining la
 
 - **3-Mode Live Delta & Continuous Predicted Lap:** Real-time 100Hz *O(log n)* distance-interpolated delta (**VS Session Best**, **VS Last Lap**, **VS External Ref** with automatic per-track/car record saving), explicit uncalculated lap states (`Lap 1`, `Invalid Lap`, `Pit Lane`), and live Predicted Lap inside the native C++20 engine.
 - **Smart Auto-Sniffer & Self-Healing:** Automatically detects your PC's local LAN/Wi-Fi IP, scans the network for UDP display wheels/tablets, validates `config.ini`, and repairs Proton SHM scripts on startup.
-- **Unified Telemetry Across All 7 Sims:** Consistent Battery/ERS/KERS, TC, ABS, Brake Bias, FIA Flags, and pit-stop-aware Fuel calculations across hardware displays, Arduino UNO Q, and Web Live Dash.
 - **Zero-Plugin Native rF2 & LMU:** Reads engine, gears, hybrid energy, and 4-wheel IMO data directly via Linux kernel memory (`process_vm_readv`) + local REST API (`5397` / `6397`).
 
 ---
