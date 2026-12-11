@@ -39,12 +39,12 @@ if [ -f "$ROOT_PKG/osw_bridge.ini" ] && [ ! -f "$CONFIG_DIR/osw_bridge.ini" ]; t
     cp "$ROOT_PKG/osw_bridge.ini" "$CONFIG_DIR/osw_bridge.ini"
 fi
 
-# 3. Creazione voce menu e icona Desktop (v1.6.2 universale)
+# 3. Creazione voce menu e icona Desktop (v1.7.0 universale)
 rm -f "$APP_DIR/opensimwheel.desktop"
 DESKTOP_FILE="$APP_DIR/opensimwheel-linux.desktop"
 cat << EOD > "$DESKTOP_FILE"
 [Desktop Entry]
-Version=1.6.2
+Version=1.7.0
 Type=Application
 Name=OpenSimWheel Hub
 Comment=Universal Telemetry Bridge for Sim-Racing Wheels, Wi-Fi Displays & Web LiveDash
@@ -65,7 +65,7 @@ fi
 
 update-desktop-database "$APP_DIR" 2>/dev/null || true
 
-echo "[OK] OpenSimWheel Linux v1.6.2 installato in $INSTALL_DIR"
+echo "[OK] OpenSimWheel Linux v1.7.0 installato in $INSTALL_DIR"
 
 # 4. Configurazione Simulatori Proton & Ottimizzazione Kernel (Zenity 5 lingue + Fallback)
 LANG_CODE="${LANG:0:2}"
@@ -88,162 +88,8 @@ EOF
     rm -f "$TMP_CONF"
 }
 
-if command -v zenity >/dev/null 2>&1; then
-    case "$LANG_CODE" in
-        it)
-            TITLE="Configurazione Simulatori - OpenSimWheel Hub v1.6.2"
-            TEXT="Installazione completata!\n\n• LMU, rFactor 2 e PMR: pronti subito (100% nativi, zero plugin).\n• Seleziona i simulatori Proton da configurare automaticamente:"
-            COL_SEL="Attiva"
-            COL_SIM="Simulatore"
-            COL_NOTE="Azione eseguita"
-            NOTE_ACC="Configura Shared Memory in Steam Proton (AppID 805550)"
-            NOTE_AC="Configura Shared Memory in Steam Proton (AppID 244210)"
-            NOTE_ACE="Configura Shared Memory in Steam Proton (AppID 3058630)"
-            NOTE_RRRE="Configura Shared Memory in Steam Proton (AppID 211500)"
-            KERNEL_TITLE="Ottimizzazione Kernel (Opzionale) - OpenSimWheel"
-            KERNEL_TEXT="Vuoi ottimizzare i parametri del kernel Linux (shmmax, shmall, ptrace_scope=0) per garantire l'accesso alla Shared Memory della telemetria tra Proton e i bridge?\n\n(Richiede password di amministratore. Puoi scegliere 'No' se usi già un kernel gaming o preferisci non modificare sysctl.)"
-            KERNEL_OK="[OK] Parametri Kernel Shared Memory applicati (/etc/sysctl.d/99-opensimwheel-shm.conf)"
-            ;;
-        de)
-            TITLE="Simulator-Einrichtung - OpenSimWheel Hub v1.6.2"
-            TEXT="Installation abgeschlossen!\n\n• LMU, rFactor 2 und PMR: Sofort einsatzbereit (100% nativ, ohne Plugins).\n• Wähle die Proton-Simulatoren für die automatische Einrichtung:"
-            COL_SEL="Aktiv"
-            COL_SIM="Simulator"
-            COL_NOTE="Aktion"
-            NOTE_ACC="Shared Memory in Steam Proton einrichten (AppID 805550)"
-            NOTE_AC="Shared Memory in Steam Proton einrichten (AppID 244210)"
-            NOTE_ACE="Shared Memory in Steam Proton einrichten (AppID 3058630)"
-            NOTE_RRRE="Shared Memory in Steam Proton einrichten (AppID 211500)"
-            KERNEL_TITLE="Kernel-Optimierung (Optional) - OpenSimWheel"
-            KERNEL_TEXT="Möchtest du die Linux-Kernel-Parameter (shmmax, shmall, ptrace_scope=0) für den Shared-Memory-Zugriff zwischen Proton und den Telemetrie-Bridges optimieren?\n\n(Erfordert Administrator-Passwort. Wähle 'Nein', um sysctl unverändert zu lassen.)"
-            KERNEL_OK="[OK] Kernel Shared-Memory-Parameter angewendet (/etc/sysctl.d/99-opensimwheel-shm.conf)"
-            ;;
-        fr)
-            TITLE="Configuration Simulateurs - OpenSimWheel Hub v1.6.2"
-            TEXT="Installation terminée !\n\n• LMU, rFactor 2 et PMR : prêts immédiatement (100% natif, sans plugin).\n• Sélectionnez les simulateurs Proton à configurer automatiquement :"
-            COL_SEL="Activer"
-            COL_SIM="Simulateur"
-            COL_NOTE="Action"
-            NOTE_ACC="Configurer mémoire partagée Steam Proton (AppID 805550)"
-            NOTE_AC="Configurer mémoire partagée Steam Proton (AppID 244210)"
-            NOTE_ACE="Configurer mémoire partagée Steam Proton (AppID 3058630)"
-            NOTE_RRRE="Configurer mémoire partagée Steam Proton (AppID 211500)"
-            KERNEL_TITLE="Optimisation du Noyau (Optionnel) - OpenSimWheel"
-            KERNEL_OK="[OK] Paramètres noyau appliqués (/etc/sysctl.d/99-opensimwheel-shm.conf)"
-            ;;
-        es)
-            TITLE="Configuración de Simuladores - OpenSimWheel Hub v1.6.2"
-            TEXT="¡Instalación completada!\n\n• LMU, rFactor 2 y PMR: listos de inmediato (100% nativos, sin plugins).\n• Selecciona los simuladores Proton a configurar automáticamente:"
-            COL_SEL="Activar"
-            COL_SIM="Simulador"
-            COL_NOTE="Acción"
-            NOTE_ACC="Configurar memoria compartida Steam Proton (AppID 805550)"
-            NOTE_AC="Configurar memoria compartida Steam Proton (AppID 244210)"
-            NOTE_ACE="Configurar memoria compartida Steam Proton (AppID 3058630)"
-            NOTE_RRRE="Configurar memoria compartida Steam Proton (AppID 211500)"
-            KERNEL_TITLE="Optimización del Kernel (Opcional) - OpenSimWheel"
-            KERNEL_OK="[OK] Parámetros del kernel aplicados (/etc/sysctl.d/99-opensimwheel-shm.conf)"
-            ;;
-        *)
-            TITLE="Simulator Setup - OpenSimWheel Hub v1.6.2"
-            TEXT="Installation complete!\n\n• LMU, rFactor 2 & PMR: ready out-of-the-box (100% native, zero plugins).\n• Select the Proton simulators to configure automatically:"
-            COL_SEL="Enable"
-            COL_SIM="Simulator"
-            COL_NOTE="Action"
-            NOTE_ACC="Configure Steam Proton Shared Memory (AppID 805550)"
-            NOTE_AC="Configure Steam Proton Shared Memory (AppID 244210)"
-            NOTE_ACE="Configure Steam Proton Shared Memory (AppID 3058630)"
-            NOTE_RRRE="Configure Steam Proton Shared Memory (AppID 211500)"
-            KERNEL_TITLE="Kernel Optimization (Optional) - OpenSimWheel"
-            KERNEL_OK="[OK] Kernel Shared Memory parameters applied (/etc/sysctl.d/99-opensimwheel-shm.conf)"
-            ;;
-    esac
-
-    SCELTE=$(zenity --list --checklist \
-        --title="$TITLE" \
-        --text="$TEXT" \
-        --width=700 --height=360 \
-        --column="$COL_SEL" --column="$COL_SIM" --column="$COL_NOTE" \
-        TRUE "ACC" "$NOTE_ACC" \
-        TRUE "AC" "$NOTE_AC" \
-        TRUE "ACE" "$NOTE_ACE" \
-        TRUE "RRRE" "$NOTE_RRRE" 2>/dev/null || true)
-
-     RISULTATI=""
-    for SIM_ID in ACC AC ACE RRRE; do
-        SCRIPT_NAME="setup_${SIM_ID,,}_proton.sh"
-        if [[ "|$SCELTE|" == *"|$SIM_ID|"* ]] && [ -f "$ROOT_PKG/scripts/$SCRIPT_NAME" ]; then
-            OUT_SIM=$(bash "$ROOT_PKG/scripts/$SCRIPT_NAME" </dev/null 2>&1 || true)
-            RISULTATI="${RISULTATI}${OUT_SIM}\n\n"
-        fi
-    done
-
-    # Scelta ottimizzazione Kernel Shared Memory (Sì / No)
-    case "$LANG_CODE" in
-        it)
-            K_TITLE="Ottimizzazione Kernel (Opzionale)"
-            K_TEXT="Vuoi ottimizzare i parametri del kernel Linux (shmmax, shmall, ptrace_scope=0) per garantire l'accesso alla Shared Memory della telemetria tra Proton e i bridge?\n\n(Richiede password di amministratore. Scegli 'No' se usi già un kernel gaming o non vuoi modificare sysctl.)"
-            K_OK="[OK] Kernel Shared Memory ottimizzato (/etc/sysctl.d/99-opensimwheel-shm.conf)"
-            ;;
-        de)
-            K_TITLE="Kernel-Optimierung (Optional)"
-            K_TEXT="Möchtest du die Linux-Kernel-Parameter (shmmax, shmall, ptrace_scope=0) für den Shared-Memory-Zugriff zwischen Proton und den Telemetrie-Bridges optimieren?\n\n(Erfordert Administrator-Passwort. Wähle 'Nein', um sysctl unverändert zu lassen.)"
-            K_OK="[OK] Kernel Shared Memory optimiert (/etc/sysctl.d/99-opensimwheel-shm.conf)"
-            ;;
-        fr)
-            K_TITLE="Optimisation du Noyau (Optionnel)"
-            K_OK="[OK] Noyau Shared Memory optimisé (/etc/sysctl.d/99-opensimwheel-shm.conf)"
-            ;;
-        es)
-            K_TITLE="Optimización del Kernel (Opcional)"
-            K_OK="[OK] Kernel Shared Memory optimizado (/etc/sysctl.d/99-opensimwheel-shm.conf)"
-            ;;
-        *)
-            K_TITLE="Kernel Optimization (Optional)"
-            K_OK="[OK] Kernel Shared Memory optimized (/etc/sysctl.d/99-opensimwheel-shm.conf)"
-            ;;
-    esac
-
-    if zenity --question --title="$K_TITLE" --width=540 --text="$K_TEXT" 2>/dev/null; then
-        TMP_SHM=$(mktemp)
-        printf "# OpenSimWheel Linux Bridge - Shared Memory\nkernel.shmmax = 2147483648\nkernel.shmall = 524288\nkernel.yama.ptrace_scope = 0\n" > "$TMP_SHM"
-        if command -v pkexec >/dev/null 2>&1 && pkexec bash -c "install -m 644 '$TMP_SHM' /etc/sysctl.d/99-opensimwheel-shm.conf && sysctl --system >/dev/null"; then
-            RISULTATI="${RISULTATI}${K_OK}\n\n"
-        fi
-        rm -f "$TMP_SHM"
-    fi
-
-    if [ -n "$RISULTATI" ]; then
-        zenity --info --title="$TITLE" --width=580 --text="$RISULTATI" 2>/dev/null || true
-    fi
-else
-    echo "[INFO] Zenity non trovato: configurazione automatica dei simulatori Proton trovati..."
-    for SCRIPT_NAME in setup_acc_proton.sh setup_ac_proton.sh setup_ace_proton.sh setup_rrre_proton.sh; do
-        [ -f "$ROOT_PKG/scripts/$SCRIPT_NAME" ] && bash "$ROOT_PKG/scripts/$SCRIPT_NAME" || true
-    done
-
-    echo ""
-    read -r -p "Ottimizzare parametri kernel per Shared Memory (shmmax, shmall, ptrace_scope=0)? [s/N]: " OPT_KERNEL
-    if [[ "$OPT_KERNEL" =~ ^[sSyY]$ ]]; then
-        TMP_SHM=$(mktemp)
-        printf "# OpenSimWheel Linux Bridge - Shared Memory\nkernel.shmmax = 2147483648\nkernel.shmall = 524288\nkernel.yama.ptrace_scope = 0\n" > "$TMP_SHM"
-        sudo install -m 644 "$TMP_SHM" /etc/sysctl.d/99-opensimwheel-shm.conf && sudo sysctl --system >/dev/null
-        rm -f "$TMP_SHM"
-        echo "[OK] Parametri kernel applicati (/etc/sysctl.d/99-opensimwheel-shm.conf)"
-    fi
-fi
-
-# Regola udev automatica per PXN VD10 + GT ONE LED (36e6:4003)
-if [ -d /etc/udev/rules.d ]; then
-    sudo tee /etc/udev/rules.d/99-pxn-vd10.rules > /dev/null << 'UDEV'
-KERNEL=="hidraw*", ATTRS{idVendor}=="36e6", ATTRS{idProduct}=="4003", MODE="0666", TAG+="uaccess"
-SUBSYSTEM=="usb", ATTR{idVendor}=="36e6", ATTR{idProduct}=="4003", MODE="0666", TAG+="uaccess"
-UDEV
-    sudo udevadm control --reload-rules 2>/dev/null || true
-    sudo udevadm trigger 2>/dev/null || true
-fi
-
-if command -v firewall-cmd >/dev/null 2>&1 && systemctl is-active --quiet firewalld 2>/dev/null; then
-    sudo firewall-cmd --add-port=7576/udp --add-port=9000/udp --add-port=8080/tcp --add-port=20777/udp --add-port=20778/udp --permanent >/dev/null 2>&1 || true
-    sudo firewall-cmd --reload >/dev/null 2>&1 || true
+if [ -x "$INSTALL_DIR/cpp/build/opensimwheel_hub" ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+    "$INSTALL_DIR/cpp/build/opensimwheel_hub" --installer-ui "$LANG_CODE" "$INSTALL_DIR" || true
+elif [ -x "$ROOT_PKG/cpp/build/opensimwheel_hub" ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+    "$ROOT_PKG/cpp/build/opensimwheel_hub" --installer-ui "$LANG_CODE" "$ROOT_PKG" || true
 fi

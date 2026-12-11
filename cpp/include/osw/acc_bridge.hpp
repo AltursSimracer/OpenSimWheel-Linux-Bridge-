@@ -54,6 +54,7 @@ namespace osw {
         int shm_abs_{0};
         double shm_bb_{0.0};
         int shm_engine_temp_{90};
+        std::array<double, 4> shm_brakes_{350.0, 350.0, 350.0, 350.0};
         std::string shm_flag_{"none"};
 
         // Stato connessione UDP ACC (porta 9000)

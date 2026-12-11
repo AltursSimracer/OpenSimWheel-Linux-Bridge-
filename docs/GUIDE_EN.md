@@ -1,4 +1,5 @@
-# User Guide — OpenSimWheel Hub v1.6.1 (Linux & Windows)
+# User Guide — OpenSimWheel Hub v1.7.0 (Linux & Windows)
+> **What’s New in v1.7.0:** **`AUTO (Auto-Detect All Sims)`** mode for **LMU, ACC, AC, ACE, RRRE, rF2, and PMR**, zero-click silent Proton prefix auto-setup in `avvia_cpp.sh`, **100% plugin-free** native RAM reading on **LMU** and **rF2** (RPM, gears, speed, DRS), and dynamic **`DRS → MAP`** Live Dash tile.
 
 Cross-platform **100% native C++20 100Hz** telemetry bridge (with adaptive anti-stutter Wi-Fi pacing) for **Le Mans Ultimate (LMU)**, **rFactor 2 (rF2)**, **Assetto Corsa Competizione (ACC)**, **Assetto Corsa (AC)**, **Assetto Corsa EVO (ACE)**, **RaceRoom Racing Experience (RRRE)**, and **Project Motor Racing (PMR)**.
 

@@ -40,4 +40,6 @@ namespace osw {
         std::atomic<bool>& g_running
     );
 
+    bool run_installer_wizard(const std::string& lang_code, const std::string& root_pkg);
+
 } // namespace osw

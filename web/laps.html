@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenSimWheel Lap Telemetry Viewer</title>
+  <style>
+    body { margin:0; background:#090d14; color:#f1f5f9; font-family:Inter,system-ui,sans-serif; padding:18px; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; background:#111827; border:1px solid #1e293b; border-radius:12px; padding:12px 18px; margin-bottom:16px; }
+    .title { font-weight:900; letter-spacing:1px; color:#38bdf8; }
+    .btns { display:flex; gap:10px; }
+    button, a.btn { background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:8px; padding:8px 14px; font-weight:700; cursor:pointer; text-decoration:none; font-size:0.85rem; }
+    button:hover, a.btn:hover { background:#334155; }
+    .danger { border-color:#7f1d1d; color:#fca5a5; }
+    table { width:100%; border-collapse:collapse; background:#0f172a; border-radius:12px; overflow:hidden; border:1px solid #1e293b; }
+    th, td { padding:10px 12px; text-align:center; border-bottom:1px solid #1e293b; font-size:0.9rem; }
+    th { background:#111827; color:#94a3b8; font-size:0.75rem; text-transform:uppercase; letter-spacing:1px; }
+    .purple { color:#c084fc; font-weight:900; }
+    .green { color:#4ade80; font-weight:800; }
+    .muted { color:#64748b; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="title">OSW LAP TELEMETRY VIEWER &bull; SESSION LOG</div>
+    <div class="btns">
+      <a class="btn" href="/livedash_gt3.html">&larr; LIVE DASH</a>
+      <button onclick="loadLaps()">AGGIORNA</button>
+      <button class="danger" onclick="clearLaps()">RESET LOG</button>
+    </div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>GIRO</th><th>SIMULATORE</th><th>TEMPO</th><th>S1</th><th>S2</th><th>S3</th>
+        <th>MAX KM/H</th><th>FUEL (L)</th><th>GOMME &deg;C</th><th>FRENI MAX &deg;C</th><th>DELTA BEST</th>
+      </tr>
+    </thead>
+    <tbody id="rows"><tr><td colspan="11" class="muted">Caricamento...</td></tr></tbody>
+  </table>
+  <script>
+    function fmtTime(s) {
+      if (!s || s <= 0) return "--:--.---";
+      const m = Math.floor(s / 60);
+      const r = (s - m * 60).toFixed(3).padStart(6, "0");
+      return `${m}:${r}`;
+    }
+    async function loadLaps() {
+      const res = await fetch("/api/laps");
+      const data = await res.json();
+      const tb = document.getElementById("rows");
+      if (!data.length) { tb.innerHTML = '<tr><td colspan="11" class="muted">Nessun giro registrato nella sessione corrente.</td></tr>'; return; }
+      const bestT = Math.min(...data.map(r => r.time).filter(v => v > 0));
+      const bestS1 = Math.min(...data.map(r => r.s1).filter(v => v > 0));
+      const bestS2 = Math.min(...data.map(r => r.s2).filter(v => v > 0));
+      const bestS3 = Math.min(...data.map(r => r.s3).filter(v => v > 0));
+      tb.innerHTML = data.slice().reverse().map(r => `
+        <tr>
+          <td><b>#${r.lap}</b></td>
+          <td>${r.sim}</td>
+          <td class="${r.time === bestT ? 'purple' : ''}">${fmtTime(r.time)}</td>
+          <td class="${r.s1 === bestS1 ? 'green' : ''}">${r.s1 > 0 ? r.s1.toFixed(3) : '--'}</td>
+          <td class="${r.s2 === bestS2 ? 'green' : ''}">${r.s2 > 0 ? r.s2.toFixed(3) : '--'}</td>
+          <td class="${r.s3 === bestS3 ? 'green' : ''}">${r.s3 > 0 ? r.s3.toFixed(3) : '--'}</td>
+          <td>${r.top_speed}</td>
+          <td>${r.fuel.toFixed(2)}</td>
+          <td>${r.tyre.toFixed(1)}&deg;</td>
+          <td>${r.brake.toFixed(0)}&deg;</td>
+          <td>${r.delta <= 0 ? '<span class="purple">BEST</span>' : '+' + r.delta.toFixed(3) + 's'}</td>
+        </tr>`).join("");
+    }
+    async function clearLaps() { await fetch("/api/laps/clear"); loadLaps(); }
+    loadLaps();
+    setInterval(loadLaps, 4000);
+  </script>
+</body>
+</html>

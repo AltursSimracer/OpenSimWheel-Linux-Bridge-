@@ -1,3 +1,4 @@
+#include <filesystem>
 #include "osw/web_server.hpp"
 #include <fstream>
 #include <sstream>
@@ -103,6 +104,7 @@ namespace osw {
 
     std::string LiveDashServer::build_telemetry_json() {
         std::lock_guard<std::mutex> lk(mtx_);
+        lap_analyzer_.update(state_);
         double now = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
         bool connected = (now - state_.last_ts) < 1.5;
         double hz = connected ? state_.hz : 0.0;
@@ -158,6 +160,7 @@ namespace osw {
             return ds.str();
         };
 
+        auto clean_num = [](double v) -> double { return std::isfinite(v) ? v : 0.0; };
         std::ostringstream ss;
         ss << std::fixed << std::setprecision(2);
         ss << "{"
@@ -168,26 +171,33 @@ namespace osw {
            << "\"rpm\":" << state_.rpm << ","
            << "\"max_rpm\":" << state_.max_rpm << ","
            << "\"led_pct\":" << state_.led_pct << ","
-           << "\"fuel\":" << state_.fuel << ","
-           << "\"fuel_cap\":" << state_.fuel_cap << ","
-           << "\"fuel_laps\":" << state_.fuel_laps << ","
-           << "\"tc\":" << (state_.pxn_manual_active ? state_.pxn_manual_tc : state_.tc) << ","
-           << "\"abs\":" << (state_.pxn_manual_active ? state_.pxn_manual_abs : state_.abs) << ","
-           << "\"bias\":" << (state_.pxn_manual_active ? state_.pxn_manual_bb : state_.bias) << ","
-           << "\"brake_bias\":" << (state_.pxn_manual_active ? state_.pxn_manual_bb : state_.brake_bias) << ","
+           << "\"fuel\":" << clean_num(state_.fuel) << ","
+           << "\"fuel_cap\":" << clean_num(state_.fuel_cap) << ","
+           << "\"fuel_laps\":" << clean_num(state_.fuel_laps) << ","
+           << "\"delta_t\":" << std::setprecision(3) << clean_num(state_.delta_t) << std::setprecision(2) << ","
+           << "\"brake_fl\":" << clean_num(state_.brake_fl) << ","
+           << "\"brake_fr\":" << clean_num(state_.brake_fr) << ","
+           << "\"brake_rl\":" << clean_num(state_.brake_rl) << ","
+           << "\"brake_rr\":" << clean_num(state_.brake_rr) << ","
+           << "\"brake_warn\":" << state_.brake_warn << ","
+           << "\"top_speed\":" << state_.top_speed << "," 
+           << "\"tc\":" << (state_.pxn_manual_tc_on ? state_.pxn_manual_tc : state_.tc) << ","
+           << "\"abs\":" << (state_.pxn_manual_abs_on ? state_.pxn_manual_abs : state_.abs) << ","
+           << "\"bias\":" << (state_.pxn_manual_bb_on ? state_.pxn_manual_bb : state_.bias) << ","
+           << "\"brake_bias\":" << (state_.pxn_manual_bb_on ? state_.pxn_manual_bb : state_.brake_bias) << ","
            << "\"flag\":\"" << escape_json(state_.flag) << "\","
-           << "\"ers\":" << state_.ers << ","
-           << "\"battery_pct\":" << state_.ers << ","
+           << "\"ers\":" << clean_num(state_.ers) << ","
+           << "\"battery_pct\":" << clean_num(state_.ers) << ","
            << "\"ers_active\":" << state_.ers_active << ","
            << "\"ers_charging\":" << state_.ers_charging << ","
            << "\"ers_mode\":" << state_.ers_mode << ","
-           << "\"drs\":" << (state_.pxn_manual_active ? state_.pxn_manual_drs : state_.drs) << ","
+           << "\"drs\":" << (state_.pxn_manual_drs_on ? state_.pxn_manual_drs : state_.drs) << ","
            << "\"drs_avail\":" << state_.drs_avail << ","
            << "\"engine_temp\":" << state_.engine_temp << ","
-           << "\"tyre_fl\":" << state_.tyre_fl << ","
-           << "\"tyre_fr\":" << state_.tyre_fr << ","
-           << "\"tyre_rl\":" << state_.tyre_rl << ","
-           << "\"tyre_rr\":" << state_.tyre_rr << ","
+           << "\"tyre_fl\":" << clean_num(state_.tyre_fl) << ","
+           << "\"tyre_fr\":" << clean_num(state_.tyre_fr) << ","
+           << "\"tyre_rl\":" << clean_num(state_.tyre_rl) << ","
+           << "\"tyre_rr\":" << clean_num(state_.tyre_rr) << ","
            << "\"has_imo\":" << (state_.has_imo ? "true" : "false") << ","
            << "\"tyre_fl_imo\":[" << imo_fl.at(0) << "," << imo_fl.at(1) << "," << imo_fl.at(2) << "],"
            << "\"tyre_fr_imo\":[" << imo_fr.at(0) << "," << imo_fr.at(1) << "," << imo_fr.at(2) << "],"
@@ -207,13 +217,13 @@ namespace osw {
            << "\"vs_session_best\":" << serialize_delta(state_.delta_best) << ","
            << "\"vs_external_ref\":" << serialize_delta(state_.delta_ext)
            << "},"
-           << "\"cur_lap\":" << state_.cur_lap << "," << "\"best_lap\":" << state_.best_lap << ","
-           << "\"last_lap\":" << state_.last_lap << ","
+           << "\"cur_lap\":" << clean_num(state_.cur_lap) << "," << "\"best_lap\":" << clean_num(state_.best_lap) << ","
+           << "\"last_lap\":" << clean_num(state_.last_lap) << ","
            << "\"lap\":" << state_.lap << ","
-           << "\"pos\":" << state_.pos << ","
+           << "\"pos\":" << clean_num(state_.pos) << ","
            << "\"packets\":" << state_.packets << ","
            << std::setprecision(1)
-           << "\"hz\":" << hz << ","
+           << "\"hz\":" << clean_num(hz) << ","
            << "\"lap_history\":[";
 
         for (size_t i = 0; i < lap_history_.size(); ++i) {
@@ -269,6 +279,50 @@ namespace osw {
 
         if (path == "/api/telemetry") {
             send_http(200, "application/json", build_telemetry_json());
+        } else if (path == "/api/laps") {
+            std::ifstream csv_in("logs/telemetry_laps.csv");
+            std::ostringstream js;
+            js << "[";
+            std::string line;
+            bool first_row = true;
+            if (csv_in.is_open() && std::getline(csv_in, line)) {
+                while (std::getline(csv_in, line)) {
+                    if (line.empty()) continue;
+                    std::vector<std::string> cols;
+                    std::string cur;
+                    bool in_q = false;
+                    for (char ch : line) {
+                        if (ch == '"') { in_q = !in_q; }
+                        else if (ch == ',' && !in_q) { cols.push_back(cur); cur.clear(); }
+                        else { cur.push_back(ch); }
+                    }
+                    cols.push_back(cur);
+                    if (cols.size() >= 12) {
+                        if (!first_row) js << ",";
+                        first_row = false;
+                        js << "{"
+                           << "\"ts\":\"" << escape_json(cols[0]) << "\","
+                           << "\"sim\":\"" << escape_json(cols[1]) << "\","
+                           << "\"lap\":" << cols[2] << ","
+                           << "\"time\":" << cols[3] << ","
+                           << "\"s1\":" << cols[4] << ","
+                           << "\"s2\":" << cols[5] << ","
+                           << "\"s3\":" << cols[6] << ","
+                           << "\"top_speed\":" << cols[7] << ","
+                           << "\"fuel\":" << cols[8] << ","
+                           << "\"tyre\":" << cols[9] << ","
+                           << "\"brake\":" << cols[10] << ","
+                           << "\"delta\":" << cols[11]
+                           << "}";
+                    }
+                }
+            }
+            js << "]";
+            send_http(200, "application/json", js.str());
+        } else if (path == "/api/laps/clear") {
+            std::error_code ec;
+            std::filesystem::remove("logs/telemetry_laps.csv", ec);
+            send_http(200, "application/json", "{\"ok\":true}");
         } else {
             std::string fname = "livedash_hybrid.html";
             {

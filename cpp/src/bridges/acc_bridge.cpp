@@ -132,6 +132,12 @@ void AccBridge::poll_shm_socket() {
                         shm_engine_temp_ = static_cast<int>(std::round(wt_v));
                     }
                 }
+                if (n >= 156) {
+                    for (size_t bi = 0; bi < 4; ++bi) {
+                        float bv = read_unaligned<float>(pkt.data(), 140 + bi * 4);
+                        if (bv > 5.0f && bv < 2000.0f) shm_brakes_.at(bi) = std::round(bv * 10.0) / 10.0;
+                    }
+                }
             }
 
             if (n >= 132) {
@@ -244,6 +250,10 @@ void AccBridge::process_packet(const uint8_t* data, size_t len,
                 dash_state.brake_bias = shm_bb_;
                 dash_state.flag = shm_flag_;
                 dash_state.engine_temp = shm_engine_temp_;
+                dash_state.brake_fl = shm_brakes_.at(0);
+                dash_state.brake_fr = shm_brakes_.at(1);
+                dash_state.brake_rl = shm_brakes_.at(2);
+                dash_state.brake_rr = shm_brakes_.at(3);
                 dash_state.tyre_fl = shm_tyres_.at(0);
                 dash_state.tyre_fr = shm_tyres_.at(1);
                 dash_state.tyre_rl = shm_tyres_.at(2);
@@ -450,6 +460,10 @@ void AccBridge::process_packet(const uint8_t* data, size_t len,
             dash_state.ers_mode = 0;
             dash_state.flag = shm_flag_;
             dash_state.engine_temp = shm_engine_temp_;
+                dash_state.brake_fl = shm_brakes_.at(0);
+                dash_state.brake_fr = shm_brakes_.at(1);
+                dash_state.brake_rl = shm_brakes_.at(2);
+                dash_state.brake_rr = shm_brakes_.at(3);
             dash_state.packets += 1;
             dash_state.last_ts = tempo;
 

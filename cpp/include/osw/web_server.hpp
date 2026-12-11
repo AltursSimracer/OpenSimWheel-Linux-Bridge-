@@ -2,6 +2,7 @@
 #include "osw/dash_state.hpp"
 #include "osw/udp_socket.hpp"
 #include "osw/DeltaTracker.hpp"
+#include "osw/lap_analyzer.hpp"
 #include <string>
 #include <vector>
 #include <mutex>
@@ -51,6 +52,7 @@ namespace osw {
         std::thread accept_thread_;
         std::vector<LapHistoryEntry> lap_history_;
         DeltaTracker delta_tracker_;
+        LapAnalyzer lap_analyzer_;
         std::pair<std::string, std::string> last_session_{"", ""};
     };
 

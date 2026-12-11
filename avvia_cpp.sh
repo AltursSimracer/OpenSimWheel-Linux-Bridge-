@@ -6,15 +6,19 @@ export MESA_LOG_LEVEL=error
 export RADV_DEBUG=noverbose
 export GTK_THEME=${GTK_THEME:-Adwaita:dark}
 
+# Anti-Bug: termina eventuali vecchi sender Proton o istanze appese sulle porte UDP/Web
+pkill -9 -f "osw_shm.*_shm_sender\.py" 2>/dev/null || true
+for pid in $(pgrep -x "opensimwheel_hub" 2>/dev/null); do
+    [ "$pid" != "$$" ] && kill -9 "$pid" 2>/dev/null || true
+done
+
 SKIP_FLAG="$HOME/.config/OpenSimWheel/skip_kernel_prompt"
 if [ ! -f "$SKIP_FLAG" ] && [ -f /proc/sys/kernel/yama/ptrace_scope ]; then
     CUR_PTRACE=$(cat /proc/sys/kernel/yama/ptrace_scope 2>/dev/null || echo "0")
     if [ "$CUR_PTRACE" != "0" ]; then
         CHOSEN="no"
         MSG="Vuoi ottimizzare i parametri del kernel Linux (ptrace_scope=0, shmmax) per abilitare la lettura della telemetria RAM con LMU e rFactor 2?\n\n(Opzionale — richiede password di amministratore. Se scegli No, non verrà più chiesto.)"
-        if command -v zenity >/dev/null 2>&1; then
-            zenity --question --title="OpenSimWheel Hub - Kernel SHM (Opzionale)" --text="$MSG" --width=440 && CHOSEN="yes"
-        elif [ -t 0 ]; then
+        if [ -t 0 ]; then
             read -r -p "Ottimizzare parametri kernel per Shared Memory (ptrace_scope=0)? [s/N]: " ANS
             [[ "$ANS" =~ ^[sSyY]$ ]] && CHOSEN="yes"
         fi

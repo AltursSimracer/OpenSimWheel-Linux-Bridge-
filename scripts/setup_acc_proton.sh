@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -e
 
-echo "=== OpenSimWheel Linux Bridge v1.4.0 - Setup ACC (Steam Proton) ==="
+echo "=== OpenSimWheel Linux Bridge v1.7.0 - Setup ACC (Steam Proton) ==="
 
 BASES=(
     "$HOME/.local/share/Steam"
@@ -25,23 +25,16 @@ for base in "${BASES[@]}" /run/media/*/* /run/media/*/*/SteamLibrary /mnt/* /mnt
     fi
 done
 
-if [ -z "$PFX_ACC" ] && command -v zenity >/dev/null 2>&1; then
-    PFX_ACC=$(zenity --file-selection --directory \
-        --title="Seleziona la cartella 'pfx' di ACC (compatdata/805550/pfx)" \
-        --filename="/run/media/$USER/" 2>/dev/null || true)
-fi
-
 if [ -z "$PFX_ACC" ] || [ ! -d "$PFX_ACC" ]; then
-    echo "Prefisso Proton ACC (805550) non trovato o non selezionato."
+    echo "Prefisso Proton ACC (805550) non trovato."
     exit 0
 fi
 
 PROTON_WINE=""
 for w in \
-    "$HOME/.local/share/Steam/steamapps/common/Proton - Experimental/files/bin/wine" \
-    "$HOME/.local/share/Steam/steamapps/common/Proton 9.0 (Beta)/files/bin/wine" \
-    "$HOME/.local/share/Steam/steamapps/common"/Proton*/files/bin/wine \
     "$HOME/.local/share/Steam/compatibilitytools.d"/*/files/bin/wine \
+    "$HOME/.local/share/Steam/steamapps/common/Proton - Experimental/files/bin/wine" \
+    "$HOME/.local/share/Steam/steamapps/common"/Proton*/files/bin/wine \
     /run/media/*/*/SteamLibrary/steamapps/common/Proton*/files/bin/wine \
     /mnt/*/SteamLibrary/steamapps/common/Proton*/files/bin/wine; do
     if [ -x "$w" ]; then
@@ -50,34 +43,35 @@ for w in \
     fi
 done
 
-if [ -z "$PROTON_WINE" ] && command -v zenity >/dev/null 2>&1; then
-    PROTON_WINE=$(zenity --file-selection \
-        --title="Seleziona l'eseguibile 'wine' dentro Proton (files/bin/wine)" \
-        --filename="$HOME/.local/share/Steam/" 2>/dev/null || true)
-fi
-
-if [ -z "$PROTON_WINE" ] || [ ! -x "$PROTON_WINE" ]; then
-    echo "Eseguibile Proton wine non trovato."
-    exit 1
-fi
-
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 mkdir -p "$PFX_ACC/drive_c/osw_shm"
 
-if [ -f "$SCRIPT_DIR/core/acc_shm_sender.py" ]; then
-    cp -f "$SCRIPT_DIR/core/acc_shm_sender.py" "$PFX_ACC/drive_c/osw_shm/"
-elif [ -f "$SCRIPT_DIR/proton_shm/acc_shm_sender.py" ]; then
-    cp -f "$SCRIPT_DIR/proton_shm/acc_shm_sender.py" "$PFX_ACC/drive_c/osw_shm/"
-elif [ -f "$SCRIPT_DIR/proton_shm/acc_shm_sender.py" ]; then
-    cp -f "$SCRIPT_DIR/proton_shm/acc_shm_sender.py" "$PFX_ACC/drive_c/osw_shm/"
-elif [ -f "$SCRIPT_DIR/acc_shm_sender.py" ]; then
-    cp -f "$SCRIPT_DIR/acc_shm_sender.py" "$PFX_ACC/drive_c/osw_shm/"
-else
-    echo "[ERRORE] acc_shm_sender.py non trovato in $SCRIPT_DIR."
-    exit 1
+# Cerca acc_shm_sender.py nei percorsi possibili del progetto
+SENDER_SRC=""
+for cand in \
+    "$SCRIPT_DIR/core/acc_shm_sender.py" \
+    "$SCRIPT_DIR/proton_shm/acc_shm_sender.py" \
+    "$SCRIPT_DIR/acc_shm_sender.py" \
+    "$ROOT_DIR/python/acc_shm_sender.py" \
+    "$ROOT_DIR/acc_shm_sender.py"; do
+    if [ -f "$cand" ]; then
+        SENDER_SRC="$cand"
+        break
+    fi
+done
+
+if [ -z "$SENDER_SRC" ]; then
+    SENDER_SRC=$(find "$ROOT_DIR" -name "acc_shm_sender.py" 2>/dev/null | head -n 1)
 fi
 
-if [ ! -f "$PFX_ACC/drive_c/osw_shm/pythonw.exe" ]; then
+if [ -z "$SENDER_SRC" ]; then
+    echo "[ERRORE] acc_shm_sender.py non trovato."
+    exit 1
+fi
+cp -f "$SENDER_SRC" "$PFX_ACC/drive_c/osw_shm/acc_shm_sender.py"
+
+if [ ! -f "$PFX_ACC/drive_c/osw_shm/python.exe" ]; then
     echo "Scaricamento Python embeddable per Proton..."
     TMP_ZIP="/tmp/python_embed_osw_$$.zip"
     curl -fsSL "https://www.python.org/ftp/python/3.11.9/python-3.11.9-embed-amd64.zip" -o "$TMP_ZIP"
@@ -87,27 +81,45 @@ fi
 
 cat << EOSH > "$PFX_ACC/drive_c/osw_shm/start_acc_shm.sh"
 #!/usr/bin/env bash
-pkill -f acc_shm_sender.py 2>/dev/null || true
-export WINEPREFIX="$PFX_ACC"
+LOCKFILE="/tmp/osw_acc_shm.lock"
+exec 9>"\$LOCKFILE"
+flock -n 9 || exit 0
+
+SELF_DIR="\$(cd "\$(dirname "\$0")" && pwd)"
+PFX_ROOT="\$(cd "\$SELF_DIR/../.." && pwd)"
+export WINEPREFIX="\$PFX_ROOT"
 export WINEFSYNC=1
 export WINEESYNC=1
 
-# Rileva automaticamente lo stesso binario Proton/Wine usato da ACC (805550) in esecuzione
-ACTIVE_WINE=""
-for _ in \$(seq 1 30); do
-    WS_PID=\$(pgrep -f "wineserver" | while read -r pid; do grep -qz "805550" "/proc/\$pid/environ" 2>/dev/null && echo "\$pid" && break; done)
-    if [ -n "\$WS_PID" ] && [ -e "/proc/\$WS_PID/exe" ]; then
-        ACTIVE_WINE="\$(dirname "\$(readlink -f "/proc/\$WS_PID/exe")")/wine"
-        [ -x "\$ACTIVE_WINE" ] && break
-    fi
+GAME_PID=""
+for _ in \$(seq 1 300); do
+    GAME_PID=\$(pgrep -f "AC2-Win64-Shipping.exe" | head -n 1)
+    [ -n "\$GAME_PID" ] && break
     sleep 1
 done
 
-WINE_TO_USE="\${ACTIVE_WINE:-$PROTON_WINE}"
-exec "\$WINE_TO_USE" "C:\\\\osw_shm\\\\pythonw.exe" "C:\\\\osw_shm\\\\acc_shm_sender.py"
+[ -z "\$GAME_PID" ] && exit 0
+sleep 3
+
+PROTON_DIR=\$(ps aux | grep -E "proton.*Assetto Corsa Competizione|proton.*805550" | grep -v grep | grep -oE '/[^ ]+/compatibilitytools\.d/[^/]+|/[^ ]+/steamapps/common/Proton[^/]+' | head -n 1)
+WINE_BIN=""
+if [ -n "\$PROTON_DIR" ] && [ -x "\$PROTON_DIR/files/bin/wine" ]; then
+    WINE_BIN="\$PROTON_DIR/files/bin/wine"
+fi
+
+if [ -z "\$WINE_BIN" ]; then
+    WINE_EXE=\$(readlink -f "/proc/\$GAME_PID/exe" 2>/dev/null)
+    CAND="\$(dirname "\$WINE_EXE")/wine"
+    [ -x "\$CAND" ] && WINE_BIN="\$CAND"
+fi
+
+WINE_TO_USE="\${WINE_BIN:-$PROTON_WINE}"
+if [ -x "\$WINE_TO_USE" ]; then
+    pkill -9 -f "acc_shm_sender.py" 2>/dev/null || true
+    exec "\$WINE_TO_USE" "C:\\\\osw_shm\\\\python.exe" "C:\\\\osw_shm\\\\acc_shm_sender.py"
+fi
 EOSH
 chmod +x "$PFX_ACC/drive_c/osw_shm/start_acc_shm.sh"
 
-echo "[OK] Modulo telemetria ACC (v1.4.0) configurato correttamente!"
+echo "[OK] Modulo telemetria ACC (v1.7.0) configurato correttamente!"
 echo "Prefisso ACC : $PFX_ACC"
-echo "Proton Wine  : $PROTON_WINE"

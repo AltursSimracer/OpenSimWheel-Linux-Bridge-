@@ -1,4 +1,4 @@
-# Technical Architecture (v1.6.2)
+# Technical Architecture (v1.7.0)
 
 ## Overview
 **OpenSimWheel Hub** is a cross-platform (**Linux** and **Windows 10/11**) deterministic telemetry router powered by a native **C++20 core (`cpp/`)** and a lightweight **Dear ImGui Motorsport Pit-Wall GUI** (~0.1% idle CPU usage). It polls simulator shared memory, native process memory, and local sockets at **100Hz**, while throttling wireless UDP output to **40Hz** to prevent Wi-Fi buffer bloat on wireless display steering wheels (such as the Thrustmaster SF1000, ESP32/VoCore DDUs, and mobile/tablet apps).

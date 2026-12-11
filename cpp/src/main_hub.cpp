@@ -58,6 +58,37 @@ namespace {
         return results;
     }
 
+    std::string detect_running_sim() {
+        std::error_code ec;
+        for (const auto& entry : fs::directory_iterator("/proc", ec)) {
+            if (!entry.is_directory(ec)) continue;
+            std::string pid_str = entry.path().filename().string();
+            if (pid_str.empty() || !std::all_of(pid_str.begin(), pid_str.end(), ::isdigit)) continue;
+            std::string cmd;
+            {
+                std::ifstream fa(entry.path() / "cmdline", std::ios::binary);
+                std::string a((std::istreambuf_iterator<char>(fa)), std::istreambuf_iterator<char>());
+                for (char& ch : a) if (ch == static_cast<char>(0)) ch = ' ';
+                cmd = a;
+            }
+            if (cmd.empty()) continue;
+            std::string low = cmd;
+            std::transform(low.begin(), low.end(), low.begin(), [](unsigned char c) { return std::tolower(c); });
+
+            // Filtra solo i processi reali dei giochi (.exe o proton waitforexitandrun)
+            if (low.find(".exe") == std::string::npos && low.find("waitforexitandrun") == std::string::npos) continue;
+
+            if (low.find("le mans ultimate") != std::string::npos || low.find("2399420") != std::string::npos) return "LMU";
+            if (low.find("ac2-win64-shipping") != std::string::npos || low.find("acc.exe") != std::string::npos || low.find("805550") != std::string::npos) return "ACC";
+            if (low.find("assettocorsaevo") != std::string::npos || low.find("3058630") != std::string::npos) return "ACE";
+            if (low.find("acs.exe") != std::string::npos || low.find("assettocorsa.exe") != std::string::npos || low.find("244210") != std::string::npos) return "AC";
+            if (low.find("rrre64.exe") != std::string::npos || low.find("rrre.exe") != std::string::npos || low.find("211500") != std::string::npos) return "RRRE";
+            if (low.find("rfactor2.exe") != std::string::npos || low.find("365960") != std::string::npos) return "RF2";
+            if (low.find("projectmotorracinggame") != std::string::npos || low.find("project motor racing") != std::string::npos || low.find("pmr.exe") != std::string::npos || low.find("projectmotorracing") != std::string::npos || low.find("299970") != std::string::npos) return "PMR";
+        }
+        return "";
+    }
+
     void set_proton_stop_flag(bool stop) {
         const std::vector<std::string> patterns = {
             "/run/media/*/*/SteamLibrary/steamapps/compatdata/*/pfx/drive_c/osw_shm",
@@ -112,7 +143,11 @@ namespace {
 } // namespace
 
 int main(int argc, char* argv[]) {
-    (void)argc;
+    if (argc >= 2 && std::string(argv[1]) == "--installer-ui") {
+        std::string lang_arg = (argc >= 3) ? argv[2] : "it";
+        std::string root_arg = (argc >= 4) ? argv[3] : ".";
+        return osw::run_installer_wizard(lang_arg, root_arg) ? 0 : 1;
+    }
     std::signal(SIGINT, signal_handler);
     std::signal(SIGTERM, signal_handler);
 
@@ -161,6 +196,7 @@ int main(int argc, char* argv[]) {
     }
 
     const std::vector<std::string> elenco_sim = {
+        "AUTO (Auto-Detect Tutti i Sim)",
         "LMU (Le Mans Ultimate)",
         "ACC (Assetto Corsa Competizione)",
         "AC (Assetto Corsa)",
@@ -311,8 +347,11 @@ int main(int argc, char* argv[]) {
     const int btn_abs_inc = cfg.get_int("CONTROLS", "btn_abs_inc", 37);
     const int btn_drs = cfg.get_int("CONTROLS", "btn_drs", 4);
 
+    std::mutex active_sim_mtx;
+    std::string active_sim_name = sim_mode;
+
     std::jthread wheel_rotary_thread([&, wheel_js_glob, btn_tc_dec, btn_tc_inc, btn_bb_dec, btn_bb_inc, btn_abs_dec, btn_abs_inc, btn_drs](std::stop_token st) {
-        if (sim_mode == "LMU" || wheel_js_glob.empty()) return;
+        if (wheel_js_glob.empty()) return;
         int js_fd = -1;
         while (!st.stop_requested() && g_running.load(std::memory_order_acquire)) {
             if (js_fd < 0) {
@@ -343,36 +382,41 @@ int main(int argc, char* argv[]) {
             while (::read(js_fd, &ev, sizeof(ev)) == static_cast<ssize_t>(sizeof(ev))) {
                 uint8_t type = ev.type & ~JS_EVENT_INIT;
                 if (type == JS_EVENT_BUTTON && ev.value == 1) {
+                    // LMU rotaries enabled
                     int b = static_cast<int>(ev.number);
                     if (b != btn_tc_dec && b != btn_tc_inc && b != btn_bb_dec && b != btn_bb_inc &&
                         b != btn_abs_dec && b != btn_abs_inc && b != btn_drs) continue;
 
+                    std::string cur_sim_rot;
+                    { std::lock_guard<std::mutex> slk(active_sim_mtx); cur_sim_rot = active_sim_name; }
                     std::lock_guard<std::mutex> lk(dash_mtx);
-                    if (!manual_override.load(std::memory_order_acquire)) {
-                        if (dash_state.tc > 0) manual_tc.store(dash_state.tc);
-                        if (dash_state.abs > 0) manual_abs.store(dash_state.abs);
-                        if (dash_state.brake_bias > 1.0) manual_bb.store(dash_state.brake_bias);
-                        else if (dash_state.bias > 1.0) manual_bb.store(dash_state.bias);
-                        manual_drs.store(dash_state.drs > 0 ? 1 : 0);
-                        manual_override.store(true, std::memory_order_release);
+                    if (b == btn_tc_dec || b == btn_tc_inc) {
+                        if (!dash_state.pxn_manual_tc_on && dash_state.tc > 0) manual_tc.store(dash_state.tc);
+                        manual_tc.store(b == btn_tc_dec ? std::max(0, manual_tc.load() - 1) : std::min(12, manual_tc.load() + 1));
+                        dash_state.pxn_manual_tc_on = true;
+                        dash_state.pxn_manual_tc = manual_tc.load();
+                    } else if (b == btn_bb_dec || b == btn_bb_inc) {
+                        if (!dash_state.pxn_manual_bb_on) {
+                            if (dash_state.brake_bias > 1.0) manual_bb.store(dash_state.brake_bias);
+                            else if (dash_state.bias > 1.0) manual_bb.store(dash_state.bias);
+                        }
+                        double step = (b == btn_bb_dec) ? -0.5 : 0.5;
+                        double nb = std::clamp(std::round((manual_bb.load() + step) * 10.0) / 10.0, 45.0, 75.0);
+                        manual_bb.store(nb);
+                        dash_state.pxn_manual_bb_on = true;
+                        dash_state.pxn_manual_bb = nb;
+                    } else if (b == btn_abs_dec || b == btn_abs_inc) {
+                        if (cur_sim_rot == "ACC") continue;
+                        if (!dash_state.pxn_manual_abs_on && dash_state.abs > 0) manual_abs.store(dash_state.abs);
+                        manual_abs.store(b == btn_abs_dec ? std::max(0, manual_abs.load() - 1) : std::min(12, manual_abs.load() + 1));
+                        dash_state.pxn_manual_abs_on = true;
+                        dash_state.pxn_manual_abs = manual_abs.load();
+                    } else if (b == btn_drs) {
+                        if (!dash_state.pxn_manual_drs_on) manual_drs.store(dash_state.drs > 0 ? 1 : 0);
+                        manual_drs.store(manual_drs.load() > 0 ? 0 : 1);
+                        dash_state.pxn_manual_drs_on = true;
+                        dash_state.pxn_manual_drs = manual_drs.load();
                     }
-                    if (b == btn_tc_dec) manual_tc.store(std::max(0, manual_tc.load() - 1));
-                    else if (b == btn_tc_inc) manual_tc.store(std::min(12, manual_tc.load() + 1));
-                    else if (b == btn_bb_dec) {
-                        double nb = std::clamp(std::round((manual_bb.load() - 0.5) * 10.0) / 10.0, 45.0, 75.0);
-                        manual_bb.store(nb);
-                    } else if (b == btn_bb_inc) {
-                        double nb = std::clamp(std::round((manual_bb.load() + 0.5) * 10.0) / 10.0, 45.0, 75.0);
-                        manual_bb.store(nb);
-                    } else if (b == btn_abs_dec) manual_abs.store(std::max(0, manual_abs.load() - 1));
-                    else if (b == btn_abs_inc) manual_abs.store(std::min(12, manual_abs.load() + 1));
-                    else if (b == btn_drs) manual_drs.store(manual_drs.load() > 0 ? 0 : 1);
-
-                    dash_state.pxn_manual_active = true;
-                    dash_state.pxn_manual_tc = manual_tc.load();
-                    dash_state.pxn_manual_abs = manual_abs.load();
-                    dash_state.pxn_manual_bb = manual_bb.load();
-                    dash_state.pxn_manual_drs = manual_drs.load();
                 }
             }
         }
@@ -384,10 +428,23 @@ int main(int argc, char* argv[]) {
     if (!out_sock.bind(ip_nic, 0)) out_sock.bind("0.0.0.0", 0);
 
     osw::UdpSocket udp_sock_game;
+    osw::UdpSocket sock_lmu, sock_ac, sock_ace, sock_rrre, sock_pmr, sock_acc;
     constexpr uint16_t acc_port = 9000;
     bool bind_ok = false;
+    const bool is_auto_mode = true;
 
-    if (sim_mode == "ACC") {
+    if (is_auto_mode) {
+        sock_lmu.bind("127.0.0.1", 9009); sock_lmu.set_non_blocking(true);
+        sock_ac.bind("127.0.0.1", 9003); sock_ac.set_non_blocking(true);
+        sock_ace.bind("127.0.0.1", 9005); sock_ace.set_non_blocking(true);
+        sock_rrre.bind("127.0.0.1", 9007); sock_rrre.set_non_blocking(true);
+        uint16_t pmr_p = (porta_gioco == 0 || porta_gioco == 9001 || porta_gioco == 9003 ||
+                          porta_gioco == 9005 || porta_gioco == 9007 || porta_gioco == 9009) ? 7576 : porta_gioco;
+        sock_pmr.bind("0.0.0.0", pmr_p); sock_pmr.set_non_blocking(true);
+        if (!sock_acc.bind(ip_nic, 0)) sock_acc.bind("0.0.0.0", 0);
+        sock_acc.set_non_blocking(true);
+        bind_ok = true;
+    } else if (sim_mode == "ACC") {
         bind_ok = udp_sock_game.bind(ip_nic, 0);
         avvia_sender_proton("805550", "start_acc_shm.sh");
     } else if (sim_mode == "AC") {
@@ -402,7 +459,7 @@ int main(int argc, char* argv[]) {
     } else if (sim_mode == "LMU") {
         bind_ok = udp_sock_game.bind("127.0.0.1", 9009);
         avvia_sender_proton("2399420", "start_lmu_shm.sh");
-    } else if (sim_mode == "RF2") {
+    } else if (sim_mode == "RF2" || sim_mode == "LMU") {
         bind_ok = true;
     } else {
         if (porta_gioco == 0 || porta_gioco == 9001 || porta_gioco == 9003 ||
@@ -417,7 +474,7 @@ int main(int argc, char* argv[]) {
         g_running.store(false, std::memory_order_release);
         return 1;
     }
-    udp_sock_game.set_non_blocking(true);
+    if (!is_auto_mode) udp_sock_game.set_non_blocking(true);
 
     osw::LmuBridge lmu_bridge;
     osw::AcAceBridge ac_ace_bridge;
@@ -427,9 +484,11 @@ int main(int argc, char* argv[]) {
     osw::Rf2Bridge rf2_bridge;
 
     std::array<uint8_t, 4096> rx_buf{};
-    std::cout << "=== OpenSimWheel C++20 Release Core Attivo (" << sim_mode << ") ===" << std::endl;
+    std::cout << "=== OpenSimWheel C++20 Release Core Attivo (Auto-Detect -> " << sim_mode << ") ===" << std::endl;
 
     auto last_idle_led = std::chrono::steady_clock::now();
+    auto last_auto_scan = std::chrono::steady_clock::now() - std::chrono::seconds(5);
+    std::string launched_proton_sim;
     while (g_running.load(std::memory_order_acquire)) {
         auto now_loop = std::chrono::steady_clock::now();
         if (want_usb && std::chrono::duration_cast<std::chrono::milliseconds>(now_loop - last_idle_led).count() >= 100) {
@@ -440,9 +499,98 @@ int main(int argc, char* argv[]) {
             if ((now_sys_s - snap_idle.last_ts) > 0.35) router.send_pxn_gt_one_leds(snap_idle);
         }
 
-        if (sim_mode == "RF2") {
-            rf2_bridge.tick(out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
+        if (is_auto_mode) {
+            if (std::chrono::duration_cast<std::chrono::milliseconds>(now_loop - last_auto_scan).count() >= 1000) {
+                last_auto_scan = now_loop;
+#ifndef _WIN32
+                std::string det = detect_running_sim();
+#else
+                std::string det;
+#endif
+                std::string prev_sim;
+                {
+                    std::lock_guard<std::mutex> slk(active_sim_mtx);
+                    prev_sim = active_sim_name;
+                    if (!det.empty() && det != active_sim_name) active_sim_name = det;
+                }
+                if (!det.empty() && det != prev_sim) {
+                    std::cout << "[OSW AUTO-DETECT] Simulatore rilevato: " << det << std::endl;
+                    manual_override.store(false, std::memory_order_release);
+                    {
+                        std::lock_guard<std::mutex> lk(dash_mtx);
+                        dash_state = osw::DashState{};
+                        dash_state.sim = det;
+                    }
+                    if (det != launched_proton_sim) {
+                        set_proton_stop_flag(true);
+                        std::this_thread::sleep_for(std::chrono::milliseconds(150));
+                        set_proton_stop_flag(false);
+                        if (det == "LMU") avvia_sender_proton("2399420", "start_lmu_shm.sh");
+                        else if (det == "ACC") avvia_sender_proton("805550", "start_acc_shm.sh");
+                        else if (det == "AC") avvia_sender_proton("244210", "start_ac_shm.sh");
+                        else if (det == "ACE") avvia_sender_proton("3058630", "start_ace_shm.sh");
+                        else if (det == "RRRE") avvia_sender_proton("211500", "start_rrre_shm.sh");
+                        launched_proton_sim = det;
+                    }
+                }
+            }
 
+            std::string cur_auto;
+            { std::lock_guard<std::mutex> slk(active_sim_mtx); cur_auto = active_sim_name; }
+
+            if (cur_auto == "RF2" || cur_auto == "LMU") {
+                rf2_bridge.tick(out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
+                std::this_thread::sleep_for(std::chrono::milliseconds(8));
+                continue;
+            }
+            if (cur_auto == "ACC") {
+                double now_hs = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
+                if ((acc_bridge.conn_id() < 0 || (now_hs - acc_bridge.last_rx_ts()) > 3.0) &&
+                    (now_hs - acc_bridge.last_hs_ts()) > 2.0) {
+                    acc_bridge.send_handshake(sock_acc, acc_port, ip_nic);
+                    acc_bridge.set_last_hs_ts(now_hs);
+                }
+            }
+
+            bool got_any = false;
+            int n = 0;
+            while ((n = sock_lmu.recv_from(rx_buf.data(), rx_buf.size())) > 0) {
+                got_any = true;
+                lmu_bridge.process_packet(rx_buf.data(), static_cast<size_t>(n), out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
+            }
+            while ((n = sock_ac.recv_from(rx_buf.data(), rx_buf.size())) > 0) {
+                got_any = true;
+                ac_ace_bridge.process_packet(rx_buf.data(), static_cast<size_t>(n), out_sock, ip_display, porta_disp, dash_state, dash_mtx, router, "AC");
+            }
+            while ((n = sock_ace.recv_from(rx_buf.data(), rx_buf.size())) > 0) {
+                got_any = true;
+                ac_ace_bridge.process_packet(rx_buf.data(), static_cast<size_t>(n), out_sock, ip_display, porta_disp, dash_state, dash_mtx, router, "ACE");
+            }
+            while ((n = sock_rrre.recv_from(rx_buf.data(), rx_buf.size())) > 0) {
+                got_any = true;
+                rrre_bridge.process_packet(rx_buf.data(), static_cast<size_t>(n), out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
+            }
+            while ((n = sock_acc.recv_from(rx_buf.data(), rx_buf.size())) > 0) {
+                got_any = true;
+                acc_bridge.process_packet(rx_buf.data(), static_cast<size_t>(n), out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
+            }
+            while ((n = sock_pmr.recv_from(rx_buf.data(), rx_buf.size())) > 0) {
+                got_any = true;
+                {
+                    std::lock_guard<std::mutex> slk(active_sim_mtx);
+                    if (active_sim_name != "PMR") active_sim_name = "PMR";
+                }
+                pmr_bridge.process_packet(rx_buf.data(), static_cast<size_t>(n), out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
+            }
+            if (!got_any) {
+                if (cur_auto == "ACC") acc_bridge.process_packet(nullptr, 0, out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
+                std::this_thread::sleep_for(std::chrono::milliseconds(8));
+            }
+            continue;
+        }
+
+        if (sim_mode == "RF2" || sim_mode == "LMU") {
+            rf2_bridge.tick(out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
             std::this_thread::sleep_for(std::chrono::milliseconds(8));
             continue;
         }
@@ -463,13 +611,11 @@ int main(int argc, char* argv[]) {
             else if (sim_mode == "ACC") acc_bridge.process_packet(rx_buf.data(), static_cast<size_t>(n), out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
             else if (sim_mode == "RRRE") rrre_bridge.process_packet(rx_buf.data(), static_cast<size_t>(n), out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
             else pmr_bridge.process_packet(rx_buf.data(), static_cast<size_t>(n), out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
-
         } else {
             if (sim_mode == "ACC") acc_bridge.process_packet(nullptr, 0, out_sock, ip_display, porta_disp, dash_state, dash_mtx, router);
             std::this_thread::sleep_for(std::chrono::milliseconds(8));
         }
     }
-
     set_proton_stop_flag(true);
     if (want_usb) router.clear_pxn_gt_one_leds();
     web_server.stop();

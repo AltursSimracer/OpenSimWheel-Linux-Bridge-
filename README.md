@@ -1,4 +1,4 @@
-# OpenSimWheel Hub v1.6.2 (Linux & Windows)
+# OpenSimWheel Hub v1.7.0 (Linux & Windows)
 
 [![GitHub Release](https://shields.io)](https://github.com)
 [![GitHub Last Commit](https://shields.io)](https://github.com)
@@ -93,7 +93,7 @@ Routes real-time telemetry (**RPM, shift LEDs, gears, speed, fuel & remaining la
 
 ## Self-Healing Golden Vault (PIN-Protected Backup)
 
-To protect verified calibrations and local builds from accidental overwrites or game updates, **OpenSimWheel Hub v1.6.2** includes an AES-256 encrypted self-healing backup manager (`gestisci_vault.sh`):
+To protect verified calibrations and local builds from accidental overwrites or game updates, **OpenSimWheel Hub v1.7.0** includes an AES-256 encrypted self-healing backup manager (`gestisci_vault.sh`):
 
 - **Seal current verified build with a personal PIN:**
   ```bash

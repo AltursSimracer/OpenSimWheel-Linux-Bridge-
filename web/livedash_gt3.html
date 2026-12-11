@@ -88,6 +88,10 @@
           <span>LAPS: <b id="fuelLaps">0.0</b></span>
           <span>AVG: <b id="fuelAvg">0.00</b></span>
         </div>
+        <div class="sub-row" style="margin-top:6px; padding-top:5px; border-top:1px solid #1e293b; font-size:0.86rem;">
+          <span onclick="cycleStintLaps()" style="cursor:pointer;" title="Clicca per cambiare giri stint">PIT FUEL (<b id="stintTargetLbl">10</b>L): <b id="pitRefuel" style="color:#4ade80;">--</b></span>
+          <span onclick="togglePitTyres()" style="cursor:pointer;" title="Clicca per forzare cambio gomme">TYRES: <b id="pitTyres" style="color:#4ade80;">OK</b></span>
+        </div>
       </div>
     </div>
     <div class="center-col">
@@ -98,6 +102,11 @@
         <div><span class="big-metric" id="speedVal">0</span><span class="unit">KM/H</span></div>
         <div><span class="big-metric" id="rpmVal" style="color:var(--cyan);">0</span><span class="unit">RPM</span></div>
       </div>
+      <div style="margin-top:8px; width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; background:#0d131c; border:1px solid #1e293b; border-radius:10px; padding:6px 12px;">
+        <span style="font-size:0.72rem; font-weight:800; color:var(--muted);">DELTA <b id="deltaVal" style="font-size:1.05rem; color:#94a3b8; margin-left:4px;">+0.000s</b></span>
+        <span id="brkBadge" style="font-size:0.72rem; font-weight:800; padding:2px 8px; border-radius:6px; background:#1e293b; color:#94a3b8;">BRK OK</span>
+        <span style="font-size:0.72rem; font-weight:800; color:var(--muted);">MAX <b id="topSpdVal" style="color:#f8fafc;">0</b></span>
+      </div>
     </div>
     <div class="col">
       <div class="box">
@@ -106,7 +115,7 @@
           <div class="elec-pill"><div class="elec-lbl">TC</div><div class="elec-val tc-c" id="tcVal">0</div></div>
           <div class="elec-pill"><div class="elec-lbl">ABS</div><div class="elec-val abs-c" id="absVal">0</div></div>
           <div class="elec-pill"><div class="elec-lbl">BB %</div><div class="elec-val bb-c" id="bbVal">56.0</div></div>
-          <div class="elec-pill" id="drsBox"><div class="elec-lbl">DRS</div><div class="elec-val" id="drsVal">OFF</div></div>
+          <div class="elec-pill" id="drsBox"><div class="elec-lbl" id="drsLbl">DRS</div><div class="elec-val" id="drsVal">OFF</div></div>
         </div>
       </div>
       <div class="box">
@@ -200,17 +209,78 @@
       document.getElementById("w_rl").textContent = `${Math.round(wr.at(2) ?? 100)}%`;
       document.getElementById("w_rr").textContent = `${Math.round(wr.at(3) ?? 100)}%`;
       document.getElementById("tcVal").textContent = d.tc ?? 0; document.getElementById("absVal").textContent = d.abs ?? 0; document.getElementById("bbVal").textContent = (d.brake_bias || 0).toFixed(1);
-      const drsBox = document.getElementById("drsBox"); const drsVal = document.getElementById("drsVal");
-      if (d.drs) { drsBox.classList.add("drs-on"); drsVal.textContent = "ON"; } else { drsBox.classList.remove("drs-on"); drsVal.textContent = "OFF"; }
+      const drsBox = document.getElementById("drsBox");
+      const drsLbl = document.getElementById("drsLbl");
+      const drsVal = document.getElementById("drsVal");
+      const isGt3NoDrs = (d.sim === "ACC") || ((d.drs_avail || 0) <= 0 && !(d.drs > 0));
+      if (isGt3NoDrs) {
+        drsBox.classList.remove("drs-on");
+        drsLbl.textContent = "MAP";
+        drsVal.style.color = "#c084fc";
+        drsVal.textContent = (d.ers_mode !== undefined && d.ers_mode !== null) ? d.ers_mode : 1;
+      } else {
+        drsLbl.textContent = "DRS";
+        drsVal.style.color = "";
+        if (d.drs) { drsBox.classList.add("drs-on"); drsVal.textContent = "ON"; }
+        else { drsBox.classList.remove("drs-on"); drsVal.textContent = "OFF"; }
+      }
       const ersPct = Math.max(0, Math.min(100, parseFloat(d.ers || 0))); const ersFill = document.getElementById("ersFill"); const ersBadge = document.getElementById("ersStateBadge");
       document.getElementById("ersPctText").textContent = d.ers >= 0 ? `${ersPct.toFixed(1)}%` : "N/D";
       ersFill.style.width = d.ers >= 0 ? `${ersPct}%` : "0%";
       if (d.ers_active) { ersFill.style.background = "#ff9500"; ersBadge.textContent = "DEPLOY"; ersBadge.className = "ers-badge deploy"; }
       else if (d.ers_charging) { ersFill.style.background = "#00e676"; ersBadge.textContent = "REGEN"; ersBadge.className = "ers-badge regen"; }
       else { ersFill.style.background = "#00d2ff"; ersBadge.textContent = ersPct > 0 ? "READY" : "N/A"; ersBadge.className = "ers-badge"; }
-      document.getElementById("fuelVal").textContent = `${(d.fuel || 0).toFixed(1)} L`; document.getElementById("fuelLaps").textContent = (d.fuel_laps || 0).toFixed(1); document.getElementById("fuelAvg").textContent = (d.fuel_per_lap || 0).toFixed(2);
+      document.getElementById("fuelVal").textContent = `${(d.fuel || 0).toFixed(1)} L`; const flEl = document.getElementById("fuelLaps"); flEl.textContent = (d.fuel_laps || 0).toFixed(1); const avgF = parseFloat(d.fuel_per_lap || 0);
+      document.getElementById("fuelAvg").textContent = avgF.toFixed(2);
+      window._stintLaps = window._stintLaps || 10;
+      window._forceTyres = window._forceTyres || false;
+      window.cycleStintLaps = window.cycleStintLaps || function() {
+        const opts =;
+        window._stintLaps = opts[(opts.indexOf(window._stintLaps) + 1) % opts.length];
+        const lbl = document.getElementById("stintTargetLbl");
+        if (lbl) lbl.textContent = window._stintLaps;
+      };
+      window.togglePitTyres = window.togglePitTyres || function() {
+        window._forceTyres = !window._forceTyres;
+      };
+      const targetStintLaps = window._stintLaps;
+      const neededL = Math.max(0, (avgF * targetStintLaps + avgF * 1.0) - (d.fuel || 0));
+      const pitEl = document.getElementById("pitRefuel");
+      if (pitEl) {
+        pitEl.textContent = avgF > 0.05 ? (neededL > 0.1 ? `+${neededL.toFixed(1)} L` : "OK") : "--";
+        pitEl.style.color = neededL > 0.1 ? "#fbbf24" : "#4ade80";
+      }
+      const validWears = (Array.isArray(d.tyre_wear) ? d.tyre_wear : []).filter(v => typeof v === "number" && v > 0);
+      const minWear = validWears.length ? Math.min(...validWears) : 100;
+      const needTyres = window._forceTyres || (minWear < 35);
+      const tyreEl = document.getElementById("pitTyres");
+      if (tyreEl) {
+        tyreEl.textContent = needTyres ? `CHANGE (${Math.round(minWear)}%)` : `OK (${Math.round(minWear)}%)`;
+        tyreEl.style.color = minWear < 25 ? "#ff3b30" : (needTyres ? "#fbbf24" : "#4ade80");
+      }
+      const lowFuel = (d.fuel_laps > 0.05 && d.fuel_laps < 2.0);
+      const critTyres = (minWear > 0 && minWear < 25);
+      flEl.style.color = lowFuel ? "#ff3b30" : "";
+      const fuelBanner = document.getElementById("flagBanner");
+      if ((lowFuel || critTyres) && (!d.flag || d.flag === "none" || d.flag === "green")) {
+        fuelBanner.textContent = lowFuel ? "BOX THIS LAP • LOW FUEL" : `BOX THIS LAP • TYRES ${Math.round(minWear)}%`;
+        fuelBanner.style.display = "block";
+        fuelBanner.style.background = "#7f1d1d";
+        fuelBanner.style.color = "#fecaca";
+      } else if (!d.flag || d.flag === "none") {
+        if (fuelBanner.textContent.includes("BOX THIS LAP")) fuelBanner.style.display = "none";
+      }
       document.getElementById("trackAmb").textContent = `TRK ${d.track_temp || 0}° / AIR ${d.air_temp || 0}°`; document.getElementById("engTemp").textContent = `ENG ${d.engine_temp || 0}°C`;
       document.getElementById("posLap").textContent = `P${d.pos || 1} • LAP ${d.lap || 1}`;
+      const dt = parseFloat(d.delta_t || 0);
+      const dtEl = document.getElementById("deltaVal");
+      dtEl.textContent = `${dt >= 0 ? "+" : ""}${dt.toFixed(3)}s`;
+      dtEl.style.color = Math.abs(dt) < 0.005 ? "#94a3b8" : (dt < 0 ? "#00e676" : "#ff3b30");
+      document.getElementById("topSpdVal").textContent = `${d.top_speed || 0}`;
+      const brkEl = document.getElementById("brkBadge");
+      if (d.brake_warn === 2) { brkEl.textContent = "BRK HOT!"; brkEl.style.background = "#7f1d1d"; brkEl.style.color = "#fecaca"; }
+      else if (d.brake_warn === 1) { brkEl.textContent = "BRK COLD"; brkEl.style.background = "#1e3a8a"; brkEl.style.color = "#bfdbfe"; }
+      else { brkEl.textContent = "BRK OK"; brkEl.style.background = "#14532d"; brkEl.style.color = "#bbf7d0"; }
       let liveCur = d.cur_lap || 0;
       if (d.connected && liveCur <= 0.01) {
         if (window._lastLapNum === undefined) window._lastLapNum = d.lap;

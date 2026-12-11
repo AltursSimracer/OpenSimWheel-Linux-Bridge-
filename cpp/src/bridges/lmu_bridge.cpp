@@ -287,6 +287,14 @@ void LmuBridge::process_packet(const uint8_t* data, size_t len,
         dash_state.tyre_rr_imo = imo_rr;
         dash_state.tyre_press = press_psi;
         dash_state.tyre_wear = wear_rem;
+        if (len >= sizeof(LmuIncomingPacket) + 16) {
+            float b4[4]{};
+            std::memcpy(b4, data + sizeof(LmuIncomingPacket), 16);
+            if (b4[0] > 5.0f && b4[0] < 2000.0f) dash_state.brake_fl = std::round(b4[0] * 10.0) / 10.0;
+            if (b4[1] > 5.0f && b4[1] < 2000.0f) dash_state.brake_fr = std::round(b4[1] * 10.0) / 10.0;
+            if (b4[2] > 5.0f && b4[2] < 2000.0f) dash_state.brake_rl = std::round(b4[2] * 10.0) / 10.0;
+            if (b4[3] > 5.0f && b4[3] < 2000.0f) dash_state.brake_rr = std::round(b4[3] * 10.0) / 10.0;
+        }
         dash_state.best_lap = std::max(0.0, std::round(pkt.best_lap * 1000.0) / 1000.0);
         dash_state.last_lap = std::max(0.0, std::round(pkt.last_lap * 1000.0) / 1000.0);
         dash_state.lap = std::max(1, static_cast<int>(pkt.current_lap));

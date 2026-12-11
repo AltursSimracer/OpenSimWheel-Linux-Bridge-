@@ -1,3 +1,43 @@
+## [v1.7.0] - 2026-12-10
+### Italiano (IT)
+- **100% Plugin-Free su LMU & rF2, Riquadro `DRS → MAP` & Zero-Click Proton:** Lettura RAM nativa diretta per Le Mans Ultimate (offset motore/cambio `+768` e parser REST `focus:true`) senza alcuna DLL esterna, commutazione automatica **`DRS → MAP`** nella Live Dash e auto-configurazione silenziosa dei prefissi Proton (incluso supporto a `Proton - Experimental`).
+- **Rilevamento Automatico Simulatore (`Auto-Detect` & Hot-Swap 7 Simulatori):** Il bridge rileva automaticamente quale simulatore è avviato (`LMU`, `ACC`, `AC`, `ACE`, `RRRE`, `rF2`, `PMR`), mostra da solo il nome reale del gioco nella GUI e nella Live Dash senza selezione manuale e gestisce il cambio simulatore a caldo.
+- **Wizard Interattivo "Rileva Manettini" nella GUI & Controlli Indipendenti (`TC / BB / ABS / DRS`):** Nuovo wizard a 7 passaggi nel launcher per mappare qualsiasi volante o button box USB direttamente in `config.ini [CONTROLS]`, con gestione indipendente per canale (sincronizzazione nativa `ABS` su ACC + controllo manettini immediato per `TC`, `BB` e `DRS`).
+- **Allarmi Bandiere FIA sui LED del Volante & Avviso `LOW FUEL`:** Gli estremi della barra LED superiore del volante PXN lampeggiano in giallo/blu/rosso in caso di bandiera FIA, mentre la Live Dash mostra l'avviso **`BOX THIS LAP • LOW FUEL`** sotto i 2 giri di carburante residui.
+- **Visualizzatore Giri (`web/laps.html`), Pit-Stop Fuel Calculator (`REFUEL`) & Slider `LED Shift Point %`:** Tabella interattiva dei giri registrati con Best Lap viola e settori migliori verdi, calcolo automatico litri da imbarcare al pit-stop nella Live Dash e slider nella GUI (`85% - 99%`) per regolare il punto di cambiata dei LED del volante PXN.
+- **Motore Analisi Giri C++20 (`LapAnalyzer`: Live Delta-T `±0.000s`, Allarmi Freni & CSV Logger):** Calcolo in tempo reale del distacco istantaneo sul giro record (`±0.000s`), monitoraggio finestra termica freni (`BRK OK / COLD / HOT`) e salvataggio automatico dei giri completati in `logs/telemetry_laps.csv`.
+- **Controllo Aggiornamenti GitHub in-app (`Update Notifier`) & Sync TC/ABS Reali su ACC:** Verifica in background all'avvio se è disponibile una nuova release su GitHub e legge i livelli reali di `TC` e `ABS` dalla Shared Memory `acpmf_graphics` di Assetto Corsa Competizione.
+
+### English (EN)
+- **100% Plugin-Free LMU & rF2, Dynamic `DRS → MAP` Tile & Zero-Click Proton Setup:** Native kernel RAM reading for Le Mans Ultimate (engine/gear offset `+768` and `focus:true` REST parser) with zero external DLLs, automatic **`DRS → MAP`** tile switching on the Live Dash, and silent Proton prefix auto-setup (including paths with spaces like `Proton - Experimental`).
+- **Automatic Simulator Detection (`Auto-Detect` & 7-Sim Hot-Swap):** Automatically detects which simulator is running (`LMU`, `ACC`, `AC`, `ACE`, `RRRE`, `rF2`, `PMR`), displays the real simulator name in both the GUI and Live Dash without manual selection, and supports seamless hot-swapping between titles.
+- **Interactive GUI Wheel Rotary Wizard & Per-Channel Controls (`TC / BB / ABS / DRS`):** Built-in 7-step button learn wizard in the launcher to map rotary encoders and DRS buttons from any USB steering wheel or button box directly into `config.ini [CONTROLS]`, with per-channel independence (native ACC `ABS` sync alongside hardware rotary controls).
+- **FIA Flag Edge-LED Alerts & `LOW FUEL` Pit Banner:** Flashes the outer top LEDs on PXN wheels for Yellow/Blue/Red flags while displaying a **`BOX THIS LAP • LOW FUEL`** alert on the Live Dash when remaining fuel drops below 2 laps.
+- **Lap Telemetry Viewer (`web/laps.html`), Pit-Stop Fuel Calculator (`REFUEL`) & `LED Shift Point %` Slider:** Interactive session lap table with purple Best Lap and green best sectors, live pit-stop refuel calculation on the dashboard, and GUI slider (`85% - 99%`) to tune PXN wheel shift LEDs.
+- **C++20 Lap Telemetry Engine (`LapAnalyzer`: Live Delta-T `±0.000s`, Brake Thermal Alerts & CSV Logger):** Real-time lap delta interpolation against session best lap (`±0.000s`), brake thermal window monitoring, and automatic lap logging to `logs/telemetry_laps.csv`.
+- **In-App GitHub Update Notifier & Real ACC TC/ABS Sync:** Non-blocking startup check for newer GitHub releases and real `TC` / `ABS` level reading from Assetto Corsa Competizione `acpmf_graphics` Shared Memory.
+
+### Deutsch (DE)
+- **100 % Pluginfrei für LMU & rF2, Dynamische `DRS → MAP`-Anzeige & Zero-Click Proton:** Natives RAM-Auslesen für Le Mans Ultimate ohne externe DLLs, automatische **`DRS → MAP`**-Umschaltung im Live-Dash und stille Proton-Einrichtung beim Start.
+- **Automatische Simulator-Erkennung (7 Simulatoren & Hot-Swap):** Erkennt automatisch das laufende Spiel (`LMU`, `ACC`, `AC`, `ACE`, `RRRE`, `rF2`, `PMR`) und zeigt den Simulatornamen ohne manuelle Auswahl an.
+- **Interaktiver Lenkrad-Assistent & Unabhängige Kanäle (`TC / BB / ABS / DRS`):** 7-Schritte-Assistent im Launcher zum Zuweisen beliebiger Drehregler und DRS-Tasten direkt in `config.ini [CONTROLS]`.
+- **FIA-Flaggen-LEDs & `LOW FUEL`-Warnung:** Blinkende äußere Lenkrad-LEDs bei Gelb/Blau/Rot sowie **`BOX THIS LAP • LOW FUEL`**-Hinweis im Live-Dash unter 2 Runden Restbenzin.
+- **In-App GitHub Update-Benachrichtigung & Echte ACC TC/ABS-Werte:** Automatische Prüfung auf neue Releases beim Start und direkte `TC`/`ABS`-Erkennung in ACC.
+
+### Français (FR)
+- **100 % Sans Plugin sur LMU & rF2, Tuile Dynamique `DRS → MAP` & Proton Zero-Click :** Lecture RAM native directe pour Le Mans Ultimate sans aucune DLL externe, bascule automatique **`DRS → MAP`** sur le Live Dash et configuration silencieuse des préfixes Proton.
+- **Détection Automatique du Simulateur (7 Jeux & Hot-Swap) :** Détecte automatiquement le simulateur lancé (`LMU`, `ACC`, `AC`, `ACE`, `RRRE`, `rF2`, `PMR`) et affiche son nom sans sélection manuelle.
+- **Assistant Interactif des Encodeurs & Canaux Indépendants (`TC / BB / ABS / DRS`) :** Assistant en 7 étapes dans le lanceur pour configurer n'importe quel volant ou boîte à boutons dans `config.ini [CONTROLS]`.
+- **Alertes Drapeaux FIA sur LED Volant & `LOW FUEL` :** Clignotement des LED extérieures du volant pour les drapeaux et alerte **`BOX THIS LAP • LOW FUEL`** sur le Live Dash sous 2 tours restants.
+- **Notification de Mise à Jour GitHub & Sync TC/ABS Réels sur ACC :** Vérification automatique des nouvelles versions au démarrage et lecture directe des niveaux `TC`/`ABS` dans ACC.
+
+### Español (ES)
+- **100 % Sin Plugins en LMU y rF2, Bloque Dinámico `DRS → MAP` y Proton Zero-Click:** Lectura nativa de RAM para Le Mans Ultimate sin archivos DLL externos, cambio automático **`DRS → MAP`** en el Live Dash y autoconfiguración silenciosa de prefijos Proton.
+- **Detección Automática de Simulador (7 Juegos y Cambio en Caliente):** Detecta automáticamente el simulador activo (`LMU`, `ACC`, `AC`, `ACE`, `RRRE`, `rF2`, `PMR`) y muestra su nombre sin selección manual.
+- **Asistente Interactivo de Selectores y Canales Independientes (`TC / BB / ABS / DRS`):** Asistente de 7 pasos en el lanzador para mapear cualquier volante o botonera USB directamente en `config.ini [CONTROLS]`.
+- **Alertas de Banderas FIA en LEDs del Volante y `LOW FUEL`:** Parpadeo en los LEDs exteriores del volante para banderas FIA y aviso **`BOX THIS LAP • LOW FUEL`** en el Live Dash con menos de 2 vueltas de combustible.
+- **Notificador de Actualizaciones de GitHub y Sincronización TC/ABS en ACC:** Comprobación automática de nuevas versiones al iniciar y lectura real de `TC`/`ABS` en ACC.
+
 ## [v1.6.2] - 2026-12-10
 ### Italiano (IT)
 - **Fix Bug Generale & Regressioni della Release:** Risolti tutti i bug di stabilità e le regressioni della release precedente, ripristinando la piena compatibilità telemetrica, LED volante e Live Dash su tutti e 7 i simulatori (`LMU`, `PMR`, `rF2`, `AC`, `ACC`, `ACE`, `RRRE`).

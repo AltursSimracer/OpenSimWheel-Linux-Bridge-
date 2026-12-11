@@ -12,13 +12,13 @@ command -v g++ >/dev/null 2>&1 || NEED_DEPS=1
 echo "[INFO] Installazione dipendenze di compilazione (CMake, C++, OpenGL, GLFW)..."
 CMD=""
 if command -v dnf >/dev/null 2>&1; then
-    CMD="dnf install -y cmake gcc-c++ mesa-libGL-devel mesa-libGLU-devel libglvnd-devel glfw-devel zenity"
+    CMD="dnf install -y cmake gcc-c++ mesa-libGL-devel mesa-libGLU-devel libglvnd-devel glfw-devel"
 elif command -v apt-get >/dev/null 2>&1; then
-    CMD="apt-get update && apt-get install -y cmake g++ libgl1-mesa-dev libglu1-mesa-dev libglvnd-dev libglfw3-dev zenity"
+    CMD="apt-get update && apt-get install -y cmake g++ libgl1-mesa-dev libglu1-mesa-dev libglvnd-dev libglfw3-dev"
 elif command -v pacman >/dev/null 2>&1; then
-    CMD="pacman -S --noconfirm --needed cmake gcc mesa libglvnd glu glfw zenity"
+    CMD="pacman -S --noconfirm --needed cmake gcc mesa libglvnd glu glfw"
 elif command -v zypper >/dev/null 2>&1; then
-    CMD="zypper install -y cmake gcc-c++ Mesa-libGL-devel glu-devel glfw-devel zenity"
+    CMD="zypper install -y cmake gcc-c++ Mesa-libGL-devel glu-devel glfw-devel"
 else
     echo "[WARN] Package manager non riconosciuto. Assicurati di avere cmake, g++, OpenGL e GLFW installati."
     exit 0

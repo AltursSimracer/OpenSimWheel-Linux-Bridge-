@@ -1,3 +1,4 @@
+#include "osw/ini_config.hpp"
 #include <chrono>
 #include <fstream>
 #include <thread>
@@ -297,24 +298,46 @@ namespace osw {
 #else
         double pedal_pct = 0.0;
 #endif
-        if (pedal_pct > 0.01) {
+        if (dash_state.led_pct > 0 || dash_state.rpm > 0) {
+            pct = (dash_state.led_pct > 0)
+                ? (static_cast<double>(dash_state.led_pct) / 100.0)
+                : ((static_cast<double>(dash_state.rpm) / std::max(1000, dash_state.max_rpm) - 0.28) / 0.49);
+        } else if (pedal_pct > 0.01) {
             pct = pedal_pct;
-        } else if (dash_state.led_pct > 0) {
-            pct = static_cast<double>(dash_state.led_pct) / 100.0;
-        } else if (dash_state.max_rpm > 0 && dash_state.rpm > 0) {
+        } else if (false) {
             pct = (static_cast<double>(dash_state.rpm) / dash_state.max_rpm - 0.28) / 0.49;
         }
         pct = std::clamp(pct, 0.0, 1.0);
 
-        int active_leds = static_cast<int>(std::round(pct * 15.0));
-        bool shift_flash = (pct >= 0.96) && ((frame_ / 3) % 2 == 0);
+        static int shift_pct_cfg = []() {
+            osw::IniConfig c;
+            if (c.load("config.ini")) return std::clamp(c.get_int("NETWORK", "SHIFT_PCT", 94), 85, 99);
+            return 94;
+        }();
+        double shift_ratio = shift_pct_cfg / 94.0;
+        double adj_pct = std::clamp(pct / shift_ratio, 0.0, 1.0);
+        int active_leds = static_cast<int>(std::round(adj_pct * 15.0));
+        auto ms_now = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count();
+        bool shift_flash = (adj_pct >= 0.985) && ((ms_now / 90) % 2 == 0);
+
+        const bool flag_yellow = (dash_state.flag.find("yellow") != std::string::npos);
+        const bool flag_blue   = (dash_state.flag.find("blue") != std::string::npos);
+        const bool flag_red    = (dash_state.flag.find("red") != std::string::npos || dash_state.flag.find("black") != std::string::npos);
+        const bool edge_flag_blink = ((frame_ / 4) % 2 == 0);
 
         // Pacchetto 1: 15 LED RPM (d1 00 0f 01 + 15xRGB dall'offset 4)
         std::array<uint8_t, 64> rep_rpm{};
         rep_rpm[0] = 0xD1; rep_rpm[1] = 0x00; rep_rpm[2] = 0x0F; rep_rpm[3] = 0x01;
         for (int i = 0; i < 15; ++i) {
             const std::size_t off = 4 + static_cast<std::size_t>(i) * 3;
-            if (shift_flash) { rep_rpm[off] = 0x00; rep_rpm[off+1] = 0x40; rep_rpm[off+2] = 0xFF; }
+            if ((i == 0 || i == 14) && (flag_yellow || flag_blue || flag_red)) {
+                if (edge_flag_blink) {
+                    if (flag_yellow)    { rep_rpm[off] = 0xFF; rep_rpm[off+1] = 0xB0; rep_rpm[off+2] = 0x00; }
+                    else if (flag_blue) { rep_rpm[off] = 0x00; rep_rpm[off+1] = 0x50; rep_rpm[off+2] = 0xFF; }
+                    else                { rep_rpm[off] = 0xFF; rep_rpm[off+1] = 0x00; rep_rpm[off+2] = 0x00; }
+                }
+            } else if (shift_flash) { rep_rpm[off] = 0x00; rep_rpm[off+1] = 0x40; rep_rpm[off+2] = 0xFF; }
             else if (i < active_leds) {
                 if (i < 5)       { rep_rpm[off] = 0x00; rep_rpm[off+1] = 0xB0; rep_rpm[off+2] = 0x00; }
                 else if (i < 10) { rep_rpm[off] = 0xE0; rep_rpm[off+1] = 0x00; rep_rpm[off+2] = 0x00; }

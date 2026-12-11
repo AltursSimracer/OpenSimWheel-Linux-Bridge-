@@ -29,6 +29,13 @@ struct DashState {
     double fuel{0.0};
     double fuel_cap{100.0};
     double fuel_laps{0.0};
+    double delta_t{0.0};
+    double brake_fl{0.0};
+    double brake_fr{0.0};
+    double brake_rl{0.0};
+    double brake_rr{0.0};
+    int brake_warn{0};
+    int top_speed{0};
     double fuel_per_lap{0.0};
 
     int tc{0};
@@ -43,6 +50,10 @@ struct DashState {
     int ers_mode{0};
 
     bool pxn_manual_active{false};
+    bool pxn_manual_tc_on{false};
+    bool pxn_manual_abs_on{false};
+    bool pxn_manual_bb_on{false};
+    bool pxn_manual_drs_on{false};
     int pxn_manual_tc{2};
     int pxn_manual_abs{1};
     double pxn_manual_bb{56.5};

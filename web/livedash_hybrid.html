@@ -111,10 +111,14 @@
     <div class="hyb-item"><div class="hyb-lbl">ERS</div><div id="ers-pct" class="ers-val">84%</div><div class="ers-bar-bg"><div id="ers-fill" class="ers-bar-fill"></div></div></div>
     <div class="hyb-item"><div class="hyb-lbl">KERS</div><div id="kers-val" class="kers-val">3</div></div>
   </div>
-  <div class="box fuel-box"><div class="box-title">FUEL</div>
+  <div class="box fuel-box"><div class="box-title">FUEL &amp; PIT</div>
     <div><div id="fuel-l" class="fuel-val">46.0</div><div class="fuel-lbl">LITRES</div></div>
     <div><div id="fuel-laps" class="fuel-val">18.4</div><div class="fuel-lbl">LAPS REM</div></div>
     <div><div id="fuel-per-lap" class="fuel-val">2.50</div><div class="fuel-lbl">L / LAP</div></div>
+    <div style="grid-column:1/4;display:flex;justify-content:space-around;border-top:1px solid #222;padding-top:4px;margin-top:2px;font-size:11px;font-weight:800;">
+      <span onclick="cycleStintLapsHyb()" style="cursor:pointer;">PIT FUEL (<b id="hybStintLbl">10</b>L): <b id="hybPitFuel" style="color:#4ade80;">--</b></span>
+      <span onclick="togglePitTyresHyb()" style="cursor:pointer;">PIT TYRES: <b id="hybPitTyres" style="color:#4ade80;">OK</b></span>
+    </div>
   </div>
 </div>
 <script>
@@ -165,13 +169,31 @@
     const lapVal=d.lap!==undefined?d.lap:d.lap_current;
     if(lapVal!==undefined)document.getElementById("lap").textContent=String(lapVal).padStart(2,"0");
     if(d.pos!==undefined)document.getElementById("pos").textContent=String(d.pos).padStart(2,"0");
+    window._stintLapsHyb = window._stintLapsHyb || 10;
+    window._forceTyresHyb = window._forceTyresHyb || false;
+    window.cycleStintLapsHyb = window.cycleStintLapsHyb || function(){const o=[5,10,15,20,25,30];window._stintLapsHyb=o[(o.indexOf(window._stintLapsHyb)+1)%o.length];const l=document.getElementById("hybStintLbl");if(l)l.textContent=window._stintLapsHyb;};
+    window.togglePitTyresHyb = window.togglePitTyresHyb || function(){window._forceTyresHyb=!window._forceTyresHyb;};
     if(d.fuel!==undefined)document.getElementById("fuel-l").textContent=Number(d.fuel).toFixed(1);
     if(d.fuel_laps!==undefined)document.getElementById("fuel-laps").textContent=Number(d.fuel_laps).toFixed(1);
     if(d.fuel_per_lap!==undefined)document.getElementById("fuel-per-lap").textContent=Number(d.fuel_per_lap).toFixed(2);
+    const avgH=Number(d.fuel_per_lap||0), needH=Math.max(0,(avgH*(window._stintLapsHyb+1))-Number(d.fuel||0));
+    const pfH=document.getElementById("hybPitFuel");
+    if(pfH){pfH.textContent=avgH>0.05?(needH>0.1?`+${needH.toFixed(1)} L`:"OK"):"--";pfH.style.color=needH>0.1?"#fbbf24":"#4ade80";}
+    const wH=(Array.isArray(d.tyre_wear)?d.tyre_wear:[]).filter(v=>typeof v==="number"&&v>0);
+    const minWH=wH.length?Math.min(...wH):100, needTH=window._forceTyresHyb||(minWH<35);
+    const ptH=document.getElementById("hybPitTyres");
+    if(ptH){ptH.textContent=needTH?`CHANGE (${Math.round(minWH)}%)`:`OK (${Math.round(minWH)}%)`;ptH.style.color=minWH<25?"#ff3b30":(needTH?"#fbbf24":"#4ade80");}
     if(d.tc!==undefined)document.getElementById("tc").textContent=d.tc;
     if(d.abs!==undefined)document.getElementById("abs").textContent=d.abs;
     if(d.brake_bias!==undefined)document.getElementById("bb").textContent=Number(d.brake_bias).toFixed(1);
     if(d.ers_mode!==undefined)document.getElementById("map").textContent=d.ers_mode;
+    const drsEl=document.getElementById("drs-state");
+    if(drsEl){
+      const noDrs=(d.sim==="ACC")||((d.drs_avail||0)<=0&&!(d.drs>0));
+      if(noDrs){drsEl.textContent="GT3 MAP "+(d.ers_mode??1);drsEl.className="drs-badge";}
+      else if(d.drs){drsEl.textContent="DRS ON";drsEl.className="drs-badge open";}
+      else{drsEl.textContent="DRS OFF";drsEl.className="drs-badge";}
+    }
     if(d.battery_pct!==undefined){
       const bp=Math.round(d.battery_pct);
       document.getElementById("ers-pct").textContent=bp+"%";

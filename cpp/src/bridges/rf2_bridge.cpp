@@ -149,8 +149,9 @@ namespace osw {
         return 0;
     }
 
-    static uintptr_t scan_engine_ram(ProcessId pid, const std::vector<std::pair<uintptr_t, size_t>>& regions) {
-        std::vector<std::pair<uintptr_t, double>> candidati;
+    static uintptr_t scan_engine_ram(ProcessId pid, const std::vector<std::pair<uintptr_t, size_t>>& regions, size_t& out_gear_off) {
+        out_gear_off = 632;
+        std::vector<std::pair<uintptr_t, std::pair<double, size_t>>> candidati;
         std::vector<uint8_t> buf;
         for (auto it = regions.rbegin(); it != regions.rend(); ++it) {
             uintptr_t base = it->first;
@@ -169,13 +170,17 @@ namespace osw {
                         std::memcpy(&fl, buf.data() + off + 56, 8);
                         std::memcpy(&t2, buf.data() + off + 64, 8);
                         if (t1 >= 290.0 && t1 <= 470.0 && fl == 1.0 && t2 >= 290.0 && t2 <= 470.0) {
-                            std::array<int32_t, 3> gchk{};
-                            if (read_proc_mem(pid, base + off + 632, gchk.data(), 12)) {
-                                if (gchk.at(0) >= 4 && gchk.at(0) <= 9 &&
-                                    gchk.at(1) >= -1 && gchk.at(1) <= gchk.at(0) &&
-                                    gchk.at(1) == gchk.at(2)) {
-                                    candidati.emplace_back(base + off, om);
+                            for (size_t goff : {size_t(632), size_t(768)}) {
+                                if (off + goff + 12 > sz) continue;
+                                std::array<int32_t, 3> gchk{};
+                                if (read_proc_mem(pid, base + off + goff, gchk.data(), 12)) {
+                                    if (gchk.at(0) >= 4 && gchk.at(0) <= 9 &&
+                                        gchk.at(1) >= -1 && gchk.at(1) <= gchk.at(0) &&
+                                        gchk.at(1) == gchk.at(2)) {
+                                        candidati.emplace_back(base + off, std::make_pair(om, goff));
+                                        break;
                                     }
+                                }
                             }
                         }
                     }
@@ -183,21 +188,27 @@ namespace osw {
             }
         }
         if (candidati.empty()) return 0;
-        if (candidati.size() == 1) return candidati.front().first;
+        if (candidati.size() == 1) {
+            out_gear_off = candidati.front().second.second;
+            return candidati.front().first;
+        }
 
         std::this_thread::sleep_for(std::chrono::milliseconds(60));
         uintptr_t migliore = 0;
+        size_t best_goff = candidati.front().second.second;
         double max_delta = 0.02;
-        for (const auto& [addr, old_om] : candidati) {
+        for (const auto& [addr, info] : candidati) {
             double new_om = 0.0;
             if (read_proc_mem(pid, addr, &new_om, 8)) {
-                double delta = std::abs(new_om - old_om);
+                double delta = std::abs(new_om - info.first);
                 if (delta > max_delta) {
                     max_delta = delta;
                     migliore = addr;
+                    best_goff = info.second;
                 }
             }
         }
+        out_gear_off = best_goff;
         return (migliore != 0) ? migliore : candidati.front().first;
     }
 
@@ -259,10 +270,11 @@ namespace osw {
             bat_addr_ = scan_battery_ram(target_pid, regions);
         }
         if (engine_addr_ == 0) {
-            uintptr_t e_addr = scan_engine_ram(target_pid, regions);
+            size_t found_goff = 632;
+            uintptr_t e_addr = scan_engine_ram(target_pid, regions, found_goff);
             if (e_addr != 0) {
                 engine_addr_ = e_addr;
-                gear_addr_ = e_addr + 632;
+                gear_addr_ = e_addr + found_goff;
             }
         }
         if (wheels_addr_ == 0) {
@@ -376,7 +388,15 @@ namespace osw {
                     std::string found_obj;
                     size_t cursor = arr_pos;
                     while ((cursor = standings.find("\"driverName\"", cursor)) != std::string::npos) {
-                        size_t obj_start = standings.rfind('{', cursor);
+                        size_t obj_start = std::string::npos;
+                        int back_d = 0;
+                        for (size_t k = cursor; k > arr_pos; --k) {
+                            if (standings[k] == '}') ++back_d;
+                            else if (standings[k] == '{') {
+                                if (back_d == 0) { obj_start = k; break; }
+                                --back_d;
+                            }
+                        }
                         if (obj_start == std::string::npos) break;
                         int depth = 0;
                         size_t obj_end = std::string::npos;
@@ -389,9 +409,10 @@ namespace osw {
                         }
                         if (obj_end == std::string::npos) break;
                         std::string obj = standings.substr(obj_start, obj_end - obj_start + 1);
-                        if (found_obj.empty() || rf2_json_bool(obj, "player")) {
+                        bool is_me = rf2_json_bool(obj, "player") || rf2_json_bool(obj, "focus");
+                        if (found_obj.empty() || is_me) {
                             found_obj = obj;
-                            if (rf2_json_bool(obj, "player")) break;
+                            if (is_me) break;
                         }
                         cursor = obj_end + 1;
                     }
@@ -440,7 +461,13 @@ namespace osw {
                 track_temp = track_temp_;
             }
 
-            double vel_ms = rf2_json_num(player_json, "velocity", 0.0);
+            double vel_ms = 0.0;
+            size_t cv_pos = player_json.find("\"carVelocity\"");
+            if (cv_pos != std::string::npos) {
+                vel_ms = rf2_json_num(player_json.substr(cv_pos, 160), "velocity", 0.0);
+            } else {
+                vel_ms = rf2_json_num(player_json, "velocity", 0.0);
+            }
             int speed_kmh = std::clamp(static_cast<int>(std::round(vel_ms * 3.6)), 0, 400);
 
             bool in_gar_now = rf2_json_bool(player_json, "inGarageStall");
