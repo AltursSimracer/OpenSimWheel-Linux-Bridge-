@@ -1,4 +1,4 @@
-# OpenSimWheel Hub v1.7.0 (Linux & Windows)
+# OpenSimWheel Hub v1.7.1 (Linux & Windows)
 
 [![GitHub Release](https://shields.io)](https://github.com)
 [![GitHub Last Commit](https://shields.io)](https://github.com)
@@ -14,6 +14,12 @@ Routes real-time telemetry (**RPM, shift LEDs, gears, speed, fuel & remaining la
 - **Built-in Web Live Dash + PitWall Timing** (`http://<PC-IP>:8080` and `/timing`), accessible from any PC, tablet, or smartphone browser with zero extra hardware.
 
 ---
+
+## What's New in v1.7.1
+- **Lovely-Style GT3 Live Dash (`/gt3`) & Enhanced Hybrid Dash (`/hybrid`):** Peripheral visual side spotter bars, live ahead/behind gap tracking, automatic `LMGT3` vs `Hypercar` class detection (`DRS` -> `MAP`), dynamic status icons (lights, rain, wipers, engine temperature), FIA flags banner, and interactive pit fuel/tyre strategy.
+- **Native Multi-Wheel USB HID Support:** Automatic LED RPM & flag support for **PXN VD10 / GT ONE**, **Logitech (G29 / G920 / G923 / G Pro)**, **Fanatec (CSL / ClubSport / Podium)**, **Moza Racing**, and **Simagic** with zero external drivers.
+- **Arduino Display & Arduino UNO Q 2.0 Ready:** 19-byte XOR-verified binary serial protocol + `BridgeUDP` port `20779` support, GUI serial port auto-scanner, and ready-to-flash firmware in `arduino/OpenSimWheel_Display/OpenSimWheel_Display.ino`.
+- **Clean Single-Icon Installer:** Automatic cleanup of legacy/duplicate `.desktop` entries across desktop environments.
 
 ## Native C++20 Core & Low-CPU Motorsport GUI (Dear ImGui)
 
@@ -94,7 +100,7 @@ Routes real-time telemetry (**RPM, shift LEDs, gears, speed, fuel & remaining la
 
 ## Self-Healing Golden Vault (PIN-Protected Backup)
 
-To protect verified calibrations and local builds from accidental overwrites or game updates, **OpenSimWheel Hub v1.7.0** includes an AES-256 encrypted self-healing backup manager (`gestisci_vault.sh`):
+To protect verified calibrations and local builds from accidental overwrites or game updates, **OpenSimWheel Hub v1.7.1** includes an AES-256 encrypted self-healing backup manager (`gestisci_vault.sh`):
 
 - **Seal current verified build with a personal PIN:**
   ```bash
