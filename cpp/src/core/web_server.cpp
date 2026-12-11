@@ -335,6 +335,10 @@ namespace osw {
                     fname = "livedash_classic.html";
                 } else if (default_dash_ == "timing") {
                     fname = "timing.html";
+                } else if (default_dash_ == "alfa") {
+                    fname = "livedash.html";
+                } else if (default_dash_ == "laps") {
+                    fname = "laps.html";
                 } else if (!state_.sim.empty() && state_.ers <= 0.1 &&
                     state_.sim.find("Le Mans") == std::string::npos &&
                     state_.sim.find("LMU") == std::string::npos &&
@@ -347,6 +351,8 @@ namespace osw {
             else if (path == "/hybrid" || path == "/hybrid.html" || path == "/livedash_hybrid.html") fname = "livedash_hybrid.html";
             else if (path == "/classic" || path == "/classic.html" || path == "/livedash_classic.html") fname = "livedash_classic.html";
             else if (path == "/timing" || path == "/timing.html") fname = "timing.html";
+            else if (path == "/laps" || path == "/laps.html") fname = "laps.html";
+            else if (path == "/alfa" || path == "/alfa.html" || path == "/livedash.html") fname = "livedash.html";
 
             std::ifstream f(web_dir_ + "/" + fname, std::ios::binary);
             if (f.is_open()) {

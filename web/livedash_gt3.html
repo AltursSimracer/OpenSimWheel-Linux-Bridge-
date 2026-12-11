@@ -241,12 +241,11 @@
       const curR = d.rpm || 0;
       const simThr = (typeof d.throttle === "number" && d.throttle > 0.1) ? d.throttle : (curR > 200 ? Math.min(100, Math.max(6, ((curR - idleR) / Math.max(500, maxR - idleR)) * 100)) : 0);
       const avgBrkT = ((d.brake_fl || 0) + (d.brake_fr || 0)) * 0.5;
-      const simBrk = (typeof d.brake === "number" const simBrk = (typeof d.brake === "number" && d.brake > 0.1) ? d.brake : (d.brake_warn > 0 ? 100 : (avgBrkT > 220 ? Math.min(100, (avgBrkT - 220) / 3.5) : 0));const simBrk = (typeof d.brake === "number" && d.brake > 0.1) ? d.brake : (d.brake_warn > 0 ? 100 : (avgBrkT > 220 ? Math.min(100, (avgBrkT - 220) / 3.5) : 0)); d.brake > 0.1) ? d.brake : 0;
-      const simClt = (typeof d.clutch === "number" const simClt = (typeof d.clutch === "number" && d.clutch > 0.1) ? d.clutch : ((d.gear === "N" && d.connected) ? 100 : 0);const simClt = (typeof d.clutch === "number" && d.clutch > 0.1) ? d.clutch : ((d.gear === "N" && d.connected) ? 100 : 0); d.clutch > 0.1) ? d.clutch : 0;
+      const simBrk = (typeof d.brake === "number" && d.brake > 0.1) ? d.brake : (d.brake_warn > 0 ? 100 : (avgBrkT > 220 ? Math.min(100, (avgBrkT - 220) / 3.5) : 0));
+      const simClt = (typeof d.clutch === "number" && d.clutch > 0.1) ? d.clutch : ((d.gear === "N" && d.connected) ? 100 : 0);
       document.getElementById("pedClt").style.width = `${Math.min(100, Math.max(0, simClt))}%`;
       document.getElementById("pedBrk").style.width = `${Math.min(100, Math.max(0, simBrk))}%`;
       document.getElementById("pedThr").style.width = `${Math.min(100, Math.max(0, simThr))}%`;
-      document.getElementById("pedBrk").style.width = `${brkPct}%`;
       if (d.connected) {
         if (!window._sessStartTs) window._sessStartTs = performance.now();
         const elSec = Math.floor((performance.now() - window._sessStartTs) / 1000);
