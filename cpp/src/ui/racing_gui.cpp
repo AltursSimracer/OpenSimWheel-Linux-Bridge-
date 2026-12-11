@@ -888,7 +888,7 @@ namespace osw {
                     auto run_sim_script = [&](const char* script_rel, const char* label) {
                         std::string full = root_pkg + "/scripts/" + script_rel;
                         if (std::filesystem::exists(full)) {
-                            std::string cmd = "bash "" + full + "" </dev/null 2>&1";
+                            std::string cmd = "bash \"" + full + "\" </dev/null 2>&1";
                             FILE* fp = ::popen(cmd.c_str(), "r");
                             if (fp) {
                                 char line[256];
