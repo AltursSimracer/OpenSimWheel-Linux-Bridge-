@@ -9,6 +9,7 @@
 #include <thread>
 #include <atomic>
 #include <chrono>
+#include <string>
 
 namespace osw {
 
@@ -77,6 +78,11 @@ private:
     double rest_ve_pct_{0.0};
     bool rest_attack_active_{false};
     int rest_pos_{1};
+    int rest_spotter_left_{0};
+    int rest_spotter_right_{0};
+    double rest_gap_ahead_{0.0};
+    double rest_gap_behind_{0.0};
+    std::string rest_car_class_{""};
     std::vector<StandingsEntry> rest_standings_;
 };
 

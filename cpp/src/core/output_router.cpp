@@ -27,6 +27,7 @@ namespace osw {
 
     MultiProtocolRouter::~MultiProtocolRouter() {
         close_serial();
+#ifndef _WIN32
         if (pxn_ctrl_fd_ != INVALID_SERIAL) {
             std::array<uint8_t, 63> off_simhub{};
             off_simhub[0] = 0x01; off_simhub[1] = 0x13; off_simhub[2] = 0x04;
@@ -34,7 +35,101 @@ namespace osw {
             ::write(pxn_ctrl_fd_, off_simhub.data(), 63);
             std::this_thread::sleep_for(std::chrono::milliseconds(20));
         }
+#endif
         close_pxn_hid();
+        close_wheel_hid();
+    }
+
+    void MultiProtocolRouter::close_wheel_hid() {
+        if (wheel_hid_fd_ != INVALID_SERIAL) {
+#ifdef _WIN32
+            ::CloseHandle(wheel_hid_fd_);
+#else
+            ::close(wheel_hid_fd_);
+#endif
+            wheel_hid_fd_ = INVALID_SERIAL;
+        }
+        wheel_brand_ = WheelBrand::NONE;
+    }
+
+    SerialHandle MultiProtocolRouter::get_wheel_hid_fd() {
+        if (wheel_hid_fd_ != INVALID_SERIAL) return wheel_hid_fd_;
+        auto now = std::chrono::steady_clock::now();
+        if (std::chrono::duration<double>(now - wheel_last_try_).count() < 3.0) return INVALID_SERIAL;
+        wheel_last_try_ = now;
+#ifndef _WIN32
+        for (int idx = 0; idx < 64; ++idx) {
+            std::string hname = "hidraw" + std::to_string(idx);
+            std::ifstream uev("/sys/class/hidraw/" + hname + "/device/uevent");
+            if (!uev.is_open()) continue;
+            std::string txt((std::istreambuf_iterator<char>(uev)), std::istreambuf_iterator<char>());
+            std::transform(txt.begin(), txt.end(), txt.begin(), [](unsigned char c){ return std::toupper(c); });
+
+            WheelBrand detected = WheelBrand::NONE;
+            const char* brand_name = "";
+            if (txt.find("046D") != std::string::npos &&
+                (txt.find("C24F") != std::string::npos || txt.find("C260") != std::string::npos ||
+                 txt.find("C262") != std::string::npos || txt.find("C266") != std::string::npos ||
+                 txt.find("C26E") != std::string::npos || txt.find("C268") != std::string::npos)) {
+                detected = WheelBrand::LOGITECH; brand_name = "Logitech G-Series";
+            } else if (txt.find("0EB7") != std::string::npos) {
+                detected = WheelBrand::FANATEC; brand_name = "Fanatec CSL/ClubSport/Podium";
+            } else if (txt.find("346E") != std::string::npos) {
+                detected = WheelBrand::MOZA; brand_name = "Moza Racing";
+            } else if (txt.find("3670") != std::string::npos ||
+                       (txt.find("0483") != std::string::npos && txt.find("SIMAGIC") != std::string::npos)) {
+                detected = WheelBrand::SIMAGIC; brand_name = "Simagic";
+            }
+
+            if (detected != WheelBrand::NONE) {
+                std::string dev_path = "/dev/" + hname;
+                int fd = ::open(dev_path.c_str(), O_RDWR | O_NONBLOCK);
+                if (fd >= 0) {
+                    wheel_hid_fd_ = fd;
+                    wheel_brand_ = detected;
+                    std::printf("[MULTI-WHEEL HID] %s connesso su %s\n", brand_name, dev_path.c_str());
+                    return wheel_hid_fd_;
+                }
+            }
+        }
+#endif
+        return INVALID_SERIAL;
+    }
+
+    void MultiProtocolRouter::send_multi_wheel_leds(const DashState& dash_state) {
+        SerialHandle h = get_wheel_hid_fd();
+        if (h == INVALID_SERIAL || wheel_brand_ == WheelBrand::NONE) return;
+
+        double pct = (dash_state.led_pct > 0)
+            ? (std::clamp(dash_state.led_pct, 0, 100) / 100.0)
+            : (dash_state.max_rpm > 0 ? std::clamp(static_cast<double>(dash_state.rpm) / dash_state.max_rpm, 0.0, 1.0) : 0.0);
+
+#ifndef _WIN32
+        if (wheel_brand_ == WheelBrand::LOGITECH) {
+            // Logitech G29/G920/G923/G Pro HID LED command (5 coppie simmetriche = bitmask 0x01..0x1F)
+            int pairs = static_cast<int>(std::round(pct * 5.0));
+            uint8_t mask = (pairs > 0) ? static_cast<uint8_t>((1 << pairs) - 1) : 0x00;
+            std::array<uint8_t, 8> rep{0x00, 0xF8, 0x12, mask, 0x00, 0x00, 0x00, 0x00};
+            if (::write(h, rep.data(), rep.size()) < 0 && errno != EAGAIN) close_wheel_hid();
+        } else if (wheel_brand_ == WheelBrand::FANATEC) {
+            // Fanatec 9-LED RevStripe + Display 7-segmenti
+            int leds_on = static_cast<int>(std::round(pct * 9.0));
+            uint16_t led_mask = (leds_on > 0) ? static_cast<uint16_t>((1 << leds_on) - 1) : 0;
+            std::array<uint8_t, 8> rep{0x01, 0xF8, 0x09,
+                static_cast<uint8_t>(led_mask & 0xFF),
+                static_cast<uint8_t>((led_mask >> 8) & 0x01), 0x00, 0x00, 0x00};
+            if (::write(h, rep.data(), rep.size()) < 0 && errno != EAGAIN) close_wheel_hid();
+        } else if (wheel_brand_ == WheelBrand::MOZA || wheel_brand_ == WheelBrand::SIMAGIC) {
+            // Moza / Simagic 10-LED RGB bar
+            int leds_on = static_cast<int>(std::round(pct * 10.0));
+            uint16_t led_mask = (leds_on > 0) ? static_cast<uint16_t>((1 << leds_on) - 1) : 0;
+            std::array<uint8_t, 16> rep{};
+            rep[0] = 0x01; rep[1] = 0x10;
+            rep[2] = static_cast<uint8_t>(led_mask & 0xFF);
+            rep[3] = static_cast<uint8_t>((led_mask >> 8) & 0x03);
+            if (::write(h, rep.data(), rep.size()) < 0 && errno != EAGAIN) close_wheel_hid();
+        }
+#endif
     }
 
     void MultiProtocolRouter::configure(bool enable_f1, bool enable_json, uint16_t json_port,
@@ -49,6 +144,9 @@ namespace osw {
         enable_serial_ = enable_serial;
         if (enable_usb_hid_) {
             get_pxn_hid_fd();
+        }
+        if (enable_serial_ && !serial_port_.empty()) {
+            get_serial_fd();
         }
     }
 
@@ -463,7 +561,16 @@ namespace osw {
         serial_fd_ = h;
         return serial_fd_;
 #else
-        int fd = ::open(serial_port_.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK);
+        std::string target_dev = serial_port_;
+        if (target_dev == "auto" || target_dev == "AUTO") {
+            const std::array<const char*, 4> candidates{"/dev/ttyACM0", "/dev/ttyACM1", "/dev/ttyUSB0", "/dev/ttyUSB1"};
+            target_dev.clear();
+            for (const char* cand : candidates) {
+                if (::access(cand, F_OK) == 0) { target_dev = cand; break; }
+            }
+            if (target_dev.empty()) return INVALID_SERIAL;
+        }
+        int fd = ::open(target_dev.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK);
         if (fd < 0) return INVALID_SERIAL;
         struct termios tty{};
         if (::tcgetattr(fd, &tty) == 0) {
@@ -479,6 +586,7 @@ namespace osw {
         ::tcflush(fd, TCIOFLUSH);
         ser_ready_after_ = std::chrono::steady_clock::now() + std::chrono::milliseconds(1500);
         serial_fd_ = fd;
+        std::printf("[ARDUINO DISPLAY] Connesso su %s @ %d baud\n", target_dev.c_str(), serial_baud_);
         return serial_fd_;
 #endif
     }
@@ -490,7 +598,10 @@ namespace osw {
         if (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_send).count() < 35) return;
         last_send = now;
         frame_ = (frame_ + 1) & 0xFFFFFFFF;
-        if (enable_usb_hid_) send_pxn_gt_one_leds(dash_state);
+        if (enable_usb_hid_) {
+            send_pxn_gt_one_leds(dash_state);
+            send_multi_wheel_leds(dash_state);
+        }
         std::string target_ip = ip_display;
         if (target_ip.empty()) {
             std::string local_ip = rileva_ip_pc();
@@ -525,20 +636,41 @@ namespace osw {
                 }
             }
         }
-        SerialHandle sfd = enable_serial_ ? get_serial_fd() : INVALID_SERIAL;
-        if (sfd != INVALID_SERIAL && (frame_ % 3 == 0) && std::chrono::steady_clock::now() >= ser_ready_after_) {
-            McuSerialFrame mcu{};
-            mcu.rpm = static_cast<uint16_t>(std::clamp(dash_state.rpm, 0, 65535));
-            mcu.max_rpm = static_cast<uint16_t>(std::clamp(dash_state.max_rpm, 1, 65535));
-            mcu.speed = static_cast<uint16_t>(std::clamp(dash_state.speed, 0, 65535));
-            if (dash_state.gear == "R" || dash_state.gear == "-1") mcu.gear = 255;
-            else if (dash_state.gear == "N" || dash_state.gear.empty()) mcu.gear = 0;
-            else {
-                try { mcu.gear = static_cast<uint8_t>(std::clamp(std::stoi(dash_state.gear), 0, 254)); }
-                catch (...) { mcu.gear = 0; }
+        McuSerialFrame mcu{};
+        mcu.rpm = static_cast<uint16_t>(std::clamp(dash_state.rpm, 0, 65535));
+        mcu.max_rpm = static_cast<uint16_t>(std::clamp(dash_state.max_rpm, 1, 65535));
+        mcu.speed = static_cast<uint16_t>(std::clamp(dash_state.speed, 0, 65535));
+        if (dash_state.gear == "R" || dash_state.gear == "-1") mcu.gear = 255;
+        else if (dash_state.gear == "N" || dash_state.gear.empty()) mcu.gear = 0;
+        else {
+            try { mcu.gear = static_cast<uint8_t>(std::clamp(std::stoi(dash_state.gear), 0, 254)); }
+            catch (...) { mcu.gear = 0; }
+        }
+        mcu.ers_pct = static_cast<uint8_t>(std::clamp(static_cast<int>(std::round(dash_state.ers)), 0, 100));
+        mcu.ers_flags = static_cast<uint8_t>((dash_state.ers_active > 0 ? 1 : 0) | (dash_state.ers_charging > 0 ? 2 : 0) | (dash_state.drs > 0 ? 4 : 0));
+        int n_leds = std::clamp(static_cast<int>(std::round((std::clamp(dash_state.led_pct, 0, 100) / 100.0) * 15.0)), 0, 15);
+        mcu.led_bits = (n_leds > 0) ? static_cast<uint16_t>((1 << n_leds) - 1) : 0;
+        if (dash_state.flag.find("green") != std::string::npos) mcu.flag_code = 1;
+        else if (dash_state.flag.find("yellow") != std::string::npos) mcu.flag_code = 2;
+        else if (dash_state.flag.find("blue") != std::string::npos) mcu.flag_code = 3;
+        else if (dash_state.flag.find("red") != std::string::npos || dash_state.flag.find("black") != std::string::npos) mcu.flag_code = 4;
+        mcu.spotter = static_cast<uint8_t>((dash_state.spotter_left & 0x03) | ((dash_state.spotter_right & 0x03) << 2));
+        mcu.fuel_x10 = static_cast<uint16_t>(std::clamp(static_cast<int>(std::round(dash_state.fuel * 10.0)), 0, 65535));
+        mcu.tc_abs = static_cast<uint8_t>(((dash_state.tc & 0x0F) << 4) | (dash_state.abs & 0x0F));
+        const auto* raw = reinterpret_cast<const uint8_t*>(&mcu);
+        uint8_t xsum = 0;
+        for (size_t i = 0; i < sizeof(McuSerialFrame) - 1; ++i) xsum ^= raw[i];
+        mcu.checksum = xsum;
+
+        if (enable_open_json_udp_ && (frame_ % 2 == 0)) {
+            out_sock.send_to(raw, sizeof(McuSerialFrame), "127.0.0.1", 20779);
+            if (!target_ip.empty() && target_ip != "127.0.0.1") {
+                out_sock.send_to(raw, sizeof(McuSerialFrame), target_ip, 20779);
             }
-            mcu.ers_pct = static_cast<uint8_t>(std::clamp(static_cast<int>(std::round(dash_state.ers)), 0, 100));
-            mcu.ers_flags = static_cast<uint8_t>((dash_state.ers_active > 0 ? 1 : 0) | (dash_state.ers_charging > 0 ? 2 : 0) | (dash_state.drs > 0 ? 4 : 0));
+        }
+
+        SerialHandle sfd = enable_serial_ ? get_serial_fd() : INVALID_SERIAL;
+        if (sfd != INVALID_SERIAL && (frame_ % 2 == 0) && std::chrono::steady_clock::now() >= ser_ready_after_) {
 #ifdef _WIN32
             DWORD written = 0;
             if (!::WriteFile(sfd, &mcu, sizeof(mcu), &written, nullptr) || written != sizeof(mcu)) close_serial();
@@ -548,4 +680,3 @@ namespace osw {
         }
     }
 } // namespace osw
-

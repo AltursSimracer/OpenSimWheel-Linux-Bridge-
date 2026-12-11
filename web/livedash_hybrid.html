@@ -6,7 +6,12 @@
 <style>
   :root{--bg:#050505;--border:#555;--green:#00e600;--cyan:#00aaff;--blue:#1e64ff;--yellow:#ffd000;--red:#ff2a2a;--magenta:#d400ff}
   *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Roboto,Arial,sans-serif;user-select:none}
-  body{background:var(--bg);color:#fff;width:100vw;height:100vh;overflow:hidden;padding:10px}
+  body{background:var(--bg);color:#fff;width:100vw;height:100vh;overflow:hidden;padding:10px 14px}
+  .spotter-bar{position:fixed;top:8px;bottom:8px;width:10px;border-radius:6px;z-index:999;pointer-events:none;opacity:0;transition:opacity .08s,background .08s,box-shadow .08s}
+  .spotter-left{left:2px}.spotter-right{right:2px}
+  .spotter-warn{opacity:.92;background:#ff9500;box-shadow:0 0 18px #ff9500}
+  .spotter-crit{opacity:1;background:#ff2a2a;box-shadow:0 0 26px #ff2a2a;animation:spotPulse .28s infinite alternate}
+  @keyframes spotPulse{from{opacity:.65}to{opacity:1}}
   .dash-grid{display:grid;grid-template-columns:35% 25% 40%;grid-template-rows:1fr 22%;gap:10px;width:100%;height:100%;border:2px solid #333;border-radius:26px;padding:12px}
   .box{border:2px solid var(--border);border-radius:14px;position:relative;padding:8px}
   .box-title{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:var(--bg);padding:0 8px;font-size:11px;font-weight:700;color:#bbb;letter-spacing:1px;white-space:nowrap}
@@ -55,6 +60,8 @@
 </style>
 </head>
 <body>
+<div id="spotterL" class="spotter-bar spotter-left"></div>
+<div id="spotterR" class="spotter-bar spotter-right"></div>
 <div id="net-pill" style="position:fixed;top:6px;left:16px;z-index:99;font-size:11px;font-weight:900;padding:2px 8px;border-radius:6px;background:#3a1010;color:#ff5555;border:1px solid #ff5555;">OFFLINE</div>
 <div class="dash-grid">
   <div class="left-col">
@@ -94,7 +101,7 @@
       <div><div id="lap" class="sess-val">00</div><div class="sess-lbl">LAP</div></div>
       <div><div id="clock" class="sess-val" style="color:#aaa">00:00</div><div class="sess-lbl">TIME</div></div>
     </div>
-    <div class="box laptimes-box"><div class="box-title">LAP TIMES</div>
+    <div class="box laptimes-box"><div class="box-title">GAP <b id="gap-ahead" style="color:#ffd000;">--</b> &bull; INT <b id="gap-behind" style="color:#00aaff;">--</b></div>
       <div class="lap-row"><div id="pred-lap" class="lap-time c-white">--:--.---</div><div class="lap-lbl">PREDICTED LAP</div></div>
       <div class="lap-row"><div id="last-lap" class="lap-time c-yellow">--:--.---</div><div class="lap-lbl">LAST LAP</div></div>
       <div class="lap-row"><div id="best-lap" class="lap-time c-magenta">--:--.---</div><div class="lap-lbl">BEST LAP</div></div>
@@ -120,6 +127,14 @@
       <span onclick="togglePitTyresHyb()" style="cursor:pointer;">PIT TYRES: <b id="hybPitTyres" style="color:#4ade80;">OK</b></span>
     </div>
   </div>
+</div>
+<div style="position:fixed;bottom:4px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;justify-content:center;gap:6px;padding:4px 10px;background:rgba(10,13,18,0.92);border:1px solid #263142;border-radius:999px;box-shadow:0 4px 16px rgba(0,0,0,0.85);">
+  <a href="/alfa" style="color:#38bdf8;text-decoration:none;font-size:11px;font-weight:800;padding:2px 9px;border:1px solid #1e3a4c;border-radius:4px;background:#0c1d29;">ALFA</a>
+  <a href="/classic" style="color:#ff9e2c;text-decoration:none;font-size:11px;font-weight:800;padding:2px 9px;border:1px solid #4b3619;border-radius:4px;background:#1f180d;">CLASSIC 60/70</a>
+  <a href="/gt3" style="color:#e2e8f0;text-decoration:none;font-size:11px;font-weight:800;padding:2px 9px;border:1px solid #334155;border-radius:4px;background:#161e29;">GT3</a>
+  <a href="/hybrid" style="color:#00e676;text-decoration:none;font-size:11px;font-weight:800;padding:2px 9px;border:1px solid #195936;border-radius:4px;background:#0d2e1c;">HYBRID</a>
+  <a href="/timing" style="color:#c084fc;text-decoration:none;font-size:11px;font-weight:800;padding:2px 9px;border:1px solid #4c1d95;border-radius:4px;background:#1e1035;">TIMING</a>
+  <a href="/laps" style="color:#f8fafc;text-decoration:none;font-size:11px;font-weight:800;padding:2px 9px;border:1px solid #334155;border-radius:4px;background:#161e29;">LAPS</a>
 </div>
 <script>
   const DELTA_MODES=[{key:"vs_session_best",label:"VS SESSION BEST",index:"1/3"},{key:"vs_last_lap",label:"VS LAST LAP",index:"2/3"},{key:"vs_external_ref",label:"VS EXTERNAL REF",index:"3/3"}];
@@ -152,6 +167,12 @@
   }
   function updateDashboard(d){
     lastPayload=d;renderDelta(d);
+    const spL=document.getElementById("spotterL"),spR=document.getElementById("spotterR");
+    if(spL)spL.className="spotter-bar spotter-left"+(d.spotter_left===2?" spotter-crit":(d.spotter_left===1?" spotter-warn":""));
+    if(spR)spR.className="spotter-bar spotter-right"+(d.spotter_right===2?" spotter-crit":(d.spotter_right===1?" spotter-warn":""));
+    const ga=document.getElementById("gap-ahead"),gb=document.getElementById("gap-behind");
+    if(ga)ga.textContent=(d.gap_ahead>0.01)?`+${d.gap_ahead.toFixed(2)}s`:"--";
+    if(gb)gb.textContent=(d.gap_behind>0.01)?`-${d.gap_behind.toFixed(2)}s`:"--";
     if(d.lap_times){
       const predEl=document.getElementById("pred-lap");
       const hasPred=(d.lap_times.predicted&&d.lap_times.predicted>0);
@@ -189,7 +210,8 @@
     if(d.ers_mode!==undefined)document.getElementById("map").textContent=d.ers_mode;
     const drsEl=document.getElementById("drs-state");
     if(drsEl){
-      const noDrs=(d.sim==="ACC")||((d.drs_avail||0)<=0&&!(d.drs>0));
+      const clsStr=String(d.car_class||"").toUpperCase();
+      const noDrs=(d.sim==="ACC")||clsStr.includes("GT3")||((d.drs_avail||0)<=0&&!(d.drs>0));
       if(noDrs){drsEl.textContent="GT3 MAP "+(d.ers_mode??1);drsEl.className="drs-badge";}
       else if(d.drs){drsEl.textContent="DRS ON";drsEl.className="drs-badge open";}
       else{drsEl.textContent="DRS OFF";drsEl.className="drs-badge";}

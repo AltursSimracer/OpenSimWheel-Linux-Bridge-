@@ -3,75 +3,170 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OpenSimWheel Lap Telemetry Viewer</title>
+  <title>OpenSimWheel - Stint & Lap Telemetry Analyzer</title>
   <style>
-    body { margin:0; background:#090d14; color:#f1f5f9; font-family:Inter,system-ui,sans-serif; padding:18px; }
-    .topbar { display:flex; justify-content:space-between; align-items:center; background:#111827; border:1px solid #1e293b; border-radius:12px; padding:12px 18px; margin-bottom:16px; }
-    .title { font-weight:900; letter-spacing:1px; color:#38bdf8; }
-    .btns { display:flex; gap:10px; }
-    button, a.btn { background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:8px; padding:8px 14px; font-weight:700; cursor:pointer; text-decoration:none; font-size:0.85rem; }
-    button:hover, a.btn:hover { background:#334155; }
-    .danger { border-color:#7f1d1d; color:#fca5a5; }
-    table { width:100%; border-collapse:collapse; background:#0f172a; border-radius:12px; overflow:hidden; border:1px solid #1e293b; }
-    th, td { padding:10px 12px; text-align:center; border-bottom:1px solid #1e293b; font-size:0.9rem; }
-    th { background:#111827; color:#94a3b8; font-size:0.75rem; text-transform:uppercase; letter-spacing:1px; }
-    .purple { color:#c084fc; font-weight:900; }
-    .green { color:#4ade80; font-weight:800; }
-    .muted { color:#64748b; }
+    :root {
+      --bg: #06090f; --panel: #0d131f; --panel-2: #121a2a; --border: #1e293b;
+      --text: #f8fafc; --muted: #64748b; --cyan: #38bdf8;
+      --purple: #c084fc; --green: #10b981; --amber: #f59e0b; --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; }
+
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 8px 14px;
+    }
+    .nav-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .title { font-weight: 900; font-size: 0.9rem; letter-spacing: 1px; color: var(--cyan); margin-right: 8px; }
+    button, a.btn {
+      background: #162033; color: #e2e8f0; border: 1px solid #2c3b54; border-radius: 6px;
+      padding: 5px 11px; font-weight: 800; cursor: pointer; text-decoration: none; font-size: 0.76rem;
+      transition: all 0.15s;
+    }
+    button:hover, a.btn:hover { background: #23324d; border-color: var(--cyan); }
+    a.btn.primary { background: #1d4ed8; border-color: #3b82f6; color: #fff; }
+    button.csv { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7; }
+    button.danger { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+
+    /* 6 Schede KPI Stint */
+    .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+    @media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 9px;
+      padding: 9px 11px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .kpi-lbl { font-size: 0.65rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+    .kpi-val { font-size: 1.35rem; font-weight: 900; font-variant-numeric: tabular-nums; margin-top: 3px; }
+    .kpi-sub { font-size: 0.7rem; font-weight: 700; color: #94a3b8; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    /* Grafico Andamento Giri */
+    .chart-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 14px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .chart-hdr { display: flex; justify-content: space-between; align-items: center; font-size: 0.74rem; font-weight: 800; color: var(--muted); letter-spacing: 0.8px; }
+    .legend { display: flex; gap: 12px; font-size: 0.7rem; }
+    .legend span i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
+    #lapChart { width: 100%; height: 115px; display: block; }
+
+    /* Tabella Telemetria Giri */
+    .tbl-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      overflow: hidden; flex: 1; display: flex; flex-direction: column;
+    }
+    .tbl-wrap { overflow-x: auto; max-height: 56vh; }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    th, td { padding: 8px 10px; text-align: center; border-bottom: 1px solid rgba(30, 41, 59, 0.7); font-size: 0.84rem; white-space: nowrap; }
+    th { background: var(--panel-2); color: #94a3b8; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; position: sticky; top: 0; z-index: 2; }
+    tr:hover { background: rgba(56, 189, 248, 0.06); }
+    tr.best-row { background: rgba(192, 132, 252, 0.1); }
+    .purple { color: var(--purple) !important; font-weight: 900; }
+    .green { color: var(--green) !important; font-weight: 800; }
+    .amber { color: var(--amber) !important; font-weight: 800; }
+    .red { color: var(--red) !important; font-weight: 800; }
+    .muted { color: var(--muted); }
+    .badge-best { background: rgba(192, 132, 252, 0.2); border: 1px solid rgba(192, 132, 252, 0.45); color: var(--purple); padding: 2px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 900; }
   </style>
 </head>
 <body>
   <div class="topbar">
-    <div class="title">OSW LAP TELEMETRY VIEWER &bull; SESSION LOG</div>
-    <div class="btns">
-      <a class="btn" href="/livedash_gt3.html">&larr; LIVE DASH</a>
+    <div class="nav-group">
+      <span class="title">OSW STINT ANALYZER</span>
+      <a class="btn primary" href="/alfa">ALFA</a>
+      <a class="btn" href="/classic">CLASSIC 60/70</a>
+      <a class="btn" href="/gt3">GT3</a>
+      <a class="btn" href="/hybrid">HYBRID</a>
+      <a class="btn" href="/timing">TIMING</a>
+    </div>
+    <div class="nav-group">
       <button onclick="loadLaps()">AGGIORNA</button>
+      <button class="csv" onclick="exportCsv()">ESPORTA CSV</button>
       <button class="danger" onclick="clearLaps()">RESET LOG</button>
     </div>
   </div>
-  <table>
-    <thead>
-      <tr>
-        <th>GIRO</th><th>SIMULATORE</th><th>TEMPO</th><th>S1</th><th>S2</th><th>S3</th>
-        <th>MAX KM/H</th><th>FUEL (L)</th><th>GOMME &deg;C</th><th>FRENI MAX &deg;C</th><th>DELTA BEST</th>
-      </tr>
-    </thead>
-    <tbody id="rows"><tr><td colspan="11" class="muted">Caricamento...</td></tr></tbody>
-  </table>
-  <script>
-    function fmtTime(s) {
-      if (!s || s <= 0) return "--:--.---";
-      const m = Math.floor(s / 60);
-      const r = (s - m * 60).toFixed(3).padStart(6, "0");
-      return `${m}:${r}`;
+
+  <!-- 6 Schede Riassuntive dello Stint -->
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-lbl">MIGLIOR GIRO (PB)</div>
+      <div class="kpi-val purple" id="kpiBest">--:--.---</div>
+      <div class="kpi-sub" id="kpiBestLap">GIRO -- &bull; 0 GIRI TOTALI</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">GIRO IDEALE (S1+S2+S3)</div>
+      <div class="kpi-val green" id="kpiIdeal">--:--.---</div>
+      <div class="kpi-sub" id="kpiGain">MARGINE TEORICO: --</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">PASSO MEDIO &amp; CONSISTENZA</div>
+      <div class="kpi-val" id="kpiAvg">--:--.---</div>
+      <div class="kpi-sub" id="kpiCons">CONSISTENZA: --%</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">VELOCITÀ MASSIMA</div>
+      <div class="kpi-val" id="kpiTopSpd" style="color:var(--cyan);">0 km/h</div>
+      <div class="kpi-sub" id="kpiAvgSpd">MEDIA PUNTA: -- km/h</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">CONSUMO CARBURANTE</div>
+      <div class="kpi-val amber" id="kpiFuelBurn">-- L/g</div>
+      <div class="kpi-sub" id="kpiFuelRem">RESIDUO: -- L</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">PICCO TERMICO (GOMME / FRENI)</div>
+      <div class="kpi-val" id="kpiTempPeak">--&deg; / --&deg;</div>
+      <div class="kpi-sub" id="kpiSimName">SIM: --</div>
+    </div>
+  </div>
+
+  <!-- Grafico Andamento Tempi sul Giro -->
+  <div class="chart-card">
+    <div class="chart-hdr">
+      <span>ANDAMENTO TEMPI SUL GIRO (CHRONO PACE)</span>
+      <div class="legend">
+        <span><i style="background:#c084fc;"></i>BEST LAP</span>
+        <span><i style="background:#10b981;"></i>ENTRO +0.5s</span>
+        <span><i style="background:#38bdf8;"></i>PASSO STANDARD</span>
+        <span><i style="background:#f59e0b;"></i>LENTO (&gt; +1.5s)</span>
+      </div>
+    </div>
+    <svg id="lapChart" viewBox="0 0 1000 115" preserveAspectRatio="none"></svg>
+  </div>
+
+  <!-- Tabella Dettagliata dei Giri -->
+  <div class="tbl-card">
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>GIRO</th>
+            <th>SIM</th>
+            <th>TEMPO GIRO</th>
+            <th>SETTORE 1</th>
+            <th>SETTORE 2</th>
+            <th>SETTORE 3</th>
+            <th>MAX KM/H</th>
+            <th>FUEL (L)</th>
+            <th>CONSUMO</th>
+            <th>GOMME &deg;C</th>
+            <th>FRENI MAX &deg;C</th>
+            <th>DELTA PB</th>
+          </tr>
+        </thead>
+        <tbody id="rows">
+          <tr><td colspan="12" class="muted" style="padding:20px;">Caricamento telemetria giri...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+      await fetch("/api/laps/clear");
+      loadLaps();
     }
-    async function loadLaps() {
-      const res = await fetch("/api/laps");
-      const data = await res.json();
-      const tb = document.getElementById("rows");
-      if (!data.length) { tb.innerHTML = '<tr><td colspan="11" class="muted">Nessun giro registrato nella sessione corrente.</td></tr>'; return; }
-      const bestT = Math.min(...data.map(r => r.time).filter(v => v > 0));
-      const bestS1 = Math.min(...data.map(r => r.s1).filter(v => v > 0));
-      const bestS2 = Math.min(...data.map(r => r.s2).filter(v => v > 0));
-      const bestS3 = Math.min(...data.map(r => r.s3).filter(v => v > 0));
-      tb.innerHTML = data.slice().reverse().map(r => `
-        <tr>
-          <td><b>#${r.lap}</b></td>
-          <td>${r.sim}</td>
-          <td class="${r.time === bestT ? 'purple' : ''}">${fmtTime(r.time)}</td>
-          <td class="${r.s1 === bestS1 ? 'green' : ''}">${r.s1 > 0 ? r.s1.toFixed(3) : '--'}</td>
-          <td class="${r.s2 === bestS2 ? 'green' : ''}">${r.s2 > 0 ? r.s2.toFixed(3) : '--'}</td>
-          <td class="${r.s3 === bestS3 ? 'green' : ''}">${r.s3 > 0 ? r.s3.toFixed(3) : '--'}</td>
-          <td>${r.top_speed}</td>
-          <td>${r.fuel.toFixed(2)}</td>
-          <td>${r.tyre.toFixed(1)}&deg;</td>
-          <td>${r.brake.toFixed(0)}&deg;</td>
-          <td>${r.delta <= 0 ? '<span class="purple">BEST</span>' : '+' + r.delta.toFixed(3) + 's'}</td>
-        </tr>`).join("");
-    }
-    async function clearLaps() { await fetch("/api/laps/clear"); loadLaps(); }
+
     loadLaps();
-    setInterval(loadLaps, 4000);
+    setInterval(loadLaps, 3000);
   </script>
 </body>
 </html>

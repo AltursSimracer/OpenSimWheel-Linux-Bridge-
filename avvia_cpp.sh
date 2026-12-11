@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+command -v adb >/dev/null 2>&1 && adb get-state >/dev/null 2>&1 && adb forward tcp:20779 tcp:20779 >/dev/null 2>&1 && adb shell "pgrep -f TCP-LISTEN:20779 >/dev/null || nohup socat TCP-LISTEN:20779,fork,reuseaddr UDP:127.0.0.1:20779 </dev/null >/dev/null 2>&1 &" >/dev/null 2>&1 || true
 cd "$(dirname "$0")"
 [ -x "$(dirname "$0")/scripts/install_deps.sh" ] && "$(dirname "$0")/scripts/install_deps.sh"
 

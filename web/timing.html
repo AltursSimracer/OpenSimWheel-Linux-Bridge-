@@ -3,97 +3,244 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>OpenSimWheel - PitWall Timing</title>
+<title>OpenSimWheel - Race Control & Pit Wall Timing</title>
 <style>
-  :root { --bg: #080a0f; --card: #111622; --border: #1e2738; --text: #f1f5f9; --muted: #64748b; --accent: #38bdf8; --green: #22c55e; --purple: #c084fc; --amber: #f59e0b; }
+  :root {
+    --bg: #05070b; --panel: #0c1018; --panel-2: #111723; --border: #1e293b;
+    --text: #f8fafc; --muted: #64748b; --cyan: #38bdf8;
+    --green: #10b981; --purple: #c084fc; --amber: #f59e0b; --red: #ef4444;
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; }
-  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; padding: 10px; gap: 10px; }
-  .topbar { display: flex; justify-content: space-between; align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 8px 14px; gap: 8px; flex-wrap: wrap; }
-  .nav-btn { text-decoration: none; font-size: 14px; font-weight: 800; padding: 5px 12px; border-radius: 6px; background: #1d4ed8; color: #fff; }
-  .badge { font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 6px; background: #1e293b; color: #94a3b8; }
-  .badge.live { background: rgba(34,197,94,0.18); color: var(--green); border: 1px solid rgba(34,197,94,0.4); }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; padding: 8px 10px; gap: 8px; }
 
-  .top-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  @media (max-width: 820px) { .top-cards { grid-template-columns: repeat(2, 1fr); } }
-  .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
-  .lbl { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
-  .t-val { font-size: 25px; font-weight: 900; font-variant-numeric: tabular-nums; margin-top: 3px; }
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px;
+  }
+  .nav-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .nav-btn {
+    text-decoration: none; font-size: 12px; font-weight: 800; padding: 4px 10px;
+    border-radius: 5px; background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+  }
+  .nav-btn.primary { background: #1d4ed8; border-color: #3b82f6; color: #fff; }
+  .pill { font-size: 12px; font-weight: 800; padding: 4px 9px; border-radius: 5px; background: #131a26; color: #94a3b8; border: 1px solid #1e293b; letter-spacing: 0.5px; }
+  .pill.live { background: rgba(16,185,129,0.16); color: var(--green); border-color: rgba(16,185,129,0.45); }
+  .pill.purple { background: rgba(192,132,252,0.16); color: var(--purple); border-color: rgba(192,132,252,0.45); }
 
-  .sectors-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .sec-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; }
-  .sec-cur { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .sec-best { font-size: 13px; font-weight: 700; color: var(--purple); }
+  /* Sezione superiore: Telemetria Tempi & Delta */
+  .hero-grid { display: grid; grid-template-columns: 1.1fr 1fr 1fr 1fr 1fr; gap: 8px; }
+  @media (max-width: 960px) { .hero-grid { grid-template-columns: repeat(2, 1fr); } }
+  .kpi-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .kpi-lbl { font-size: 10.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.9px; display: flex; justify-content: space-between; }
+  .kpi-val { font-size: 23px; font-weight: 900; font-variant-numeric: tabular-nums; margin-top: 2px; line-height: 1.1; }
+  .kpi-sub { font-size: 11px; font-weight: 700; color: #94a3b8; margin-top: 3px; font-variant-numeric: tabular-nums; }
 
-  .tables-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; flex: 1; min-height: 260px; }
-  @media (max-width: 900px) { .tables-grid { grid-template-columns: 1fr; } }
-  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; overflow: hidden; }
-  .panel-hdr { font-size: 13px; font-weight: 800; color: var(--muted); letter-spacing: 0.8px; margin-bottom: 8px; display: flex; justify-content: space-between; }
-  .tbl-wrap { overflow-y: auto; flex: 1; max-height: 52vh; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
-  th { text-align: left; font-size: 12px; color: var(--muted); padding: 6px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--card); }
-  td { padding: 6px; border-bottom: 1px solid rgba(30,39,56,0.5); font-weight: 600; }
-  tr.me { background: rgba(56,189,248,0.14); }
-  tr.me td { color: #fff; font-weight: 800; }
+  /* Barra Delta Live */
+  .delta-bar-track { width: 100%; height: 6px; background: #161e2c; border-radius: 3px; overflow: hidden; margin-top: 5px; position: relative; }
+  .delta-bar-mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: #475569; z-index: 2; }
+  .delta-bar-fill { position: absolute; top: 0; bottom: 0; width: 0%; transition: all 0.08s linear; }
+
+  /* Riga Settori + Calcolo Avversari (Battle Radar) */
+  .mid-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 8px; }
+  @media (max-width: 960px) { .mid-grid { grid-template-columns: 1fr; } }
+
+  .sectors-box { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .sec-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 10px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .sec-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; color: var(--muted); }
+  .sec-now { font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; margin: 2px 0; }
+  .sec-rec { font-size: 11px; font-weight: 800; color: var(--purple); font-variant-numeric: tabular-nums; }
+
+  .battle-box {
+    background: linear-gradient(90deg, rgba(15,23,42,0.95) 0%, rgba(12,16,24,0.95) 100%);
+    border: 1px solid #263349; border-radius: 8px; padding: 7px 12px;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
+  }
+  .rival-side { display: flex; flex-direction: column; gap: 2px; font-variant-numeric: tabular-nums; }
+  .rival-side.right { text-align: right; }
+  .rival-tag { font-size: 10px; font-weight: 800; color: var(--muted); letter-spacing: 0.8px; }
+  .rival-name { font-size: 13px; font-weight: 800; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
+  .rival-gap { font-size: 14px; font-weight: 900; }
+  .rival-est { font-size: 11px; font-weight: 700; color: #94a3b8; }
+  .battle-vs {
+    padding: 4px 8px; border-radius: 6px; background: #161f30; border: 1px solid #2c3b54;
+    font-size: 10.5px; font-weight: 900; color: var(--cyan); text-align: center;
+  }
+
+  /* Tabelle Principali */
+  .tables-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 8px; flex: 1; min-height: 280px; }
+  @media (max-width: 1024px) { .tables-grid { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; display: flex; flex-direction: column; overflow: hidden; }
+  .panel-hdr { font-size: 11.5px; font-weight: 800; color: var(--cyan); letter-spacing: 0.9px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 5px; }
+  .tbl-wrap { overflow-y: auto; flex: 1; max-height: 54vh; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 10.5px; font-weight: 800; color: var(--muted); padding: 5px 6px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--panel); text-transform: uppercase; }
+  td { padding: 5px 6px; border-bottom: 1px solid rgba(30,41,59,0.55); font-weight: 600; white-space: nowrap; }
+  tr.me { background: rgba(56, 189, 248, 0.14); }
+  tr.me td { color: #ffffff; font-weight: 800; }
+  .pos-pill { display: inline-block; min-width: 26px; text-align: center; padding: 1px 5px; border-radius: 4px; background: #1e293b; font-weight: 900; font-size: 11.5px; }
+  tr.me .pos-pill { background: var(--cyan); color: #05070b; }
   .purple { color: var(--purple) !important; font-weight: 800; }
   .green { color: var(--green) !important; font-weight: 800; }
-  .pit-tag { font-size: 12px; padding: 2px 5px; border-radius: 4px; background: rgba(245,158,11,0.2); color: var(--amber); font-weight: 800; }
+  .amber { color: var(--amber) !important; font-weight: 800; }
+  .red { color: var(--red) !important; font-weight: 800; }
+  .pit-tag { font-size: 10.5px; padding: 1px 5px; border-radius: 4px; background: rgba(245,158,11,0.2); color: var(--amber); border: 1px solid rgba(245,158,11,0.4); font-weight: 800; }
+  .trk-tag { font-size: 10.5px; padding: 1px 5px; border-radius: 4px; background: rgba(16,185,129,0.14); color: var(--green); font-weight: 800; }
 </style>
 </head>
 <body>
   <div class="topbar">
-    <div style="display:flex;align-items:center;gap:8px;">
-      <a href="/" class="nav-btn">&larr; LIVE DASH</a>
-      <span class="badge" id="statusBadge">OFFLINE</span>
-      <span class="badge" id="simBadge">PITWALL TIMING</span>
+    <div class="nav-group">
+      <a href="/alfa" class="nav-btn primary">&larr; ALFA DASH</a>
+      <a href="/classic" class="nav-btn">CLASSIC 60s</a>
+      <a href="/gt3" class="nav-btn">GT3</a>
+      <a href="/hybrid" class="nav-btn">HYBRID</a>
+      <a href="/laps" class="nav-btn">LAPS</a>
+      <span class="pill" id="statusBadge">OFFLINE</span>
+      <span class="pill" id="simBadge">RACE CONTROL</span>
     </div>
-    <div style="display:flex;align-items:center;gap:8px;">
-      <span class="badge" id="posBadge">P-- | LAP --</span>
-      <span class="badge purple" id="absBestBadge">SESSION BEST: --:--.---</span>
+    <div class="nav-group">
+      <span class="pill" id="envBadge">TRK --° / AIR --°</span>
+      <span class="pill" id="posBadge">P-- &bull; LAP --</span>
+      <span class="pill purple" id="absBestBadge">SESSION BEST: --:--.---</span>
     </div>
   </div>
 
-  <div class="top-cards">
-    <div class="stat-card"><div class="lbl">GIRO ATTUALE</div><div class="t-val" id="curLap">0:00.000</div></div>
-    <div class="stat-card"><div class="lbl">ULTIMO GIRO</div><div class="t-val" id="lastLap">--:--.---</div></div>
-    <div class="stat-card"><div class="lbl">MIO MIGLIOR GIRO</div><div class="t-val purple" id="bestLap">--:--.---</div></div>
-    <div class="stat-card"><div class="lbl">GIRO IDEALE (S1+S2+S3)</div><div class="t-val green" id="idealLap">--:--.---</div></div>
+  <!-- 5 Schede Principali: Live Lap, Delta T, Last Lap, Best Lap, Giro Ideale -->
+  <div class="hero-grid">
+    <div class="kpi-card">
+      <div class="kpi-lbl"><span>GIRO IN CORSO</span><span id="fuelBadge" style="color:var(--amber);">FUEL --L</span></div>
+      <div class="kpi-val" id="curLap">0:00.000</div>
+      <div class="kpi-sub" id="fuelEst">AUTONOMIA: --.- GIRI</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-lbl"><span>DELTA-T LIVE</span><span id="deltaTrend" style="color:var(--muted);">VS PB</span></div>
+      <div class="kpi-val" id="deltaVal">+0.000s</div>
+      <div class="delta-bar-track">
+        <div class="delta-bar-mid"></div>
+        <div class="delta-bar-fill" id="deltaFill"></div>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-lbl"><span>ULTIMO GIRO</span><span id="lastDiff">--</span></div>
+      <div class="kpi-val" id="lastLap">--:--.---</div>
+      <div class="kpi-sub" id="consistVal">CONSISTENZA: --%</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-lbl"><span>MIO MIGLIOR GIRO</span><span id="gapToPole">GAP POLE: --</span></div>
+      <div class="kpi-val purple" id="bestLap">--:--.---</div>
+      <div class="kpi-sub" id="bestLapNum">GIRO RECORD: --</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-lbl"><span>GIRO IDEALE</span><span>S1+S2+S3</span></div>
+      <div class="kpi-val green" id="idealLap">--:--.---</div>
+      <div class="kpi-sub" id="potGain">MARGINE TEORICO: -0.000s</div>
+    </div>
   </div>
 
-  <div class="sectors-row">
-    <div class="sec-card"><div><div class="lbl">SETTORE 1</div><div class="sec-cur" id="s1">--.---</div></div><div class="sec-best" id="bs1">BEST --.---</div></div>
-    <div class="sec-card"><div><div class="lbl">SETTORE 2</div><div class="sec-cur" id="s2">--.---</div></div><div class="sec-best" id="bs2">BEST --.---</div></div>
-    <div class="sec-card"><div><div class="lbl">SETTORE 3</div><div class="sec-cur" id="s3">--.---</div></div><div class="sec-best" id="bs3">BEST --.---</div></div>
-  </div>
-  <style>
-    .sec-best { font-size: 18px !important; font-weight: 900 !important; color: #e879f9 !important; background: rgba(192,132,252,0.12); padding: 4px 8px; border-radius: 6px; }
-    #bestLap { font-size: 29px !important; }
-  </style>
+  <!-- Settori + Calcolo Avversari (Davanti / Dietro) -->
+  <div class="mid-grid">
+    <div class="sectors-box">
+      <div class="sec-card">
+        <div class="sec-top"><span>SETTORE 1</span><span id="d_s1">--</span></div>
+        <div class="sec-now" id="s1">--.---</div>
+        <div class="sec-rec" id="bs1">PB --.---</div>
+      </div>
+      <div class="sec-card">
+        <div class="sec-top"><span>SETTORE 2</span><span id="d_s2">--</span></div>
+        <div class="sec-now" id="s2">--.---</div>
+        <div class="sec-rec" id="bs2">PB --.---</div>
+      </div>
+      <div class="sec-card">
+        <div class="sec-top"><span>SETTORE 3</span><span id="d_s3">--</span></div>
+        <div class="sec-now" id="s3">--.---</div>
+        <div class="sec-rec" id="bs3">PB --.---</div>
+      </div>
+    </div>
 
+    <div class="battle-box">
+      <div class="rival-side">
+        <div class="rival-tag">&uarr; AUTO DAVANTI (<span id="aheadPos">P-</span>)</div>
+        <div class="rival-name" id="aheadName">NESSUNO (LEADER)</div>
+        <div class="rival-gap green" id="aheadGap">--</div>
+        <div class="rival-est" id="aheadEst">RITMO: --</div>
+      </div>
+
+      <div class="battle-vs" id="battleStatus">BATTLE<br>RADAR</div>
+
+      <div class="rival-side right">
+        <div class="rival-tag">AUTO DIETRO (<span id="behindPos">P-</span>) &darr;</div>
+        <div class="rival-name" id="behindName">NESSUNO</div>
+        <div class="rival-gap amber" id="behindGap">--</div>
+        <div class="rival-est" id="behindEst">RITMO: --</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabelle: Classifica Partecipanti & Storico Giri -->
   <div class="tables-grid">
     <div class="panel">
-      <div class="panel-hdr"><span>CLASSIFICA PARTECIPANTI LIVE</span><span id="gridCount">0 PILOTI</span></div>
+      <div class="panel-hdr">
+        <span>CLASSIFICA GARA &amp; DISTACCHI LIVE</span>
+        <span id="gridCount" style="color:var(--muted);">0 PILOTI</span>
+      </div>
       <div class="tbl-wrap">
         <table>
-          <thead><tr><th>POS</th><th>PILOTA / AUTO</th><th>GAP</th><th>BEST LAP</th><th>LAST LAP</th><th>STATO</th></tr></thead>
-          <tbody id="standingsBody"><tr><td colspan="6" style="color:var(--muted);text-align:center;padding:16px;">In attesa dei partecipanti in pista...</td></tr></tbody>
+          <thead>
+            <tr>
+              <th>POS</th>
+              <th>PILOTA / VETTURA</th>
+              <th>GAP</th>
+              <th>INT</th>
+              <th>BEST LAP</th>
+              <th>DELTA BEST</th>
+              <th>LAST LAP</th>
+              <th>STATO</th>
+            </tr>
+          </thead>
+          <tbody id="standingsBody">
+            <tr><td colspan="8" style="color:var(--muted);text-align:center;padding:18px;">In attesa dei partecipanti in pista...</td></tr>
+          </tbody>
         </table>
       </div>
     </div>
 
     <div class="panel">
-      <div class="panel-hdr"><span>I MIEI GIRI &amp; INTERMEDI</span><span id="myLapCount">0 GIRI</span></div>
+      <div class="panel-hdr">
+        <span>TELEMETRIA INTERMEDI &amp; GIRI PERSONALI</span>
+        <span id="myLapCount" style="color:var(--muted);">0 GIRI</span>
+      </div>
       <div class="tbl-wrap">
         <table>
-          <thead><tr><th>LAP</th><th>TEMPO</th><th>S1</th><th>S2</th><th>S3</th><th>DELTA</th></tr></thead>
-          <tbody id="myLapsBody"><tr><td colspan="6" style="color:var(--muted);text-align:center;padding:16px;">Nessun giro completato</td></tr></tbody>
+          <thead>
+            <tr>
+              <th>LAP</th>
+              <th>TEMPO</th>
+              <th>S1</th>
+              <th>S2</th>
+              <th>S3</th>
+              <th>DELTA PB</th>
+            </tr>
+          </thead>
+          <tbody id="myLapsBody">
+            <tr><td colspan="6" style="color:var(--muted);text-align:center;padding:18px;">Nessun giro completato</td></tr>
+          </tbody>
         </table>
       </div>
     </div>
   </div>
-
 <script>
   let bestS1 = 0, bestS2 = 0, bestS3 = 0, prevSim = "", prevBest = 0;
-  const escHtml = v => String(v ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const escHtml = v => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
   function fmtTime(sec) {
     if (!sec || sec <= 0.01) return "--:--.---";
@@ -109,93 +256,202 @@
     return sec.toFixed(3);
   }
 
+  function fmtDelta(d) {
+    if (d === null || d === undefined || isNaN(d)) return "--";
+    return `${d >= 0 ? "+" : ""}${d.toFixed(3)}s`;
+  }
+
   async function poll() {
     try {
       const r = await fetch("/api/telemetry", { cache: "no-store" });
       const d = await r.json();
+
       const curSim = (d.sim || "").toUpperCase(), curBest = d.best_lap || 0;
-      if ((prevSim && curSim && curSim !== prevSim) || (prevBest > 0 && curBest === 0)) { bestS1 = bestS2 = bestS3 = 0; }
+      if ((prevSim && curSim && curSim !== prevSim) || (prevBest > 0 && curBest === 0)) {
+        bestS1 = bestS2 = bestS3 = 0;
+      }
       prevSim = curSim; prevBest = curBest;
 
       const sb = document.getElementById("statusBadge");
-      sb.textContent = d.connected ? "LIVE" : "STANDBY";
-      sb.className = d.connected ? "badge live" : "badge";
-      document.getElementById("simBadge").textContent = (d.sim || "PITWALL").toUpperCase();
-      document.getElementById("posBadge").textContent = `P${d.pos || 1} | LAP ${d.lap || 1}`;
+      sb.textContent = d.connected ? "LIVE TELEMETRY" : "STANDBY";
+      sb.className = d.connected ? "pill live" : "pill";
+      document.getElementById("simBadge").textContent = curSim || "RACE CONTROL";
+      document.getElementById("envBadge").textContent = `TRK ${d.track_temp || 0}° / AIR ${d.air_temp || 0}°`;
+      document.getElementById("posBadge").textContent = `P${d.pos || 1} • LAP ${d.lap || 1}`;
 
-            let liveCur = d.cur_lap || 0;
+      let liveCur = d.cur_lap || 0;
       if (d.connected && liveCur <= 0.01) {
         if (window._lastLapNum === undefined) window._lastLapNum = d.lap;
-        if (d.lap !== window._lastLapNum) {
-          window._lastLapNum = d.lap;
-          window._lapStartTs = performance.now();
-        } else if (!window._lapStartTs && (d.speed || 0) > 2) {
-          window._lapStartTs = performance.now();
-        }
-        if (window._lapStartTs) {
-          liveCur = (performance.now() - window._lapStartTs) / 1000.0;
-        }
+        if (d.lap !== window._lastLapNum) { window._lastLapNum = d.lap; window._lapStartTs = performance.now(); }
+        else if (!window._lapStartTs && (d.speed || 0) > 2) { window._lapStartTs = performance.now(); }
+        if (window._lapStartTs) liveCur = (performance.now() - window._lapStartTs) / 1000.0;
       } else if (liveCur > 0.01) {
-        window._lapStartTs = null;
-        window._lastLapNum = d.lap;
-      } else if (!d.connected) {
-        window._lapStartTs = null;
-        window._lastLapNum = undefined;
+        window._lapStartTs = null; window._lastLapNum = d.lap;
       }
-      document.getElementById("curLap").textContent = liveCur > 0.01 ? fmtTime(liveCur) : "0:00.000";
-      document.getElementById("lastLap").textContent = fmtTime(d.last_lap);
-      document.getElementById("bestLap").textContent = fmtTime(d.best_lap);
 
+      document.getElementById("curLap").textContent = fmtTime(liveCur);
+      document.getElementById("fuelBadge").textContent = `FUEL ${(d.fuel || 0).toFixed(1)}L`;
+      document.getElementById("fuelEst").textContent = `AUTONOMIA: ${(d.fuel_laps || 0).toFixed(1)} GIRI (${(d.fuel_per_lap || 0).toFixed(2)} L/G)`;
+
+      const dt = parseFloat(d.delta_t || 0);
+      const dtEl = document.getElementById("deltaVal");
+      dtEl.textContent = fmtDelta(dt);
+      dtEl.style.color = Math.abs(dt) < 0.005 ? "#94a3b8" : (dt < 0 ? "#10b981" : "#ef4444");
+
+      const fill = document.getElementById("deltaFill");
+      const pct = Math.min(50, (Math.abs(dt) / 1.5) * 50);
+      if (dt < 0) {
+        fill.style.left = `${50 - pct}%`; fill.style.width = `${pct}%`; fill.style.background = "#10b981";
+      } else {
+        fill.style.left = "50%"; fill.style.width = `${pct}%`; fill.style.background = "#ef4444";
+      }
+
+      const lastL = d.last_lap || 0, bestL = d.best_lap || 0;
+      document.getElementById("lastLap").textContent = fmtTime(lastL);
+      document.getElementById("bestLap").textContent = fmtTime(bestL);
+      const lastDiffEl = document.getElementById("lastDiff");
+      if (lastL > 0.01 && bestL > 0.01) {
+        const diff = lastL - bestL;
+        lastDiffEl.textContent = Math.abs(diff) < 0.002 ? "NEW PB!" : fmtDelta(diff);
+        lastDiffEl.style.color = diff <= 0.002 ? "#c084fc" : "#f59e0b";
+      } else {
+        lastDiffEl.textContent = "--";
+      }
       const s1 = d.s1 || 0, s2 = d.s2 || 0;
-      const s3 = (d.s3 && d.s3 > 0.01) ? d.s3 : ((d.last_lap > 0 && s1 > 0 && s2 > 0 && d.last_lap > (s1 + s2)) ? (d.last_lap - s1 - s2) : 0);
+      const s3 = (d.s3 && d.s3 > 0.01) ? d.s3 : ((lastL > 0 && s1 > 0 && s2 > 0 && lastL > (s1 + s2)) ? (lastL - s1 - s2) : 0);
       if (s1 > 0.01 && (bestS1 === 0 || s1 < bestS1)) bestS1 = s1;
       if (s2 > 0.01 && (bestS2 === 0 || s2 < bestS2)) bestS2 = s2;
       if (s3 > 0.01 && (bestS3 === 0 || s3 < bestS3)) bestS3 = s3;
 
-      document.getElementById("s1").textContent = fmtSec(s1);
-      document.getElementById("s2").textContent = fmtSec(s2);
-      document.getElementById("s3").textContent = fmtSec(s3);
-      document.getElementById("bs1").textContent = "BEST " + fmtSec(bestS1);
-      document.getElementById("bs2").textContent = "BEST " + fmtSec(bestS2);
-      document.getElementById("bs3").textContent = "BEST " + fmtSec(bestS3);
+      const updateSecCard = (id, cur, best) => {
+        const nowEl = document.getElementById(id);
+        const dEl = document.getElementById(`d_${id}`);
+        nowEl.textContent = fmtSec(cur);
+        if (cur > 0.01 && best > 0.01) {
+          const diff = cur - best;
+          nowEl.style.color = diff <= 0.002 ? "#c084fc" : (diff < 0.15 ? "#10b981" : "#f8fafc");
+          dEl.textContent = diff <= 0.002 ? "PB" : fmtDelta(diff);
+          dEl.style.color = diff <= 0.002 ? "#c084fc" : "#94a3b8";
+        } else {
+          nowEl.style.color = "#f8fafc"; dEl.textContent = "--";
+        }
+      };
+      updateSecCard("s1", s1, bestS1);
+      updateSecCard("s2", s2, bestS2);
+      updateSecCard("s3", s3, bestS3);
+      document.getElementById("bs1").textContent = "PB " + fmtSec(bestS1);
+      document.getElementById("bs2").textContent = "PB " + fmtSec(bestS2);
+      document.getElementById("bs3").textContent = "PB " + fmtSec(bestS3);
 
       const ideal = (bestS1 > 0 && bestS2 > 0 && bestS3 > 0) ? (bestS1 + bestS2 + bestS3) : 0;
       document.getElementById("idealLap").textContent = fmtTime(ideal);
+      if (ideal > 0 && bestL > ideal) {
+        document.getElementById("potGain").textContent = `MARGINE TEORICO: -${(bestL - ideal).toFixed(3)}s`;
+      }
 
-      // Classifica Partecipanti
-      const grid = Array.isArray(d.standings) ? d.standings : [];
+      const grid = Array.isArray(d.standings) ? d.standings : new Array();
       document.getElementById("gridCount").textContent = `${grid.length} PILOTI`;
-      let absBest = d.best_lap || 0;
+
+      let absBest = bestL;
       grid.forEach(p => { if (p.best_lap > 0.01 && (absBest === 0 || p.best_lap < absBest)) absBest = p.best_lap; });
       document.getElementById("absBestBadge").textContent = "SESSION BEST: " + fmtTime(absBest);
 
+      const meIdx = grid.findIndex(p => p.is_player);
+      const meObj = meIdx >= 0 ? grid[meIdx] : null;
+      if (meObj && absBest > 0 && meObj.best_lap > 0) {
+        const gPole = meObj.best_lap - absBest;
+        document.getElementById("gapToPole").textContent = gPole <= 0.002 ? "POLE PACE" : `+${gPole.toFixed(3)}s`;
+      }
+
+      const ahead = meIdx > 0 ? grid[meIdx - 1] : null;
+      const behind = (meIdx >= 0 && meIdx < grid.length - 1) ? grid[meIdx + 1] : null;
+
+      if (ahead && meObj) {
+        const gapAh = Math.max(0, (meObj.gap || 0) - (ahead.gap || 0));
+        document.getElementById("aheadPos").textContent = `P${ahead.pos}`;
+        document.getElementById("aheadName").textContent = ahead.name || "AVVERSARIO";
+        document.getElementById("aheadGap").textContent = gapAh > 0 ? `-${gapAh.toFixed(3)}s` : "IN SCIA";
+        const paceDiff = (ahead.last_lap > 0 && meObj.last_lap > 0) ? (ahead.last_lap - meObj.last_lap) : 0;
+        if (paceDiff > 0.05 && gapAh > 0) {
+          document.getElementById("aheadEst").textContent = `GUADAGNI ${paceDiff.toFixed(2)}s/G • PRESO IN ~${(gapAh / paceDiff).toFixed(1)} GIRI`;
+          document.getElementById("aheadEst").style.color = "#10b981";
+        } else if (paceDiff < -0.05) {
+          document.getElementById("aheadEst").textContent = `PERDI ${Math.abs(paceDiff).toFixed(2)}s/G (${fmtTime(ahead.last_lap)})`;
+          document.getElementById("aheadEst").style.color = "#f59e0b";
+        } else {
+          document.getElementById("aheadEst").textContent = `LAST: ${fmtTime(ahead.last_lap)}`;
+          document.getElementById("aheadEst").style.color = "#94a3b8";
+        }
+      } else {
+        document.getElementById("aheadPos").textContent = "P1";
+        document.getElementById("aheadName").textContent = "NESSUNO (SEI IN TESTA)";
+        document.getElementById("aheadGap").textContent = "LEADER";
+        document.getElementById("aheadEst").textContent = "CONTROLLA IL RITMO";
+      }
+
+      if (behind && meObj) {
+        const gapBh = Math.max(0, (behind.gap || 0) - (meObj.gap || 0));
+        document.getElementById("behindPos").textContent = `P${behind.pos}`;
+        document.getElementById("behindName").textContent = behind.name || "INSEGUITORE";
+        document.getElementById("behindGap").textContent = gapBh > 0 ? `+${gapBh.toFixed(3)}s` : "ATTACCATO";
+        const paceDiff = (meObj.last_lap > 0 && behind.last_lap > 0) ? (meObj.last_lap - behind.last_lap) : 0;
+        if (paceDiff > 0.05 && gapBh > 0) {
+          document.getElementById("behindEst").textContent = `TI RECUPERA ${paceDiff.toFixed(2)}s/G • PRESO IN ~${(gapBh / paceDiff).toFixed(1)} GIRI`;
+          document.getElementById("behindEst").style.color = "#ef4444";
+        } else {
+          document.getElementById("behindEst").textContent = `LAST: ${fmtTime(behind.last_lap)}`;
+          document.getElementById("behindEst").style.color = "#94a3b8";
+        }
+      } else {
+        document.getElementById("behindPos").textContent = "-";
+        document.getElementById("behindName").textContent = "NESSUN INSEGUITORE";
+        document.getElementById("behindGap").textContent = "--";
+        document.getElementById("behindEst").textContent = "PISTA LIBERA DIETRO";
+      }
+
       const sbBody = document.getElementById("standingsBody");
       if (grid.length > 0) {
-        sbBody.innerHTML = grid.map(p => {
+        sbBody.innerHTML = grid.map((p, idx) => {
           const isPurple = (absBest > 0 && Math.abs(p.best_lap - absBest) < 0.002);
           const gapTxt = p.pos === 1 ? "LEADER" : (p.gap > 0 ? `+${p.gap.toFixed(3)}s` : "--");
-          const stTxt = p.in_pit ? `<span class="pit-tag">PIT</span>` : `L${p.lap || 1}`;
+          const prevCar = idx > 0 ? grid[idx - 1] : null;
+          const intVal = (prevCar && p.gap > 0 && prevCar.gap >= 0) ? Math.max(0, p.gap - prevCar.gap) : 0;
+          const intTxt = p.pos === 1 ? "--" : (intVal > 0 ? `+${intVal.toFixed(3)}s` : "--");
+          const dBest = (absBest > 0 && p.best_lap > 0) ? (p.best_lap - absBest) : null;
+          const dBestTxt = dBest === null ? "--" : (dBest <= 0.002 ? "BEST" : `+${dBest.toFixed(3)}s`);
+          const stTxt = p.in_pit ? `<span class="pit-tag">PIT</span>` : `<span class="trk-tag">L${p.lap || 1}</span>`;
           return `<tr class="${p.is_player ? "me" : ""}">
-            <td>P${p.pos}</td>
-            <td><div>${escHtml(p.name)}</div><div style="font-size: 12px;color:var(--muted);">${escHtml(p.car)}</div></td>
+            <td><span class="pos-pill">P${p.pos}</span></td>
+            <td><div style="font-weight:800;">${escHtml(p.name)}</div><div style="font-size:10.5px;color:var(--muted);">${escHtml(p.car)}</div></td>
             <td>${gapTxt}</td>
+            <td style="color:#94a3b8;">${intTxt}</td>
             <td class="${isPurple ? "purple" : ""}">${fmtTime(p.best_lap)}</td>
+            <td class="${isPurple ? "purple" : ""}">${dBestTxt}</td>
             <td>${fmtTime(p.last_lap)}</td>
             <td>${stTxt}</td>
           </tr>`;
         }).join("");
       }
 
-      // Storico Miei Giri
-      const hist = Array.isArray(d.lap_history) ? d.lap_history : [];
+      const hist = Array.isArray(d.lap_history) ? d.lap_history : new Array();
       document.getElementById("myLapCount").textContent = `${hist.length} GIRI`;
       const myBody = document.getElementById("myLapsBody");
       if (hist.length > 0) {
+        const validTimes = hist.map(h => h.time).filter(t => t > 10);
+        if (validTimes.length >= 2) {
+          const avg = validTimes.reduce((a, b) => a + b, 0) / validTimes.length;
+          const dev = validTimes.reduce((a, b) => a + Math.abs(b - avg), 0) / validTimes.length;
+          const cons = Math.max(0, Math.min(100, 100 - (dev / avg) * 100));
+          document.getElementById("consistVal").textContent = `CONSISTENZA: ${cons.toFixed(1)}%`;
+        }
+        const bestEntry = hist.reduce((acc, cur) => (cur.time > 0 && (!acc || cur.time < acc.time)) ? cur : acc, null);
+        if (bestEntry) document.getElementById("bestLapNum").textContent = `GIRO RECORD: LAP ${bestEntry.lap}`;
+
         myBody.innerHTML = hist.map(h => {
-          const isBest = (d.best_lap > 0 && Math.abs(h.time - d.best_lap) < 0.002);
-          const delta = (d.best_lap > 0 && h.time > d.best_lap) ? `+${(h.time - d.best_lap).toFixed(3)}` : (isBest ? "BEST" : "--");
+          const isBest = (bestL > 0 && Math.abs(h.time - bestL) < 0.002);
+          const delta = (bestL > 0 && h.time > bestL) ? `+${(h.time - bestL).toFixed(3)}s` : (isBest ? "BEST PB" : "--");
           return `<tr>
-            <td>${h.lap}</td>
+            <td><b>L${h.lap}</b></td>
             <td class="${isBest ? "purple" : ""}">${fmtTime(h.time)}</td>
             <td>${fmtSec(h.s1)}</td>
             <td>${fmtSec(h.s2)}</td>
@@ -206,7 +462,8 @@
       }
     } catch (e) {} finally { setTimeout(poll, 100); }
   }
-  if ("wakeLock" in navigator) navigator.wakeLock.request("screen").catch(()=>{});
+
+  if ("wakeLock" in navigator) navigator.wakeLock.request("screen").catch(() => {});
   poll();
 </script>
 </body>

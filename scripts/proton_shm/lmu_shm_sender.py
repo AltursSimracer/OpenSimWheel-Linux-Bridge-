@@ -64,6 +64,12 @@ def auto_calibrate_offsets(raw, idx):
                 if cand != _off_tc and raw[idx + cand] == exp_abs:
                     _off_abs = cand
                     break
+        exp_map = find_v(data, ["VM_ENGINEMAP", "VM_ENGINE_MAP", "VM_FUEL_MIXTURE"])
+        if exp_map is not None and raw[idx + _off_map] != exp_map:
+            for cand in range(-80, -16, 2):
+                if cand not in (_off_tc, _off_abs) and raw[idx + cand] == exp_map:
+                    _off_map = cand
+                    break
         _cal_done = True
     except Exception:
         pass
@@ -140,8 +146,21 @@ while True:
                 round(max(0.0, min(100.0, wear * 100.0)), 1) if 0.0 <= wear <= 1.01 else 100.0,
             ])
 
+        u_thr, u_brk, _, u_clt = struct.unpack_from("<dddd", raw, idx - 408)
+        f_thr, f_brk, _, f_clt = struct.unpack_from("<dddd", raw, idx - 376)
+        f_thr = max(u_thr if -0.05 <= u_thr <= 1.05 else 0.0, f_thr if -0.05 <= f_thr <= 1.05 else 0.0)
+        f_brk = max(u_brk if -0.05 <= u_brk <= 1.05 else 0.0, f_brk if -0.05 <= f_brk <= 1.05 else 0.0)
+        f_clt = max(u_clt if -0.05 <= u_clt <= 1.05 else 0.0, f_clt if -0.05 <= f_clt <= 1.05 else 0.0)
+        thr_pct = round(max(0.0, min(100.0, f_thr * 100.0)), 1) if -0.05 <= f_thr <= 1.05 else 0.0
+        brk_pct = round(max(0.0, min(100.0, f_brk * 100.0)), 1) if -0.05 <= f_brk <= 1.05 else 0.0
+        clt_pct = round(max(0.0, min(100.0, f_clt * 100.0)), 1) if -0.05 <= f_clt <= 1.05 else 0.0
+        b_temps = []
+        for t_off in (976, 1236, 1496, 1756):
+            bt_k, = struct.unpack_from("<d", raw, base + t_off - 16)
+            b_temps.append(round(bt_k - 273.15, 1) if 250.0 <= bt_k <= 1800.0 else 0.0)
+
         pkt = struct.pack(
-            "<idddddddddBBBbbBdddffBBB20f",
+            "<idddddddddBBBbbBdddffBBB27f",
             int(gear), float(rpm), float(max_rpm), float(speed_kmh),
             float(water_t), float(fuel), float(fuel_cap), float(rear_bias),
             float(bat_frac), float(boost_tq),
@@ -150,7 +169,7 @@ while True:
             float(lap_dist), float(best_lap), float(last_lap),
             float(soc_pct), float(virt_en), int(max(1, lap_num + 1)),
             int(flap_act), int(flap_leg),
-            *wheels
+            *wheels, *b_temps, thr_pct, brk_pct, clt_pct
         )
         sock.sendto(pkt, DEST)
         time.sleep(0.016)

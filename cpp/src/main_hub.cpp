@@ -229,8 +229,8 @@ int main(int argc, char* argv[]) {
         cfg.get_bool("PROTOCOLLI", "f1_udp", true),
         cfg.get_bool("PROTOCOLLI", "open_json_udp", true),
         static_cast<uint16_t>(cfg.get_int("PROTOCOLLI", "open_json_port", 20778)),
-        cfg.get("PROTOCOLLI", "serial_port", ""),
-        cfg.get_int("PROTOCOLLI", "serial_baud", 115200),
+        cfg.get("PROTOCOLLI", "serial_port", cfg.get("HARDWARE", "serial_port", "auto")),
+        cfg.get_int("PROTOCOLLI", "serial_baud", cfg.get_int("HARDWARE", "serial_baud", 115200)),
         true,
         true
     );
@@ -316,8 +316,8 @@ int main(int argc, char* argv[]) {
         want_udp && cfg.get_bool("PROTOCOLLI", "f1_udp", true),
         want_udp && cfg.get_bool("PROTOCOLLI", "open_json_udp", true),
         static_cast<uint16_t>(cfg.get_int("PROTOCOLLI", "open_json_port", 20778)),
-        cfg.get("PROTOCOLLI", "serial_port", ""),
-        cfg.get_int("PROTOCOLLI", "serial_baud", 115200),
+        cfg.get("PROTOCOLLI", "serial_port", cfg.get("HARDWARE", "serial_port", "auto")),
+        cfg.get_int("PROTOCOLLI", "serial_baud", cfg.get_int("HARDWARE", "serial_baud", 115200)),
         want_usb,
         want_ser
     );

@@ -180,7 +180,7 @@ namespace osw {
            << "\"brake_rl\":" << clean_num(state_.brake_rl) << ","
            << "\"brake_rr\":" << clean_num(state_.brake_rr) << ","
            << "\"brake_warn\":" << state_.brake_warn << ","
-           << "\"top_speed\":" << state_.top_speed << "," 
+           << "\"top_speed\":" << state_.top_speed << ",\"throttle\":" << clean_num(state_.throttle) << ",\"brake\":" << clean_num(state_.brake) << ",\"clutch\":" << clean_num(state_.clutch) << "," 
            << "\"tc\":" << (state_.pxn_manual_tc_on ? state_.pxn_manual_tc : state_.tc) << ","
            << "\"abs\":" << (state_.pxn_manual_abs_on ? state_.pxn_manual_abs : state_.abs) << ","
            << "\"bias\":" << (state_.pxn_manual_bb_on ? state_.pxn_manual_bb : state_.bias) << ","

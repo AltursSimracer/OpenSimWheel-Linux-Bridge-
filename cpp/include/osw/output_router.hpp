@@ -22,9 +22,15 @@ namespace osw {
         uint8_t  gear{0};
         uint8_t  ers_pct{0};
         uint8_t  ers_flags{0};
+        uint16_t led_bits{0};
+        uint8_t  flag_code{0};
+        uint8_t  spotter{0};
+        uint16_t fuel_x10{0};
+        uint8_t  tc_abs{0};
+        uint8_t  checksum{0};
     };
     #pragma pack(pop)
-    static_assert(sizeof(McuSerialFrame) == 11, "McuSerialFrame deve essere esattamente 11 byte");
+    static_assert(sizeof(McuSerialFrame) == 19, "McuSerialFrame deve essere esattamente 19 byte");
 
 #ifdef _WIN32
     using SerialHandle = HANDLE;
@@ -33,6 +39,15 @@ namespace osw {
     using SerialHandle = int;
     constexpr SerialHandle INVALID_SERIAL = -1;
 #endif
+
+    enum class WheelBrand : uint8_t {
+        NONE = 0,
+        PXN = 1,
+        LOGITECH = 2,
+        FANATEC = 3,
+        MOZA = 4,
+        SIMAGIC = 5
+    };
 
     class MultiProtocolRouter {
     public:
@@ -50,6 +65,7 @@ namespace osw {
                         const std::vector<std::vector<uint8_t>>& f1_packets = {});
 
         void send_pxn_gt_one_leds(const DashState& dash_state);
+        void send_multi_wheel_leds(const DashState& dash_state);
         void clear_pxn_gt_one_leds();
     private:
         SerialHandle get_serial_fd();
@@ -57,6 +73,9 @@ namespace osw {
 
         SerialHandle get_pxn_hid_fd();
         void close_pxn_hid();
+
+        SerialHandle get_wheel_hid_fd();
+        void close_wheel_hid();
 
         uint32_t frame_{0};
         SerialHandle serial_fd_{INVALID_SERIAL};
@@ -66,6 +85,10 @@ namespace osw {
         SerialHandle pxn_hid_fd_{INVALID_SERIAL};
         SerialHandle pxn_ctrl_fd_{INVALID_SERIAL};
         std::chrono::steady_clock::time_point pxn_last_try_{};
+
+        SerialHandle wheel_hid_fd_{INVALID_SERIAL};
+        WheelBrand wheel_brand_{WheelBrand::NONE};
+        std::chrono::steady_clock::time_point wheel_last_try_{};
 
         bool enable_f1_udp_{true};
         bool enable_open_json_udp_{true};

@@ -3,309 +3,311 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>OpenSimWheel GT3 DDU</title>
+<title>OpenSimWheel - Lovely GT3 Dashboard</title>
 <style>
   :root {
-    --bg: #07090c; --panel: #0f1319; --border: #1f2630;
-    --text: #f3f6fa; --muted: #7d8794; --accent: #f5b400;
-    --cyan: #00d2ff; --green: #00e676; --red: #ff3b30; --orange: #ff9500;
+    --bg: #000000; --border: #686868; --green: #00e600; --cyan: #00a8ff;
+    --yellow: #ffd000; --red: #ff2a2a; --magenta: #d400ff;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-  body {
-    background: var(--bg); color: var(--text);
-    font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
-    min-height: 100vh; display: flex; flex-direction: column;
-    justify-content: space-between; padding: 8px 12px; overflow-x: hidden;
-  }
-  .top-wrap { display: flex; flex-direction: column; gap: 6px; }
-  .status-bar { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.8px; color: var(--muted); }
-  .sim-tag { color: var(--cyan); text-transform: uppercase; }
-  .conn-pill { padding: 2px 10px; border-radius: 4px; background: #2d1215; color: var(--red); border: 1px solid #591c22; }
-  .conn-pill.on { background: #0d2e1c; color: var(--green); border-color: #195936; }
-  .rpm-strip { display: grid; grid-template-columns: repeat(15, 1fr); gap: 5px; background: #0a0d12; padding: 6px; border-radius: 8px; border: 1px solid var(--border); }
-  .led { height: 18px; border-radius: 3px; background: #171c24; transition: background 0.04s, box-shadow 0.04s; }
-  .cluster { display: grid; grid-template-columns: 1.15fr 1fr 1.15fr; gap: 10px; flex: 1; margin: 8px 0; }
-  .col { display: flex; flex-direction: column; gap: 8px; justify-content: space-between; }
-  .box { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
-  .box-title { font-size: 0.68rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; display: flex; justify-content: space-between; }
-  .center-col { display: flex; flex-direction: column; justify-content: space-between; background: linear-gradient(180deg, #131820 0%, #0b0e13 100%); border: 2px solid #28313e; border-radius: 10px; padding: 8px; text-align: center; }
-  .flag-banner { height: 10px; border-radius: 4px; background: #181e26; margin-bottom: 4px; transition: background 0.1s; }
-  .gear-num { font-size: clamp(5.5rem, 16vh, 9.5rem); font-weight: 900; line-height: 0.92; color: var(--accent); text-shadow: 0 0 24px rgba(245, 180, 0, 0.28); font-variant-numeric: tabular-nums; }
-  .speed-row { display: flex; justify-content: space-around; align-items: baseline; border-top: 1px solid var(--border); padding-top: 6px; margin-top: 4px; }
-  .big-metric { font-size: 1.9rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .unit { font-size: 0.72rem; color: var(--muted); font-weight: 700; margin-left: 3px; }
-  .tyre-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .tyre-card { background: #0a0d12; border: 1px solid #1e2530; border-radius: 6px; padding: 6px; }
-  .tyre-head { display: flex; justify-content: space-between; font-size: 0.72rem; font-weight: 800; color: var(--muted); }
-  .tyre-psi { color: var(--cyan); font-size: 0.88rem; font-weight: 800; }
-  .imo-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin: 5px 0; }
-  .imo-cell { text-align: center; padding: 4px 2px; border-radius: 3px; font-size: 0.82rem; font-weight: 800; background: #163222; color: #fff; font-variant-numeric: tabular-nums; }
-  .tyre-foot { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--muted); font-weight: 700; }
-  .elec-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  .elec-pill { min-width: 0; overflow: hidden; background: #0a0d12; border: 1px solid var(--border); border-radius: 6px; padding: 6px 4px; text-align: center; }
-  .elec-lbl { font-size: 0.65rem; font-weight: 800; color: var(--muted); }
-  .elec-val { font-size: 1.25rem; font-weight: 900; color: var(--text); font-variant-numeric: tabular-nums; }
-  .tc-c { color: #38bdf8; } .abs-c { color: #fbbf24; } .bb-c { color: #f87171; }
-  .drs-on { background: #0d3b1e !important; border-color: var(--green) !important; color: var(--green) !important; }
-  .ers-wrap { display: flex; flex-direction: column; gap: 4px; }
-  .ers-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; font-weight: 800; }
-  .ers-badge { padding: 1px 7px; border-radius: 3px; font-size: 0.68rem; background: #1c222b; color: var(--muted); }
-  .ers-badge.deploy { background: #3d2208; color: var(--orange); border: 1px solid var(--orange); }
-  .ers-badge.regen { background: #083320; color: var(--green); border: 1px solid var(--green); }
-  .ers-track { width: 100%; height: 14px; background: #090c10; border-radius: 4px; border: 1px solid #242c38; overflow: hidden; }
-  .ers-fill { height: 100%; width: 0%; background: var(--cyan); transition: width 0.08s linear, background 0.12s; }
-  .lap-main { font-size: 1.65rem; font-weight: 900; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: 0.5px; }
-  .sub-row { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 700; color: var(--muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
-  .sub-row span b { color: var(--text); }
-  .bottom-bar { display: flex; justify-content: space-between; align-items: center; background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 5px 12px; font-size: 0.75rem; font-weight: 700; color: var(--muted); }
-  .nav-link { color: var(--cyan); text-decoration: none; border: 1px solid #1e3a4c; padding: 2px 10px; border-radius: 4px; background: #0c1d29; margin-left: 6px; }
-  @media (max-width: 760px) { .cluster { grid-template-columns: 1fr; } .gear-num { font-size: 5.5rem; } }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; user-select: none; }
+  body { background: var(--bg); color: #fff; width: 100vw; height: 100vh; overflow: hidden; padding: 10px 14px; }
+  .spotter-bar { position: fixed; top: 8px; bottom: 8px; width: 10px; border-radius: 6px; z-index: 999; pointer-events: none; opacity: 0; transition: opacity .08s, background .08s; }
+  .spotter-left { left: 2px; } .spotter-right { right: 2px; }
+  .spotter-warn { opacity: .95; background: #ff9500; box-shadow: 0 0 18px #ff9500; }
+  .spotter-crit { opacity: 1; background: #ff2a2a; box-shadow: 0 0 26px #ff2a2a; animation: pulseSp .26s infinite alternate; }
+  @keyframes pulseSp { from { opacity: .6; } to { opacity: 1; } }
+  .frame { width: 100%; height: 100%; border: 2px solid #888; border-radius: 26px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .top-area { flex: 1; display: grid; grid-template-columns: 35% 24% 41%; gap: 10px; min-height: 0; }
+  .bottom-area { height: 21%; display: grid; grid-template-columns: 59% 41%; gap: 10px; }
+  .box { border: 2px solid var(--border); border-radius: 16px; position: relative; padding: 8px 10px; }
+  .box-lbl { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: var(--bg); padding: 0 8px; font-size: 11px; font-weight: 800; color: #ddd; letter-spacing: .8px; white-space: nowrap; }
+  .col { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .icons-row { height: 64px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; align-items: center; }
+  .ic-tile { height: 100%; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 900; opacity: .24; transition: opacity .15s; cursor: pointer; }
+  .ic-tile.on { opacity: 1; }
+  .ic-blue { background: #0033cc; border: 2px solid #3377ff; color: #fff; }
+  .ic-amber { background: #3b2d00; border: 2px solid #997700; color: #ffd000; }
+  .ic-teal { background: #003838; border: 2px solid #00a8a8; color: #00e5e5; }
+  .ic-green { background: #004400; border: 2px solid #00cc00; color: #00ff00; }
+  .ic-warn { opacity: 1 !important; background: #4a3200 !important; border-color: #ffd000 !important; color: #ffd000 !important; }
+  .ic-crit { opacity: 1 !important; background: #5a0000 !important; border-color: #ff2a2a !important; color: #ff2a2a !important; animation: pulseSp .3s infinite alternate; }
+  .tires-panel { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 12px 10px 8px; }
+  .t-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .t-unit { display: flex; flex-direction: column; align-items: center; }
+  .t-psi { font-size: clamp(26px, 4.5vh, 36px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .t-mid { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 13px; font-weight: 700; color: #ccc; font-variant-numeric: tabular-nums; }
+  .imo-3 { display: grid; grid-template-columns: repeat(3, 6px); gap: 2px; height: 32px; }
+  .imo-s { background: var(--green); border-radius: 2px; }
+  .comp-pill { align-self: center; background: #262626; padding: 2px 16px; border-radius: 10px; font-size: 12px; font-weight: 800; color: #e5e5e5; letter-spacing: .5px; }
+  .delta-pill { background: var(--green); color: #000; border-radius: 12px; text-align: center; font-size: clamp(22px, 4vh, 30px); font-weight: 900; line-height: 1.28; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .delta-pill.slow { background: var(--red); color: #fff; }
+  .delta-pill.neut { background: #222; color: #aaa; }
+  .flag-yellow { background: #ffd000 !important; color: #000 !important; }
+  .flag-blue { background: #0088ff !important; color: #fff !important; }
+  .flag-green { background: #00e600 !important; color: #000 !important; }
+  .flag-white { background: #f8fafc !important; color: #000 !important; }
+  .flag-red { background: #ff2a2a !important; color: #fff !important; animation: pulseSp .35s infinite alternate; }
+  .gear-card { flex: 1; background: #1c1c1c; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .gear-char { font-size: clamp(88px, 21vh, 138px); font-weight: 900; line-height: .85; color: #fff; }
+  .rpm-txt { font-size: 18px; font-weight: 700; color: #bbb; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .center-foot { border: 2px solid var(--border); border-radius: 14px; padding: 6px 8px; display: flex; flex-direction: column; gap: 5px; background: #050505; }
+  .pedal-3 { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .p-slot { height: 11px; background: #18202c; border: 1px solid #334155; border-radius: 4px; overflow: hidden; position: relative; }
+  .p-fill { height: 100%; width: 0%; transition: width .05s linear; }
+  .p-clt { background: #00a8ff; } .p-brk { background: #ff2a2a; } .p-thr { background: #00e600; }
+  .ped-thr { height: 100%; width: 65%; background: var(--green); transition: width .05s; }
+  .ped-brk { height: 100%; width: 0%; background: var(--red); margin-left: auto; transition: width .05s; }
+  .spd-white { background: #fff; color: #000; text-align: center; font-size: clamp(24px, 4.2vh, 32px); font-weight: 900; border-radius: 8px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .wx-line { text-align: center; font-size: 13px; font-weight: 700; color: #eee; display: flex; flex-direction: column; gap: 2px; }
+  .grn-tag { background: var(--green); color: #000; padding: 0 5px; border-radius: 4px; font-weight: 900; font-size: 11px; }
+  .sess-grid { height: 64px; display: grid; grid-template-columns: 1.45fr .55fr .55fr 1fr; text-align: center; align-items: center; }
+  .s-big { font-size: clamp(18px, 3.2vh, 24px); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .s-sub { font-size: 10px; font-weight: 800; color: #999; }
+  .laps-panel { flex: 1; display: flex; flex-direction: column; justify-content: space-around; align-items: center; padding-top: 12px; }
+  .l-blk { text-align: center; }
+  .l-num { font-size: clamp(34px, 6.8vh, 50px); font-weight: 800; line-height: .98; font-variant-numeric: tabular-nums; }
+  .l-tag { font-size: 10px; font-weight: 800; color: #aaa; margin-top: 2px; }
+  .elec-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .e5-box { border: 2px solid; border-radius: 16px; position: relative; display: flex; align-items: center; justify-content: center; font-size: clamp(24px, 4.6vh, 34px); font-weight: 900; font-variant-numeric: tabular-nums; }
+  .e5-box span { position: absolute; top: -9px; background: var(--bg); padding: 0 5px; font-size: 10px; font-weight: 800; color: #ddd; white-space: nowrap; }
+  .c-tc { border-color: var(--cyan); color: var(--cyan); }
+  .c-tcc { border-color: var(--cyan); color: var(--cyan); }
+  .c-abs { border-color: var(--yellow); color: var(--yellow); }
+  .c-bb { border-color: var(--red); color: var(--red); font-size: clamp(20px, 4vh, 28px); }
+  .c-map { border-color: var(--green); color: var(--green); }
+  .fuel-3 { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; align-items: center; padding-top: 10px; }
+  .f-num { font-size: clamp(28px, 5.4vh, 40px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .f-sub { font-size: 10px; font-weight: 800; color: #aaa; margin-top: 4px; }
 </style>
 </head>
 <body>
-  <div class="top-wrap">
-    <div class="status-bar">
-      <div>OSW GT3 DDU &bull; <span class="sim-tag" id="simName">IN ATTESA</span></div>
-      <div id="connStatus" class="conn-pill">OFFLINE</div>
-    </div>
-    <div class="rpm-strip" id="ledBar"></div>
-  </div>
-  <div class="cluster">
+<div id="spotterL" class="spotter-bar spotter-left"></div>
+<div id="spotterR" class="spotter-bar spotter-right"></div>
+
+<div class="frame">
+  <div class="top-area">
     <div class="col">
-      <div class="box" style="flex:1; display:flex; flex-direction:column; justify-content:space-between;">
-        <div class="box-title"><span>TYRES (IMO &deg;C / PSI)</span><span id="trackAmb">TRK --° / AIR --°</span></div>
-        <div class="tyre-grid">
-          <div class="tyre-card"><div class="tyre-head"><span>FL</span><span class="tyre-psi" id="p_fl">--.-</span></div><div class="imo-bars" id="imo_fl"><div class="imo-cell">--</div><div class="imo-cell">--</div><div class="imo-cell">--</div></div><div class="tyre-foot"><span>WEAR</span><span id="w_fl">100%</span></div></div>
-          <div class="tyre-card"><div class="tyre-head"><span>FR</span><span class="tyre-psi" id="p_fr">--.-</span></div><div class="imo-bars" id="imo_fr"><div class="imo-cell">--</div><div class="imo-cell">--</div><div class="imo-cell">--</div></div><div class="tyre-foot"><span>WEAR</span><span id="w_fr">100%</span></div></div>
-          <div class="tyre-card"><div class="tyre-head"><span>RL</span><span class="tyre-psi" id="p_rl">--.-</span></div><div class="imo-bars" id="imo_rl"><div class="imo-cell">--</div><div class="imo-cell">--</div><div class="imo-cell">--</div></div><div class="tyre-foot"><span>WEAR</span><span id="w_rl">100%</span></div></div>
-          <div class="tyre-card"><div class="tyre-head"><span>RR</span><span class="tyre-psi" id="p_rr">--.-</span></div><div class="imo-bars" id="imo_rr"><div class="imo-cell">--</div><div class="imo-cell">--</div><div class="imo-cell">--</div></div><div class="tyre-foot"><span>WEAR</span><span id="w_rr">100%</span></div></div>
+      <div class="box icons-row">
+        <div id="ic-lights" class="ic-tile ic-blue" onclick="window._togLights=!window._togLights">
+          <svg width="26" height="20" viewBox="0 0 28 20" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 3C7 3 4 6.5 4 10s3 7 8 7V3z"/><line x1="15" y1="5" x2="24" y2="5"/><line x1="15" y1="10" x2="24" y2="10"/><line x1="15" y1="15" x2="24" y2="15"/></svg>
+        </div>
+        <div id="ic-rain" class="ic-tile ic-amber" onclick="window._togRain=!window._togRain">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="3" height="3"/><rect x="9" y="4" width="3" height="3"/><rect x="14" y="4" width="3" height="3"/><rect x="19" y="4" width="3" height="3"/><rect x="4" y="9" width="3" height="3"/><rect x="9" y="9" width="3" height="3"/><rect x="14" y="9" width="3" height="3"/><rect x="19" y="9" width="3" height="3"/><rect x="4" y="14" width="3" height="3"/><rect x="9" y="14" width="3" height="3"/><rect x="14" y="14" width="3" height="3"/><rect x="19" y="14" width="3" height="3"/></svg>
+        </div>
+        <div id="ic-wiper" class="ic-tile ic-teal" onclick="window._wiperLvl=((window._wiperLvl||0)+1)%3" style="gap:3px;font-size:15px;">
+          <svg width="22" height="18" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13a11 11 0 0 1 18 0l-4 4a6 6 0 0 0-10 0z"/><line x1="12" y1="16" x2="7" y2="5"/></svg><span>0</span>
+        </div>
+        <div id="ic-ign" class="ic-tile ic-green">
+          <svg width="24" height="20" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="5" width="20" height="13" rx="2"/><line x1="7" y1="2" x2="7" y2="5"/><line x1="19" y1="2" x2="19" y2="5"/><polygon points="14,7 10,12 13,12 12,16 16,11 13,11" fill="currentColor" stroke="none"/></svg>
         </div>
       </div>
-      <div class="box">
-        <div class="box-title"><span>FUEL &amp; ENGINE</span><span id="engTemp">ENG --°C</span></div>
-        <div class="sub-row" style="margin-top:0; font-size:0.95rem;">
-          <span>REM: <b id="fuelVal" style="color:var(--accent);">0.0 L</b></span>
-          <span>LAPS: <b id="fuelLaps">0.0</b></span>
-          <span>AVG: <b id="fuelAvg">0.00</b></span>
-        </div>
-        <div class="sub-row" style="margin-top:6px; padding-top:5px; border-top:1px solid #1e293b; font-size:0.86rem;">
-          <span onclick="cycleStintLaps()" style="cursor:pointer;" title="Clicca per cambiare giri stint">PIT FUEL (<b id="stintTargetLbl">10</b>L): <b id="pitRefuel" style="color:#4ade80;">--</b></span>
-          <span onclick="togglePitTyres()" style="cursor:pointer;" title="Clicca per forzare cambio gomme">TYRES: <b id="pitTyres" style="color:#4ade80;">OK</b></span>
-        </div>
-      </div>
-    </div>
-    <div class="center-col">
-      <div class="flag-banner" id="flagBanner"></div>
-      <div style="font-size:0.75rem; font-weight:800; color:var(--muted); letter-spacing:2px;">GEAR</div>
-      <div class="gear-num" id="gearVal">N</div>
-      <div class="speed-row">
-        <div><span class="big-metric" id="speedVal">0</span><span class="unit">KM/H</span></div>
-        <div><span class="big-metric" id="rpmVal" style="color:var(--cyan);">0</span><span class="unit">RPM</span></div>
-      </div>
-      <div style="margin-top:8px; width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; background:#0d131c; border:1px solid #1e293b; border-radius:10px; padding:6px 12px;">
-        <span style="font-size:0.72rem; font-weight:800; color:var(--muted);">DELTA <b id="deltaVal" style="font-size:1.05rem; color:#94a3b8; margin-left:4px;">+0.000s</b></span>
-        <span id="brkBadge" style="font-size:0.72rem; font-weight:800; padding:2px 8px; border-radius:6px; background:#1e293b; color:#94a3b8;">BRK OK</span>
-        <span style="font-size:0.72rem; font-weight:800; color:var(--muted);">MAX <b id="topSpdVal" style="color:#f8fafc;">0</b></span>
-      </div>
-    </div>
-    <div class="col">
-      <div class="box">
-        <div class="box-title"><span>GT3 ELECTRONICS</span><span id="posLap">P1 &bull; LAP 1</span></div>
-        <div class="elec-grid">
-          <div class="elec-pill"><div class="elec-lbl">TC</div><div class="elec-val tc-c" id="tcVal">0</div></div>
-          <div class="elec-pill"><div class="elec-lbl">ABS</div><div class="elec-val abs-c" id="absVal">0</div></div>
-          <div class="elec-pill"><div class="elec-lbl">BB %</div><div class="elec-val bb-c" id="bbVal">56.0</div></div>
-          <div class="elec-pill" id="drsBox"><div class="elec-lbl" id="drsLbl">DRS</div><div class="elec-val" id="drsVal">OFF</div></div>
-        </div>
-      </div>
-      <div class="box">
-        <div class="ers-wrap">
-          <div class="ers-header">
-            <span>BATTERY / ERS</span>
-            <span id="ersStateBadge" class="ers-badge">STANDBY</span>
-            <span id="ersPctText" style="color:var(--cyan);">0.0%</span>
+
+      <div class="box tires-panel">
+        <div class="box-lbl">TIRES</div>
+        <div class="t-pair">
+          <div class="t-unit">
+            <div class="t-psi" id="p_fl">27.6</div>
+            <div class="t-mid"><span id="t_fl">82°</span><div class="imo-3" id="imo_fl"><div class="imo-s"></div><div class="imo-s"></div><div class="imo-s"></div></div><span id="b_fl">623°</span></div>
           </div>
-          <div class="ers-track"><div class="ers-fill" id="ersFill"></div></div>
+          <div class="t-unit">
+            <div class="t-psi" id="p_fr">27.8</div>
+            <div class="t-mid"><span id="b_fr">648°</span><div class="imo-3" id="imo_fr"><div class="imo-s"></div><div class="imo-s"></div><div class="imo-s"></div></div><span id="t_fr">91°</span></div>
+          </div>
         </div>
-      </div>
-      <div class="box" style="flex:1; display:flex; flex-direction:column; justify-content:space-between;">
-        <div class="box-title"><span>TIMING</span><span>BEST: <b id="bestLap" style="color:var(--green);">--:--.---</b></span></div>
-        <div class="lap-main" id="curLap">00:00.000</div>
-        <div class="sub-row">
-          <span>LAST: <b id="lastLap">--:--.---</b></span>
-          <span>S1 <b id="s1Val">--.-</b></span>
-          <span>S2 <b id="s2Val">--.-</b></span>
-          <span>S3 <b id="s3Val">--.-</b></span>
+        <div class="comp-pill" id="compBadge">DRY 2</div>
+        <div class="t-pair">
+          <div class="t-unit">
+            <div class="t-psi" id="p_rl">27.7</div>
+            <div class="t-mid"><span id="t_rl">85°</span><div class="imo-3" id="imo_rl"><div class="imo-s"></div><div class="imo-s"></div><div class="imo-s"></div></div><span id="b_rl">634°</span></div>
+          </div>
+          <div class="t-unit">
+            <div class="t-psi" id="p_rr">27.9</div>
+            <div class="t-mid"><span id="b_rr">701°</span><div class="imo-3" id="imo_rr"><div class="imo-s"></div><div class="imo-s"></div><div class="imo-s"></div></div><span id="t_rr">92°</span></div>
+          </div>
         </div>
       </div>
     </div>
-  </div>
-  <div class="bottom-bar">
-    <span id="pktInfo">PKT: 0 &bull; 0.0 Hz</span>
-    <div>
-      <a href="/classic" class="nav-link" style="color:#e2e8f0;border-color:#334155;">V2 CLASSIC</a>
-      <a href="/timing" class="nav-link">LIVE TIMING &rarr;</a>
+    <div class="col">
+      <div class="delta-pill" id="deltaPill" onclick="cycleDeltaGt3()">-0.000</div>
+      <div class="gear-card">
+        <div class="gear-char" id="gearVal">N</div>
+        <div class="rpm-txt" id="rpmVal">00000</div>
+      </div>
+      <div class="center-foot">
+        <div class="pedal-3"><div class="p-slot" title="Frizione"><div class="p-fill p-clt" id="pedClt"></div></div><div class="p-slot" title="Freno"><div class="p-fill p-brk" id="pedBrk"></div></div><div class="p-slot" title="Acceleratore"><div class="p-fill p-thr" id="pedThr"></div></div></div>
+        <div class="spd-white" id="speedVal">000</div>
+        <div class="wx-line">
+          <div>🌡 <span id="airT">20°</span> / 🛣 <span id="trkT">32°</span> <span class="grn-tag" id="gripTag">GRN</span></div>
+          <div>☁ &nbsp;|&nbsp; 10' 🌧 &nbsp; 30' ⛈</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="box sess-grid">
+        <div><div class="s-big" id="raceRem">00:00:00</div><div class="s-sub" id="gapSub">RACE</div></div>
+        <div><div class="s-big" id="posVal">00</div><div class="s-sub">POS</div></div>
+        <div><div class="s-big" id="lapVal">00</div><div class="s-sub">LAP</div></div>
+        <div><div class="s-big" id="clkVal" style="color:#aaa;">00:00</div><div class="s-sub">TIME</div></div>
+      </div>
+
+      <div class="box laps-panel">
+        <div class="box-lbl" id="lapsHdr">LAP TIMES</div>
+        <div class="l-blk"><div class="l-num" id="predLap" style="color:#fff;">00:00.000</div><div class="l-tag" id="predLbl">PREDICTED LAP</div></div>
+        <div class="l-blk"><div class="l-num" id="lastLap" style="color:var(--yellow);">00:00.000</div><div class="l-tag">LAST LAP</div></div>
+        <div class="l-blk"><div class="l-num" id="bestLap" style="color:var(--magenta);">00:00.000</div><div class="l-tag">BEST LAP</div></div>
+      </div>
     </div>
   </div>
+
+  <div class="bottom-area">
+    <div class="elec-5">
+      <div class="e5-box c-tc"><span>TC</span><div id="tcVal">2</div></div>
+      <div class="e5-box c-tcc"><span>TC CUT</span><div id="tccVal">2</div></div>
+      <div class="e5-box c-abs"><span>ABS</span><div id="absVal">3</div></div>
+      <div class="e5-box c-bb"><span>BB</span><div id="bbVal">62.2</div></div>
+      <div class="e5-box c-map"><span id="mapLbl">MAP</span><div id="mapVal">1</div></div>
+    </div>
+
+    <div class="box fuel-3">
+      <div class="box-lbl">FUEL</div>
+      <div><div class="f-num" id="fuelVal">46</div><div class="f-sub">LITRES</div></div>
+      <div><div class="f-num" id="fuelAvg">2.6</div><div class="f-sub">AVG</div></div>
+      <div><div class="f-num" id="fuelLaps">17</div><div class="f-sub">LAPS</div></div>
+    </div>
+  </div>
+</div>
 <script>
-  const ledBar = document.getElementById("ledBar");
-  for (let i = 0; i < 15; i++) { const d = document.createElement("div"); d.className = "led"; ledBar.appendChild(d); }
-  const leds = document.querySelectorAll(".led");
-  function fmtTime(sec) { if (!sec || sec <= 0.01) return "--:--.---"; const m = Math.floor(sec / 60); const s = (sec % 60).toFixed(3).padStart(6, "0"); return `${String(m).padStart(2, "0")}:${s}`; }
-  function tempColor(t) { if (!t || t <= 5) return "#1a202c"; if (t < 60) return "#1d4ed8"; if (t <= 92) return "#15803d"; if (t <= 105) return "#ca8a04"; return "#dc2626"; }
-  const _imoSmooth = {};
-  function renderImo(elId, arr, fallback) {
+  const dKeys = ["vs_session_best", "vs_last_lap", "vs_external_ref"];
+  let dIdx = 0;
+  function cycleDeltaGt3() { dIdx = (dIdx + 1) % dKeys.length; }
+  function fmtLap(s) {
+    if (!s || s <= 0.01) return "00:00.000";
+    const m = Math.floor(s / 60), r = (s % 60).toFixed(3).padStart(6, "0");
+    return `${String(m).padStart(2, "0")}:${r}`;
+  }
+  function tyreCol(t) {
+    if (!t || t <= 5) return "#2a2a2a";
+    if (t < 55) return "#00a8ff";
+    if (t <= 98) return "#00e600";
+    if (t <= 110) return "#ffd000";
+    return "#ff2a2a";
+  }
+  function setImo3(elId, arr, avg) {
     const el = document.getElementById(elId);
-    const isLeft = (elId === "imo_fl" || elId === "imo_rl");
-    const raw = (Array.isArray(arr) && arr.length === 3) ? arr : [fallback, fallback, fallback];
-    const ordered = isLeft ? [raw.at(2), raw.at(1), raw.at(0)] : [raw.at(0), raw.at(1), raw.at(2)];
-    const tags = isLeft ? ["O", "M", "I"] : ["I", "M", "O"];
-    if (!_imoSmooth[elId]) _imoSmooth[elId] = new Array(0, 0, 0);
-    const cells = el.children;
-    for (let i = 0; i < 3; i++) {
-      const target = ordered.at(i) || 0;
-      if (target > 5) {
-        _imoSmooth[elId][i] = _imoSmooth[elId][i] > 5 ? (_imoSmooth[elId][i] * 0.72 + target * 0.28) : target;
-      } else {
-        _imoSmooth[elId][i] = 0;
-      }
-      const v = Math.round(_imoSmooth[elId][i]);
-      cells.item(i).innerHTML = v > 0 ? `<small style="opacity:0.7;font-size:0.65rem;display:block;">${tags.at(i)}</small>${v}°` : "--";
-      cells.item(i).style.background = tempColor(v);
-    }
+    const isL = (elId === "imo_fl" || elId === "imo_rl");
+    const raw = (Array.isArray(arr) && arr.length === 3 && (arr[0] > 5 || arr[1] > 5 || arr[2] > 5)) ? arr : [avg, avg, avg];
+    const ord = isL ? [raw[2], raw[1], raw[0]] : [raw[0], raw[1], raw[2]];
+    for (let i = 0; i < 3; i++) el.children[i].style.background = tyreCol(ord[i]);
   }
-  let flashTick = 0;
-  async function updateDash() {
+  async function loopGt3() {
     try {
-      const res = await fetch("/api/telemetry", { cache: "no-store" });
-      const d = await res.json();
-      const st = document.getElementById("connStatus");
-      st.textContent = d.connected ? "LIVE" : "OFFLINE";
-      st.className = d.connected ? "conn-pill on" : "conn-pill";
-      document.getElementById("simName").textContent = d.sim || "OPEN SIM WHEEL";
+      const r = await fetch("/api/telemetry", { cache: "no-store" });
+      const d = await r.json();
+      document.getElementById("spotterL").className = "spotter-bar spotter-left" + (d.spotter_left === 2 ? " spotter-crit" : (d.spotter_left === 1 ? " spotter-warn" : ""));
+      document.getElementById("spotterR").className = "spotter-bar spotter-right" + (d.spotter_right === 2 ? " spotter-crit" : (d.spotter_right === 1 ? " spotter-warn" : ""));
+      const doObj = d.deltas && d.deltas[dKeys[dIdx]];
+      const dv = (doObj && doObj.available && typeof doObj.value === "number") ? doObj.value : (d.delta_t || 0);
+      const dp = document.getElementById("deltaPill");
+      const flg = String(d.flag || "none").toLowerCase();
+      if (flg === "yellow") { dp.textContent = "YELLOW FLAG"; dp.className = "delta-pill flag-yellow"; }
+      else if (flg === "blue") { dp.textContent = "BLUE FLAG"; dp.className = "delta-pill flag-blue"; }
+      else if (flg === "green") { dp.textContent = "GREEN FLAG"; dp.className = "delta-pill flag-green"; }
+      else if (flg === "white") { dp.textContent = "FINAL LAP"; dp.className = "delta-pill flag-white"; }
+      else if (flg === "red" || flg === "black" || flg === "checkered") { dp.textContent = flg.toUpperCase() + " FLAG"; dp.className = "delta-pill flag-red"; }
+      else {
+        dp.textContent = `${dv >= 0 ? "+" : ""}${dv.toFixed(3)}`;
+        dp.className = "delta-pill" + (Math.abs(dv) < 0.005 ? " neut" : (dv < 0 ? "" : " slow"));
+      }
+      const isWet = Boolean(window._togRain || (d.air_temp > 0 && d.track_temp > 0 && (d.track_temp - d.air_temp) < 2.0));
+      const lightsOn = Boolean(d.connected && (window._togLights === undefined ? true : window._togLights));
+      document.getElementById("ic-lights").className = "ic-tile ic-blue" + (lightsOn ? " on" : "");
+      document.getElementById("ic-rain").className = "ic-tile ic-amber" + (isWet ? " on" : "");
+      const wLvl = (window._wiperLvl !== undefined) ? window._wiperLvl : (isWet ? 2 : 0);
+      const wEl = document.getElementById("ic-wiper");
+      wEl.className = "ic-tile ic-teal" + (wLvl > 0 ? " on" : "");
+      wEl.querySelector("span").textContent = String(wLvl);
+      const engEl = document.getElementById("ic-ign");
+      const engT = d.engine_temp || 0;
+      if (!d.connected) { engEl.className = "ic-tile ic-green"; }
+      else if (engT >= 118) { engEl.className = "ic-tile ic-crit"; }
+      else if (engT >= 110 || (d.rpm || 0) < 400) { engEl.className = "ic-tile ic-warn"; }
+      else { engEl.className = "ic-tile ic-green on"; }
       document.getElementById("gearVal").textContent = d.gear || "N";
-      document.getElementById("speedVal").textContent = d.speed || 0;
-      document.getElementById("rpmVal").textContent = d.rpm || 0;
-      const maxRpm = d.max_rpm || 8500; const idleRpm = Math.round(maxRpm * 0.16);
-      const ratio = maxRpm > idleRpm ? Math.max(0, Math.min(1, (d.rpm - idleRpm) / ((maxRpm * 0.95) - idleRpm))) : 0;
-      const lit = Math.round(ratio * 15); flashTick = (flashTick + 1) % 2; const shiftFlash = (ratio >= 0.99 && d.rpm > 2000);
-      leds.forEach((led, idx) => {
-        if (shiftFlash) { led.style.background = flashTick ? "#00d2ff" : "#ff2a2a"; led.style.boxShadow = flashTick ? "0 0 10px #00d2ff" : "0 0 10px #ff2a2a"; }
-        else if (idx < lit) { const c = idx < 5 ? "#00e676" : (idx < 10 ? "#ffea00" : "#ff1744"); led.style.background = c; led.style.boxShadow = `0 0 8px ${c}`; }
-        else { led.style.background = "#171c24"; led.style.boxShadow = "none"; }
-      });
-      const fb = document.getElementById("flagBanner");
-      const fMap = { yellow: "#facc15", blue: "#3b82f6", green: "#22c55e", white: "#f8fafc", checkered: "#a855f7" };
-      fb.style.background = fMap[d.flag] || "#181e26";
-      renderImo("imo_fl", d.tyre_fl_imo, d.tyre_fl); renderImo("imo_fr", d.tyre_fr_imo, d.tyre_fr); renderImo("imo_rl", d.tyre_rl_imo, d.tyre_rl); renderImo("imo_rr", d.tyre_rr_imo, d.tyre_rr);
-      const pr = Array.isArray(d.tyre_press) ? d.tyre_press : new Array();
-      document.getElementById("p_fl").textContent = (pr.at(0) || 0) > 0 ? pr.at(0).toFixed(1) : "--.-";
-      document.getElementById("p_fr").textContent = (pr.at(1) || 0) > 0 ? pr.at(1).toFixed(1) : "--.-";
-      document.getElementById("p_rl").textContent = (pr.at(2) || 0) > 0 ? pr.at(2).toFixed(1) : "--.-";
-      document.getElementById("p_rr").textContent = (pr.at(3) || 0) > 0 ? pr.at(3).toFixed(1) : "--.-";
-      const wr = Array.isArray(d.tyre_wear) ? d.tyre_wear : new Array();
-      document.getElementById("w_fl").textContent = `${Math.round(wr.at(0) ?? 100)}%`;
-      document.getElementById("w_fr").textContent = `${Math.round(wr.at(1) ?? 100)}%`;
-      document.getElementById("w_rl").textContent = `${Math.round(wr.at(2) ?? 100)}%`;
-      document.getElementById("w_rr").textContent = `${Math.round(wr.at(3) ?? 100)}%`;
-      document.getElementById("tcVal").textContent = d.tc ?? 0; document.getElementById("absVal").textContent = d.abs ?? 0; document.getElementById("bbVal").textContent = (d.brake_bias || 0).toFixed(1);
-      const drsBox = document.getElementById("drsBox");
-      const drsLbl = document.getElementById("drsLbl");
-      const drsVal = document.getElementById("drsVal");
-      const isGt3NoDrs = (d.sim === "ACC") || ((d.drs_avail || 0) <= 0 && !(d.drs > 0));
-      if (isGt3NoDrs) {
-        drsBox.classList.remove("drs-on");
-        drsLbl.textContent = "MAP";
-        drsVal.style.color = "#c084fc";
-        drsVal.textContent = (d.ers_mode !== undefined && d.ers_mode !== null) ? d.ers_mode : 1;
+      document.getElementById("rpmVal").textContent = String(Math.round(d.rpm || 0)).padStart(5, "0");
+      document.getElementById("speedVal").textContent = String(Math.round(d.speed || 0)).padStart(3, "0");
+      const maxR = d.max_rpm || 8500;
+      const idleR = Math.round(maxR * 0.14);
+      const curR = d.rpm || 0;
+      const simThr = (typeof d.throttle === "number" && d.throttle > 0.1) ? d.throttle : (curR > 200 ? Math.min(100, Math.max(6, ((curR - idleR) / Math.max(500, maxR - idleR)) * 100)) : 0);
+      const avgBrkT = ((d.brake_fl || 0) + (d.brake_fr || 0)) * 0.5;
+      const simBrk = (typeof d.brake === "number" const simBrk = (typeof d.brake === "number" && d.brake > 0.1) ? d.brake : (d.brake_warn > 0 ? 100 : (avgBrkT > 220 ? Math.min(100, (avgBrkT - 220) / 3.5) : 0));const simBrk = (typeof d.brake === "number" && d.brake > 0.1) ? d.brake : (d.brake_warn > 0 ? 100 : (avgBrkT > 220 ? Math.min(100, (avgBrkT - 220) / 3.5) : 0)); d.brake > 0.1) ? d.brake : 0;
+      const simClt = (typeof d.clutch === "number" const simClt = (typeof d.clutch === "number" && d.clutch > 0.1) ? d.clutch : ((d.gear === "N" && d.connected) ? 100 : 0);const simClt = (typeof d.clutch === "number" && d.clutch > 0.1) ? d.clutch : ((d.gear === "N" && d.connected) ? 100 : 0); d.clutch > 0.1) ? d.clutch : 0;
+      document.getElementById("pedClt").style.width = `${Math.min(100, Math.max(0, simClt))}%`;
+      document.getElementById("pedBrk").style.width = `${Math.min(100, Math.max(0, simBrk))}%`;
+      document.getElementById("pedThr").style.width = `${Math.min(100, Math.max(0, simThr))}%`;
+      document.getElementById("pedBrk").style.width = `${brkPct}%`;
+      if (d.connected) {
+        if (!window._sessStartTs) window._sessStartTs = performance.now();
+        const elSec = Math.floor((performance.now() - window._sessStartTs) / 1000);
+        const hh = String(Math.floor(elSec / 3600)).padStart(2, "0");
+        const mm = String(Math.floor((elSec % 3600) / 60)).padStart(2, "0");
+        const ss = String(elSec % 60).padStart(2, "0");
+        document.getElementById("raceRem").textContent = `${hh}:${mm}:${ss}`;
       } else {
-        drsLbl.textContent = "DRS";
-        drsVal.style.color = "";
-        if (d.drs) { drsBox.classList.add("drs-on"); drsVal.textContent = "ON"; }
-        else { drsBox.classList.remove("drs-on"); drsVal.textContent = "OFF"; }
+        window._sessStartTs = null;
+        document.getElementById("raceRem").textContent = "00:00:00";
       }
-      const ersPct = Math.max(0, Math.min(100, parseFloat(d.ers || 0))); const ersFill = document.getElementById("ersFill"); const ersBadge = document.getElementById("ersStateBadge");
-      document.getElementById("ersPctText").textContent = d.ers >= 0 ? `${ersPct.toFixed(1)}%` : "N/D";
-      ersFill.style.width = d.ers >= 0 ? `${ersPct}%` : "0%";
-      if (d.ers_active) { ersFill.style.background = "#ff9500"; ersBadge.textContent = "DEPLOY"; ersBadge.className = "ers-badge deploy"; }
-      else if (d.ers_charging) { ersFill.style.background = "#00e676"; ersBadge.textContent = "REGEN"; ersBadge.className = "ers-badge regen"; }
-      else { ersFill.style.background = "#00d2ff"; ersBadge.textContent = ersPct > 0 ? "READY" : "N/A"; ersBadge.className = "ers-badge"; }
-      document.getElementById("fuelVal").textContent = `${(d.fuel || 0).toFixed(1)} L`; const flEl = document.getElementById("fuelLaps"); flEl.textContent = (d.fuel_laps || 0).toFixed(1); const avgF = parseFloat(d.fuel_per_lap || 0);
-      document.getElementById("fuelAvg").textContent = avgF.toFixed(2);
-      window._stintLaps = window._stintLaps || 10;
-      window._forceTyres = window._forceTyres || false;
-      window.cycleStintLaps = window.cycleStintLaps || function() {
-        const opts = new Array(5, 10, 15, 20, 25, 30);
-        window._stintLaps = opts[(opts.indexOf(window._stintLaps) + 1) % opts.length];
-        const lbl = document.getElementById("stintTargetLbl");
-        if (lbl) lbl.textContent = window._stintLaps;
-      };
-      window.togglePitTyres = window.togglePitTyres || function() {
-        window._forceTyres = !window._forceTyres;
-      };
-      const targetStintLaps = window._stintLaps;
-      const neededL = Math.max(0, (avgF * targetStintLaps + avgF * 1.0) - (d.fuel || 0));
-      const pitEl = document.getElementById("pitRefuel");
-      if (pitEl) {
-        pitEl.textContent = avgF > 0.05 ? (neededL > 0.1 ? `+${neededL.toFixed(1)} L` : "OK") : "--";
-        pitEl.style.color = neededL > 0.1 ? "#fbbf24" : "#4ade80";
+      document.getElementById("airT").textContent = `${Math.round(d.air_temp || 20)}°`;
+      document.getElementById("trkT").textContent = `${Math.round(d.track_temp || 32)}°`;
+      document.getElementById("posVal").textContent = String(d.pos || 0).padStart(2, "0");
+      document.getElementById("lapVal").textContent = String(d.lap || 0).padStart(2, "0");
+      const gSub = document.getElementById("gapSub");
+      if (d.gap_ahead > 0.01 || d.gap_behind > 0.01) {
+        gSub.textContent = `${d.gap_ahead > 0.01 ? "+" + d.gap_ahead.toFixed(1) : "--"} / ${d.gap_behind > 0.01 ? "-" + d.gap_behind.toFixed(1) : "--"}`;
+      } else {
+        gSub.textContent = "RACE";
       }
-      const validWears = (Array.isArray(d.tyre_wear) ? d.tyre_wear : []).filter(v => typeof v === "number" && v > 0);
-      const minWear = validWears.length ? Math.min(...validWears) : 100;
-      const needTyres = window._forceTyres || (minWear < 35);
-      const tyreEl = document.getElementById("pitTyres");
-      if (tyreEl) {
-        tyreEl.textContent = needTyres ? `CHANGE (${Math.round(minWear)}%)` : `OK (${Math.round(minWear)}%)`;
-        tyreEl.style.color = minWear < 25 ? "#ff3b30" : (needTyres ? "#fbbf24" : "#4ade80");
-      }
-      const lowFuel = (d.fuel_laps > 0.05 && d.fuel_laps < 2.0);
-      const critTyres = (minWear > 0 && minWear < 25);
-      flEl.style.color = lowFuel ? "#ff3b30" : "";
-      const fuelBanner = document.getElementById("flagBanner");
-      if ((lowFuel || critTyres) && (!d.flag || d.flag === "none" || d.flag === "green")) {
-        fuelBanner.textContent = lowFuel ? "BOX THIS LAP • LOW FUEL" : `BOX THIS LAP • TYRES ${Math.round(minWear)}%`;
-        fuelBanner.style.display = "block";
-        fuelBanner.style.background = "#7f1d1d";
-        fuelBanner.style.color = "#fecaca";
-      } else if (!d.flag || d.flag === "none") {
-        if (fuelBanner.textContent.includes("BOX THIS LAP")) fuelBanner.style.display = "none";
-      }
-      document.getElementById("trackAmb").textContent = `TRK ${d.track_temp || 0}° / AIR ${d.air_temp || 0}°`; document.getElementById("engTemp").textContent = `ENG ${d.engine_temp || 0}°C`;
-      document.getElementById("posLap").textContent = `P${d.pos || 1} • LAP ${d.lap || 1}`;
-      const dt = parseFloat(d.delta_t || 0);
-      const dtEl = document.getElementById("deltaVal");
-      dtEl.textContent = `${dt >= 0 ? "+" : ""}${dt.toFixed(3)}s`;
-      dtEl.style.color = Math.abs(dt) < 0.005 ? "#94a3b8" : (dt < 0 ? "#00e676" : "#ff3b30");
-      document.getElementById("topSpdVal").textContent = `${d.top_speed || 0}`;
-      const brkEl = document.getElementById("brkBadge");
-      if (d.brake_warn === 2) { brkEl.textContent = "BRK HOT!"; brkEl.style.background = "#7f1d1d"; brkEl.style.color = "#fecaca"; }
-      else if (d.brake_warn === 1) { brkEl.textContent = "BRK COLD"; brkEl.style.background = "#1e3a8a"; brkEl.style.color = "#bfdbfe"; }
-      else { brkEl.textContent = "BRK OK"; brkEl.style.background = "#14532d"; brkEl.style.color = "#bbf7d0"; }
-      let liveCur = d.cur_lap || 0;
-      if (d.connected && liveCur <= 0.01) {
-        if (window._lastLapNum === undefined) window._lastLapNum = d.lap;
-        if (d.lap !== window._lastLapNum) {
-          window._lastLapNum = d.lap;
-          window._lapStartTs = performance.now();
-        } else if (!window._lapStartTs && (d.speed || 0) > 2) {
-          window._lapStartTs = performance.now();
-        }
-        if (window._lapStartTs) {
-          liveCur = (performance.now() - window._lapStartTs) / 1000.0;
-        }
-      } else if (liveCur > 0.01) {
-        window._lapStartTs = null;
-        window._lastLapNum = d.lap;
-      } else if (!d.connected) {
-        window._lapStartTs = null;
-        window._lastLapNum = undefined;
-      }
-      document.getElementById("curLap").textContent = fmtTime(liveCur);
-      document.getElementById("s1Val").textContent = d.s1 > 0 ? d.s1.toFixed(2) : "--.-"; document.getElementById("s2Val").textContent = d.s2 > 0 ? d.s2.toFixed(2) : "--.-"; document.getElementById("s3Val").textContent = d.s3 > 0 ? d.s3.toFixed(2) : "--.-";
-      document.getElementById("pktInfo").textContent = `PKT: ${d.packets || 0} • ${(d.hz || 0).toFixed(1)} Hz`;
+      const hasP = d.lap_times && d.lap_times.predicted > 0;
+      document.getElementById("predLbl").textContent = hasP ? "PREDICTED LAP" : "CURRENT LAP";
+      document.getElementById("predLap").textContent = fmtLap(hasP ? d.lap_times.predicted : d.cur_lap);
+      document.getElementById("lastLap").textContent = fmtLap((d.lap_times && d.lap_times.last) || d.last_lap);
+      document.getElementById("bestLap").textContent = fmtLap((d.lap_times && d.lap_times.best) || d.best_lap);
+      const pr = d.tyre_press || [];
+      ["fl", "fr", "rl", "rr"].forEach((w, i) => {
+        if (pr[i] > 0) document.getElementById("p_" + w).textContent = pr[i].toFixed(1);
+        const tv = d["tyre_" + w];
+        if (tv > 0) document.getElementById("t_" + w).textContent = `${Math.round(tv)}°`;
+        const bv = d["brake_" + w];
+        if (bv > 5) document.getElementById("b_" + w).textContent = `${Math.round(bv)}°`;
+        setImo3("imo_" + w, d["tyre_" + w + "_imo"], tv || 85);
+      });
+      const tc = d.tc ?? 0;
+      document.getElementById("tcVal").textContent = tc;
+      document.getElementById("tccVal").textContent = tc;
+      document.getElementById("absVal").textContent = d.abs ?? 0;
+      document.getElementById("bbVal").textContent = (d.brake_bias || 0).toFixed(1);
+      const cls = String(d.car_class || "").toUpperCase();
+      const noDrs = (d.sim === "ACC") || cls.includes("GT3") || ((d.drs_avail || 0) <= 0 && !(d.drs > 0));
+      document.getElementById("mapLbl").textContent = noDrs ? "MAP" : "DRS";
+      document.getElementById("mapVal").textContent = noDrs ? (d.ers_mode ?? 1) : (d.drs ? "ON" : "OFF");
+      document.getElementById("fuelVal").textContent = Math.round(d.fuel || 0);
+      document.getElementById("fuelAvg").textContent = (d.fuel_per_lap || 0).toFixed(1);
+      document.getElementById("fuelLaps").textContent = Math.round(d.fuel_laps || 0);
+      const now = new Date();
+      document.getElementById("clkVal").textContent = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
     } catch (e) {}
+    setTimeout(loopGt3, 35);
   }
-  setInterval(updateDash, 50);
+  loopGt3();
 </script>
+<div style="position:fixed;bottom:4px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;justify-content:center;gap:6px;padding:4px 10px;background:rgba(10,13,18,0.92);border:1px solid #263142;border-radius:999px;box-shadow:0 4px 16px rgba(0,0,0,0.85);">
+  <a href="/alfa" style="color:#38bdf8;text-decoration:none;font-size:11px;font-weight:800;padding:2px 9px;border:1px solid #1e3a4c;border-radius:4px;background:#0c1d29;">ALFA</a>
+  <a href="/classic" style="color:#ff9e2c;text-decoration:none;font-size:11px;font-weight:800;padding:2px 9px;border:1px solid #4b3619;border-radius:4px;background:#1f180d;">CLASSIC 60/70</a>
+  <a href="/gt3" style="color:#00e600;text-decoration:none;font-size:11px;font-weight:800;padding:2px 9px;border:1px solid #195936;border-radius:4px;background:#0d2e1c;">GT3</a>
+  <a href="/hybrid" style="color:#e2e8f0;text-decoration:none;font-size:11px;font-weight:800;padding:2px 9px;border:1px solid #334155;border-radius:4px;background:#161e29;">HYBRID</a>
+  <a href="/timing" style="color:#c084fc;text-decoration:none;font-size:11px;font-weight:800;padding:2px 9px;border:1px solid #4c1d95;border-radius:4px;background:#1e1035;">TIMING</a>
+  <a href="/laps" style="color:#f8fafc;text-decoration:none;font-size:11px;font-weight:800;padding:2px 9px;border:1px solid #334155;border-radius:4px;background:#161e29;">LAPS</a>
+</div>
 </body>
 </html>

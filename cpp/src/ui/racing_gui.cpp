@@ -210,7 +210,7 @@ namespace osw {
                 if (std::fgets(buf, sizeof(buf), fp)) {
                     std::string tag(buf);
                     while (!tag.empty() && (tag.back() == '\n' || tag.back() == '\r' || tag.back() == ' ')) tag.pop_back();
-                    if (!tag.empty() && tag != "v1.7.0") {
+                    if (!tag.empty() && tag != "v1.7.1") {
                         std::lock_guard<std::mutex> lk(upd_mtx);
                         latest_release_tag = tag;
                     }
@@ -371,6 +371,63 @@ namespace osw {
                 };
 
                 row_combo("Output Mode", "##outmode", output_modes, idx_out, false);
+                {
+                    static std::vector<std::string> ser_ports;
+                    static int idx_ser = 0;
+                    static bool ser_init = false;
+                    auto scan_serial_ports = [&]() {
+                        std::string cur_val = cfg.get("HARDWARE", "serial_port", cfg.get("PROTOCOLLI", "serial_port", "auto"));
+                        ser_ports = {"auto", "Disabilitato"};
+#ifndef _WIN32
+                        glob_t sgl{};
+                        if (::glob("/dev/ttyACM*", 0, nullptr, &sgl) == 0) {
+                            for (size_t i = 0; i < sgl.gl_pathc; ++i) ser_ports.emplace_back(sgl.gl_pathv[i]);
+                            ::globfree(&sgl);
+                        }
+                        if (::glob("/dev/ttyUSB*", 0, nullptr, &sgl) == 0) {
+                            for (size_t i = 0; i < sgl.gl_pathc; ++i) ser_ports.emplace_back(sgl.gl_pathv[i]);
+                            ::globfree(&sgl);
+                        }
+#else
+                        for (int c = 1; c <= 16; ++c) ser_ports.push_back("COM" + std::to_string(c));
+#endif
+                        if (!cur_val.empty() && cur_val != "Disabilitato" &&
+                            std::find(ser_ports.begin(), ser_ports.end(), cur_val) == ser_ports.end()) {
+                            ser_ports.push_back(cur_val);
+                        }
+                        idx_ser = 0;
+                        if (cur_val.empty() || cur_val == "Disabilitato") idx_ser = 1;
+                        else {
+                            for (int i = 0; i < (int)ser_ports.size(); ++i) {
+                                if (ser_ports[i] == cur_val) { idx_ser = i; break; }
+                            }
+                        }
+                    };
+                    if (!ser_init) { scan_serial_ports(); ser_init = true; }
+                    ImGui::TableNextRow();
+                    ImGui::TableSetColumnIndex(0);
+                    ImGui::AlignTextToFramePadding();
+                    ImGui::TextColored(ImVec4(0.35f, 0.85f, 0.95f, 1.0f), "Arduino / Serial Port");
+                    ImGui::TableSetColumnIndex(1);
+                    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 56.0f);
+                    if (!ser_ports.empty() && ImGui::BeginCombo("##serport", ser_ports[idx_ser].c_str())) {
+                        for (int i = 0; i < (int)ser_ports.size(); ++i) {
+                            bool sel = (idx_ser == i);
+                            if (ImGui::Selectable(ser_ports[i].c_str(), sel)) {
+                                idx_ser = i;
+                                std::string val_to_save = (ser_ports[i] == "Disabilitato") ? "" : ser_ports[i];
+                                cfg.set("HARDWARE", "serial_port", val_to_save);
+                                cfg.set("PROTOCOLLI", "serial_port", val_to_save);
+                                cfg.save(ini_path);
+                                cfg.save("config.ini");
+                            }
+                            if (sel) ImGui::SetItemDefaultFocus();
+                        }
+                        ImGui::EndCombo();
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::Button("Scan##ser", ImVec2(-1.0f, 0.0f))) scan_serial_ports();
+                }
                 row_combo(out_testi["label_lang"], "##lang", lang_labels, idx_lang, true);
                 int prev_idx_sim = idx_sim;
                 row_combo("Simulator", "##sim", elenco_sim, idx_sim, false);
@@ -535,7 +592,7 @@ namespace osw {
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
         glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
 
-        const int live_w = 620, live_h = 520;
+        const int live_w = 720, live_h = 640;
         GLFWwindow* window = glfwCreateWindow(live_w, live_h, "OpenSimWheel - Pit-Wall Live", nullptr, nullptr);
         if (!window) { glfwTerminate(); return; }
         center_glfw_window(window, live_w, live_h);
@@ -571,9 +628,9 @@ namespace osw {
             selected_dash = 2;
         }
 
-        const char* dash_ids[]    = { "auto", "gt3", "hybrid", "classic", "timing" };
-        const char* dash_labels[] = { "AUTO", "GT3", "HYBRID", "CLASSIC", "TIMING" };
-        const char* dash_files[]  = { "", "livedash_gt3.html", "livedash_hybrid.html", "livedash_classic.html", "timing.html" };
+        const char* dash_ids[]    = { "auto", "gt3", "hybrid", "classic", "alfa", "timing", "laps" };
+        const char* dash_labels[] = { "AUTO", "GT3", "HYBRID", "CLASSIC 60/70", "ALFA COCKPIT", "LIVE TIMING", "LAPS" };
+        const char* dash_files[]  = { "", "livedash_gt3.html", "livedash_hybrid.html", "livedash_classic.html", "livedash.html", "timing.html", "laps.html" };
         web_server.set_default_dash(dash_ids[selected_dash]);
 
         constexpr double kPanelTimeoutSec = 20.0;
@@ -664,7 +721,7 @@ namespace osw {
                     show_dash_panel = false; glfwSetWindowAttrib(window, GLFW_FLOATING, GLFW_FALSE);
                 } else {
                     ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.075f, 0.125f, 0.185f, 1.00f));
-                    ImGui::BeginChild("##DashSelectorBox", ImVec2(-1, 156.0f), true);
+                    ImGui::BeginChild("##DashSelectorBox", ImVec2(-1, 215.0f), true);
 
                     ImGui::TextColored(ImVec4(0.22f, 0.74f, 0.97f, 1.0f), "LIVE DASH (iPad / Telefono / 2° Monitor)");
                     ImGui::SameLine(ImGui::GetContentRegionAvail().x - 135.0f);
@@ -697,9 +754,12 @@ namespace osw {
                     ImGui::SameLine();
                     ImGui::TextColored(ImVec4(0.30f, 0.85f, 0.45f, 1.0f), "%s", full_net_url.c_str());
 
-                    float chip_w = (ImGui::GetContentRegionAvail().x - 4.0f * 6.0f) / 5.0f;
-                    for (int i = 0; i < 5; ++i) {
-                        if (i > 0) ImGui::SameLine(0.0f, 6.0f);
+                    float avail_w = ImGui::GetContentRegionAvail().x;
+                    float row3_w = (avail_w - 2.0f * 6.0f) / 3.0f;
+                    float row2_w = (avail_w - 1.0f * 6.0f) / 2.0f;
+                    for (int i = 0; i < 7; ++i) {
+                        if (i != 0 && i != 3 && i != 5) ImGui::SameLine(0.0f, 6.0f);
+                        float chip_w = (i < 3) ? row3_w : row2_w;
                         bool is_sel = (selected_dash == i);
                         if (is_sel) {
                             ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.14f, 0.52f, 0.85f, 1.0f));
@@ -791,7 +851,7 @@ namespace osw {
         glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
 
         const int win_w = 720, win_h = 540;
-        GLFWwindow* window = glfwCreateWindow(win_w, win_h, "OpenSimWheel Hub v1.7.0 - Setup Wizard", nullptr, nullptr);
+        GLFWwindow* window = glfwCreateWindow(win_w, win_h, "OpenSimWheel Hub v1.7.1 - Setup Wizard", nullptr, nullptr);
         if (!window) { glfwTerminate(); return false; }
         center_glfw_window(window, win_w, win_h);
         glfwMakeContextCurrent(window);
@@ -832,11 +892,11 @@ namespace osw {
             ImGui::Begin("##InstallerWizard", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove);
 
             std::string lc = langs[idx_l];
-            const char* title_txt = (lc == "it") ? "CONFIGURAZIONE SIMULATORI - OPENSIMWHEEL v1.7.0" :
-                                    (lc == "de") ? "SIMULATOR-EINRICHTUNG - OPENSIMWHEEL v1.7.0" :
-                                    (lc == "fr") ? "CONFIGURATION SIMULATEURS - OPENSIMWHEEL v1.7.0" :
-                                    (lc == "es") ? "CONFIGURACION SIMULADORES - OPENSIMWHEEL v1.7.0" :
-                                                   "SIMULATOR SETUP - OPENSIMWHEEL v1.7.0";
+            const char* title_txt = (lc == "it") ? "CONFIGURAZIONE SIMULATORI - OPENSIMWHEEL v1.7.1" :
+                                    (lc == "de") ? "SIMULATOR-EINRICHTUNG - OPENSIMWHEEL v1.7.1" :
+                                    (lc == "fr") ? "CONFIGURATION SIMULATEURS - OPENSIMWHEEL v1.7.1" :
+                                    (lc == "es") ? "CONFIGURACION SIMULADORES - OPENSIMWHEEL v1.7.1" :
+                                                   "SIMULATOR SETUP - OPENSIMWHEEL v1.7.1";
             draw_racing_banner(title_txt, "NATIVE IMGUI SETUP WIZARD  |  ZERO ZENITY");
 
             ImGui::SetNextItemWidth(220.0f);
