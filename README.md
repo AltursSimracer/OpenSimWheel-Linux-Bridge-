@@ -39,6 +39,9 @@ Routes real-time telemetry (**RPM, shift LEDs, gears, speed, fuel & remaining la
 
 ## Key Features
 
+- **7-Sim Auto-Detect & Zero-Click Proton Setup:** Automatic simulator detection and hot-swap across **LMU, rF2, ACC, AC, ACE, RRRE, and PMR** with silent Proton prefix auto-configuration on startup.
+- **Dynamic `DRS → MAP` & Pit-Stop Fuel/Tyre Planner:** Automatic `DRS → MAP` tile switching on GT3 dashboards plus interactive `PIT FUEL` stint calculator and `PIT TYRES` wear planner across all 4 Web Live Dash layouts.
+
 - **3-Mode Live Delta & Continuous Predicted Lap:** Real-time 100Hz *O(log n)* distance-interpolated delta (**VS Session Best**, **VS Last Lap**, **VS External Ref** with automatic per-track/car record saving), explicit uncalculated lap states (`Lap 1`, `Invalid Lap`, `Pit Lane`), and live Predicted Lap inside the native C++20 engine.
 - **Smart Auto-Sniffer & Self-Healing:** Automatically detects your PC's local LAN/Wi-Fi IP, scans the network for UDP display wheels/tablets, validates `config.ini`, and repairs Proton SHM scripts on startup.
 - **Unified Telemetry Across All 7 Sims:** Consistent Battery/ERS/KERS, TC, ABS, Brake Bias, FIA Flags, and pit-stop-aware Fuel calculations across hardware displays, Arduino UNO Q, and Web Live Dash.
