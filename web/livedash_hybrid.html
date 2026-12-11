@@ -171,7 +171,7 @@
     if(d.pos!==undefined)document.getElementById("pos").textContent=String(d.pos).padStart(2,"0");
     window._stintLapsHyb = window._stintLapsHyb || 10;
     window._forceTyresHyb = window._forceTyresHyb || false;
-    window.cycleStintLapsHyb = window.cycleStintLapsHyb || function(){const o=[5,10,15,20,25,30];window._stintLapsHyb=o[(o.indexOf(window._stintLapsHyb)+1)%o.length];const l=document.getElementById("hybStintLbl");if(l)l.textContent=window._stintLapsHyb;};
+    window.cycleStintLapsHyb = window.cycleStintLapsHyb || function(){const o = new Array(5, 10, 15, 20, 25, 30);window._stintLapsHyb=o[(o.indexOf(window._stintLapsHyb)+1)%o.length];const l=document.getElementById("hybStintLbl");if(l)l.textContent=window._stintLapsHyb;};
     window.togglePitTyresHyb = window.togglePitTyresHyb || function(){window._forceTyresHyb=!window._forceTyresHyb;};
     if(d.fuel!==undefined)document.getElementById("fuel-l").textContent=Number(d.fuel).toFixed(1);
     if(d.fuel_laps!==undefined)document.getElementById("fuel-laps").textContent=Number(d.fuel_laps).toFixed(1);

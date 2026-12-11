@@ -106,6 +106,8 @@
           <div class="chrono-item"><div class="stat-sub">PISTA / ARIA</div><div class="chrono-val" id="ambTemp">--&deg; / --&deg;</div></div>
           <div class="chrono-item" onclick="cycleStintCls()" style="cursor:pointer;" title="Clicca per cambiare giri stint"><div class="stat-sub">PIT FUEL (<span id="clsStintLbl">10</span>L)</div><div class="chrono-val" id="clsPitFuel" style="color:#4ade80;">--</div></div>
           <div class="chrono-item" onclick="toggleTyresCls()" style="cursor:pointer;" title="Clicca per forzare cambio gomme"><div class="stat-sub">PIT TYRES</div><div class="chrono-val" id="clsPitTyres" style="color:#4ade80;">OK</div></div>
+          <div class="chrono-item" onclick="cycleStintCls()" style="cursor:pointer;" title="Clicca per cambiare giri stint"><div class="stat-sub">PIT FUEL (<span id="clsStintLbl">10</span>L)</div><div class="chrono-val" id="clsPitFuel" style="color:#4ade80;">--</div></div>
+          <div class="chrono-item" onclick="toggleTyresCls()" style="cursor:pointer;" title="Clicca per forzare cambio gomme"><div class="stat-sub">PIT TYRES</div><div class="chrono-val" id="clsPitTyres" style="color:#4ade80;">OK</div></div>
         </div>
       </div>
     </div>
@@ -282,7 +284,7 @@
       window._stintCls = window._stintCls || 10;
       window._forceTyresCls = window._forceTyresCls || false;
       window.cycleStintCls = window.cycleStintCls || function() {
-        const o =;
+        const o = new Array(5, 10, 15, 20, 25, 30);
         window._stintCls = o[(o.indexOf(window._stintCls) + 1) % o.length];
         const l = document.getElementById("clsStintLbl");
         if (l) l.textContent = window._stintCls;
@@ -303,6 +305,33 @@
       const ptCls = document.getElementById("clsPitTyres");
       if (ptCls) {
         ptCls.textContent = needTCls ? `CHANGE (${Math.round(minWCls)}%)` : `OK (${Math.round(minWCls)}%)`;
+        ptCls.style.color = minWCls < 25 ? "#ff3b30" : (needTCls ? "#fbbf24" : "#4ade80");
+      }
+
+      window._stintCls = window._stintCls || 10;
+      window._forceTyresCls = window._forceTyresCls || false;
+      window.cycleStintCls = window.cycleStintCls || function() {
+        const o = new Array(5, 10, 15, 20, 25, 30);
+        window._stintCls = o[(o.indexOf(window._stintCls) + 1) % o.length];
+        const l = document.getElementById("clsStintLbl");
+        if (l) l.textContent = window._stintCls;
+      };
+      window.toggleTyresCls = window.toggleTyresCls || function() {
+        window._forceTyresCls = !window._forceTyresCls;
+      };
+      const avgCls = (d.fuel_per_lap && d.fuel_per_lap > 0.05) ? Number(d.fuel_per_lap) : lPerLap;
+      const needCls = Math.max(0, (avgCls * (window._stintCls + 1)) - fLitri);
+      const pfCls = document.getElementById("clsPitFuel");
+      if (pfCls) {
+        pfCls.textContent = avgCls > 0.05 ? (needCls > 0.1 ? "+" + needCls.toFixed(1) + "L" : "OK") : "--";
+        pfCls.style.color = needCls > 0.1 ? "#fbbf24" : "#4ade80";
+      }
+      const wArrCls = (Array.isArray(d.tyre_wear) ? d.tyre_wear : []).filter(v => typeof v === "number" && v > 0);
+      const minWCls = wArrCls.length ? Math.min(...wArrCls) : 100;
+      const needTCls = window._forceTyresCls || (minWCls < 35);
+      const ptCls = document.getElementById("clsPitTyres");
+      if (ptCls) {
+        ptCls.textContent = needTCls ? "CHANGE (" + Math.round(minWCls) + "%)" : "OK (" + Math.round(minWCls) + "%)";
         ptCls.style.color = minWCls < 25 ? "#ff3b30" : (needTCls ? "#fbbf24" : "#4ade80");
       }
 

@@ -235,7 +235,7 @@
       window._stintLaps = window._stintLaps || 10;
       window._forceTyres = window._forceTyres || false;
       window.cycleStintLaps = window.cycleStintLaps || function() {
-        const opts =;
+        const opts = new Array(5, 10, 15, 20, 25, 30);
         window._stintLaps = opts[(opts.indexOf(window._stintLaps) + 1) % opts.length];
         const lbl = document.getElementById("stintTargetLbl");
         if (lbl) lbl.textContent = window._stintLaps;

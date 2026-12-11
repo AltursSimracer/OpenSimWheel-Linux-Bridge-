@@ -17,8 +17,6 @@
 423013e9fc4ec9f23415ff8b003730b34d686db0180eae9173f9a603a1bdbca1  ./cpp/src/core/lap_analyzer.cpp
 46b38351adb107f541384b3d2dc0ac4771f140a49a7ec2c094807a42485a197c  ./scripts/setup_ac_proton.sh
 488ac6f93c1811e0d5e561568abddcf5daf1779ba17a1404bc5ab1b9607884ae  ./web/timing.html
-48bf6420d57a7222df2feab57539580722ee9db94b07626dde97a06a6efad43b  ./web/livedash_classic.html
-48bf6420d57a7222df2feab57539580722ee9db94b07626dde97a06a6efad43b  ./web/livedash.html
 4947fbd46ab2f8d0b21ec7407d619f310985774073f1bc709f2cab66b42a638f  ./cpp/src/core/web_server.cpp
 4ea8b95da0c3fc6da26ef37a7f6f516fdac85f222986dbee7eff315cd3118c36  ./cpp/include/osw/ini_config.hpp
 53b8169ca1c75d30943aa00102dc267fb9e9596584d46554dbaa7506fc109b19  ./config.ini
@@ -27,6 +25,9 @@
 5a68cf8e17f64d3f0d9e9709a1f7cb5ef63597c6ada7c73f7b3750e02509f398  ./scripts/proton_shm/acc_shm_sender.py
 67dc0af367b72a62e91800ab3494d8076f74338076e49d458e33b29dcf2206d8  ./cpp/third_party/imgui/imconfig.h
 67df3822efa2423590d4b626374844dd5d2a23eed63b5dd735c684c617035cb8  ./cpp/third_party/imgui/imgui.h
+69f28fd33c27fc7da6e4a2d7c969ccb57dd09854e56fc371b648fd53e4d1d9e9  ./web/livedash_gt3.html
+6e2b341af06cc94d475593554480ab2d432eb31345f9a163ac5e2f27ce7ba994  ./web/livedash_classic.html
+6e2b341af06cc94d475593554480ab2d432eb31345f9a163ac5e2f27ce7ba994  ./web/livedash.html
 71864ce2eefa0f2526d3ebcb8872e0a36bd3dedb491bf5252b59af49a9950ed1  ./install_windows.ps1
 77010e494caf72c178b573569612aec409d24380409676325a31d02de0ec64b7  ./cpp/third_party/imgui/imstb_textedit.h
 7b26710424cbc266be13b92e736f4316131ac0c1820d9597b95fa705e7e185b5  ./web/laps.html
@@ -62,14 +63,13 @@ bf395b089b1e5178859981c1a8e8988a5b844e004fb58365dadb0c7c3a412808  ./cpp/src/brid
 c050c379705a6342ce045c72b50f1a9c1e6585372930b77bc42aafafd808ada2  ./cpp/include/osw/telemetry_math.hpp
 c68df922c4c4165bf93fd956f45b1b529f22a22414770aafb0cd187a7051021b  ./docs/images/web_livedash.png
 c709f2ce9617dc5829c4e978c63ec5d95508011463e38aadfcf324b04d15ae1e  ./CHANGELOG.md
-c953668d7f05f5b3ddebbfda8068788606a8ed4d005937548ec709d0f20c9732  ./web/livedash_gt3.html
 c9db1147e025ed5c2568ea512bbaabcf5f516b1978408170ea63943cd8f8121d  ./scripts/proton_shm/lmu_shm_sender.py
+ca33d120cc0223b5c19c025abc89a08c52044acfa5c288f0d90db35da5836f1d  ./web/livedash_hybrid.html
 cfd413051f124e5fe48d6ab32f56c3f3be4bfc7157e6eed681ab13de71b0fb4b  ./scripts/98-pxn-vd10-pidff.rules
 d09d0dd7c083eee2ff6489bb18a21d8afdc57d0b0b0aad9f4e1c491c832a0e6f  ./cpp/include/osw/dash_state.hpp
 d0a9198c4ff8df4002eebf466019791ac7d7be872c2996a0da33a4c1f1c1bbb0  ./cpp/include/osw/ac_ace_bridge.hpp
 d23a76adc0311ea01fc34ae51b3145529f2b4ed59947b3ccba52c5c5a2308f51  ./cpp/src/bridges/rf2_bridge.cpp
 d38d5215cafd54fc884dc35327988b1c24b5c1b51d1a7e856ca2c8f921e301ed  ./uninstaller.sh
-d4e775e1c6f7840fcda27c486b69cde6353c41118ccc48a42789164ac281d344  ./web/livedash_hybrid.html
 d7addeb09b86ec7d161c81e84163bfd514045bd78167417df636a1d6e72908fe  ./scripts/setup_lmu_proton.sh
 d84d86ab57135662b3559fb8f0227a0df51a8e9ab0c03a2adc2bae85866eb62e  ./cpp/include/osw/rrre_bridge.hpp
 d96f45374d5f3d39da0ff704ebcb12bbe75a9476eedb7ca453da047a91d1c6b6  ./cpp/third_party/imgui/imgui_widgets.cpp
