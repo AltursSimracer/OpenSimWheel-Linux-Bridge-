@@ -160,7 +160,148 @@
         </tbody>
       </table>
     </div>
-  </div>
+  <script>
+    let allLaps = [];
+
+    function fmtLap(sec) {
+      const v = parseFloat(sec || 0);
+      if (!v || v <= 0.01) return "--:--.---";
+      const m = Math.floor(v / 60);
+      const s = (v % 60).toFixed(3).padStart(6, "0");
+      return `${m}:${s}`;
+    }
+
+    function renderChart(laps, bestTime) {
+      const svg = document.getElementById("lapChart");
+      if (!laps.length) {
+        svg.innerHTML = `<text x="50%" y="55%" fill="#64748b" font-size="13" font-weight="700" text-anchor="middle">Nessun giro registrato nello stint corrente</text>`;
+        return;
+      }
+      const times = laps.map(l => parseFloat(l.time || 0)).filter(t => t > 1);
+      if (!times.length) return;
+      const minT = Math.min(...times);
+      const maxT = Math.max(...times, minT + 0.5);
+      const w = 1000, h = 115, pad = 16;
+      const barW = Math.max(10, Math.min(48, (w - pad * 2) / laps.length - 6));
+
+      let out = "";
+      laps.forEach((l, idx) => {
+        const t = parseFloat(l.time || 0);
+        const norm = (maxT > minT) ? (t - minT) / (maxT - minT) : 0.2;
+        const bh = Math.max(18, Math.round((1 - norm * 0.72) * (h - 28)));
+        const x = pad + idx * ((w - pad * 2) / laps.length) + 3;
+        const y = h - bh - 16;
+        let col = "#38bdf8";
+        if (Math.abs(t - bestTime) < 0.002) col = "#c084fc";
+        else if (t - bestTime <= 0.5) col = "#10b981";
+        else if (t - bestTime > 1.5) col = "#f59e0b";
+
+        out += `<rect x="${x.toFixed(1)}" y="${y}" width="${barW.toFixed(1)}" height="${bh}" rx="4" fill="${col}" opacity="0.9"/>`;
+        out += `<text x="${(x + barW / 2).toFixed(1)}" y="${h - 4}" fill="#94a3b8" font-size="10" font-weight="800" text-anchor="middle">G${l.lap || idx + 1}</text>`;
+      });
+      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      svg.innerHTML = out;
+    }
+
+    async function loadLaps() {
+      try {
+        const r = await fetch("/api/laps", { cache: "no-store" });
+        const data = await r.json();
+        allLaps = Array.isArray(data) ? data : [];
+        if (!allLaps.length) {
+          const rt = await fetch("/api/telemetry", { cache: "no-store" });
+          const dt = await rt.json();
+          if (dt && Array.isArray(dt.lap_history) && dt.lap_history.length) {
+            allLaps = dt.lap_history.map(h => ({
+              lap: h.lap,
+              sim: dt.sim || "SIM",
+              time: h.time,
+              s1: h.s1,
+              s2: h.s2,
+              s3: h.s3,
+              top_speed: dt.top_speed || 0,
+              fuel: dt.fuel_per_lap || 0,
+              tyre: dt.tyre_fl || 0,
+              brake: dt.brake_fl || 0,
+              delta: 0
+            }));
+          }
+        }
+
+        const tbody = document.getElementById("rows");
+        if (!allLaps.length) {
+          tbody.innerHTML = `<tr><td colspan="12" class="muted" style="padding:20px;">Nessun giro completato registrato in logs/telemetry_laps.csv</td></tr>`;
+          renderChart([], 0);
+          return;
+        }
+
+        const validTimes = allLaps.map(l => parseFloat(l.time || 0)).filter(t => t > 1);
+        const bestT = validTimes.length ? Math.min(...validTimes) : 0;
+        const bestLapObj = allLaps.find(l => Math.abs(parseFloat(l.time || 0) - bestT) < 0.002);
+        const avgT = validTimes.length ? validTimes.reduce((a, b) => a + b, 0) / validTimes.length : 0;
+
+        const s1List = allLaps.map(l => parseFloat(l.s1 || 0)).filter(v => v > 0.1);
+        const s2List = allLaps.map(l => parseFloat(l.s2 || 0)).filter(v => v > 0.1);
+        const s3List = allLaps.map(l => parseFloat(l.s3 || 0)).filter(v => v > 0.1);
+        const idealT = (s1List.length && s2List.length && s3List.length)
+          ? (Math.min(...s1List) + Math.min(...s2List) + Math.min(...s3List)) : bestT;
+
+        const topSpd = Math.max(...allLaps.map(l => parseFloat(l.max_speed || 0)));
+        const avgSpd = allLaps.reduce((a, l) => a + parseFloat(l.max_speed || 0), 0) / allLaps.length;
+        const avgFuel = allLaps.reduce((a, l) => a + parseFloat(l.fuel || 0), 0) / allLaps.length;
+        const lastRow = allLaps[allLaps.length - 1];
+
+        document.getElementById("kpiBest").textContent = fmtLap(bestT);
+        document.getElementById("kpiBestLap").textContent = `GIRO ${bestLapObj ? bestLapObj.lap : "--"} • ${allLaps.length} GIRI TOTALI`;
+        document.getElementById("kpiIdeal").textContent = fmtLap(idealT);
+        document.getElementById("kpiGain").textContent = bestT > idealT ? `MARGINE TEORICO: -${(bestT - idealT).toFixed(3)}s` : "MARGINE TEORICO: 0.000s";
+        document.getElementById("kpiAvg").textContent = fmtLap(avgT);
+        const cons = (avgT > 0 && bestT > 0) ? Math.max(0, Math.min(100, 100 - ((avgT - bestT) / bestT) * 100)) : 100;
+        document.getElementById("kpiCons").textContent = `CONSISTENZA: ${cons.toFixed(1)}%`;
+        document.getElementById("kpiTopSpd").textContent = `${Math.round(topSpd)} km/h`;
+        document.getElementById("kpiAvgSpd").textContent = `MEDIA PUNTA: ${Math.round(avgSpd)} km/h`;
+        document.getElementById("kpiFuelBurn").textContent = `${avgFuel.toFixed(2)} L/g`;
+        document.getElementById("kpiFuelRem").textContent = `SIM: ${lastRow.sim || "--"}`;
+        document.getElementById("kpiTempPeak").textContent = `${Math.round(parseFloat(lastRow.brake || 0))}°`;
+        document.getElementById("kpiSimName").textContent = `SIM: ${lastRow.sim || "--"}`;
+
+        renderChart(allLaps, bestT);
+
+        tbody.innerHTML = allLaps.slice().reverse().map(l => {
+          const lt = parseFloat(l.time || 0);
+          const isBest = bestT > 0 && Math.abs(lt - bestT) < 0.002;
+          const diff = (bestT > 0 && lt > 0) ? (lt - bestT) : 0;
+          const diffTxt = isBest ? `<span class="badge-best">BEST</span>` : (diff > 0 ? `+${diff.toFixed(3)}s` : "--");
+          return `<tr class="${isBest ? "best-row" : ""}">
+            <td><b>${l.lap || "-"}</b></td>
+            <td>${l.sim || "-"}</td>
+            <td class="${isBest ? "purple" : ""}">${fmtLap(lt)}</td>
+            <td>${fmtLap(l.s1)}</td>
+            <td>${fmtLap(l.s2)}</td>
+            <td>${fmtLap(l.s3)}</td>
+            <td>${Math.round(parseFloat(l.max_speed || 0))}</td>
+            <td>--</td>
+            <td class="amber">${parseFloat(l.fuel || 0).toFixed(2)} L</td>
+            <td>${Math.round(parseFloat(l.tyre || 0))}°</td>
+            <td>${Math.round(parseFloat(l.brake || 0))}°</td>
+            <td>${diffTxt}</td>
+          </tr>`;
+        }).join("");
+      } catch (e) {}
+    }
+
+    function exportCsv() {
+      if (!allLaps.length) return;
+      const hdr = "giro,sim,tempo_giro,settore1,settore2,settore3,vel_max,consumo,freni_max\n";
+      const rows = allLaps.map(l => `${l.lap},"${l.sim}",${l.time},${l.s1},${l.s2},${l.s3},${l.max_speed},${l.fuel},${l.brake}`).join("\n");
+      const blob = new Blob([hdr + rows], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "opensimwheel_giri.csv";
+      a.click();
+    }
+
+    async function clearLaps() {
       await fetch("/api/laps/clear");
       loadLaps();
     }
