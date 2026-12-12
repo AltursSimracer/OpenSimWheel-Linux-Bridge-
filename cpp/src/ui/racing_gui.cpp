@@ -172,7 +172,7 @@ namespace osw {
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
         glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
 
-        const int win_w = 740, win_h = 580;
+        const int win_w = 780, win_h = 595;
         GLFWwindow* window = glfwCreateWindow(win_w, win_h, "OpenSimWheel - Pit-Wall Launcher", nullptr, nullptr);
         if (!window) { glfwTerminate(); return false; }
         center_glfw_window(window, win_w, win_h);
@@ -182,7 +182,7 @@ namespace osw {
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
         ImGui::GetIO().IniFilename = nullptr;
-        setup_crisp_font(16.5f); ImFont* popup_font = setup_crisp_font(18.5f);
+        setup_crisp_font(16.5f); ImFont* popup_font = setup_crisp_font(20.0f);
         apply_motorsport_theme();
 
         ImGui_ImplGlfw_InitForOpenGL(window, true);
@@ -311,7 +311,7 @@ namespace osw {
             ImGui::PopStyleColor();
 
             if (ImGui::BeginTable("##FormGrid", 2, ImGuiTableFlags_SizingStretchProp)) {
-                ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, 210.0f);
+                ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, 265.0f);
                 ImGui::TableSetupColumn("Input", ImGuiTableColumnFlags_WidthStretch);
 
                 auto row_input = [&](const std::string& lbl, const char* id, char* buf, size_t sz, const char* hint) {
@@ -706,7 +706,7 @@ namespace osw {
                     ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.075f, 0.125f, 0.185f, 1.00f));
                     ImGui::BeginChild("##DashSelectorBox", ImVec2(-1, 156.0f), true);
 
-                    ImGui::TextColored(ImVec4(0.22f, 0.74f, 0.97f, 1.0f), "LIVE DASH (iPad / Telefono / 2° Monitor)");
+                    ImGui::TextColored(ImVec4(0.22f, 0.74f, 0.97f, 1.0f), (active_cfg.lingua=="en")?"LIVE DASH (iPad / Phone / 2nd Monitor)":(active_cfg.lingua=="de")?"LIVE DASH (iPad / Handy / 2. Monitor)":(active_cfg.lingua=="fr")?"LIVE DASH (iPad / Telephone / 2e Ecran)":(active_cfg.lingua=="es")?"LIVE DASH (iPad / Telefono / 2o Monitor)":"LIVE DASH (iPad / Telefono / 2° Monitor)");
                     ImGui::SameLine(ImGui::GetContentRegionAvail().x - 135.0f);
                     ImGui::TextDisabled("Auto-hide: %02ds", (int)std::ceil(remaining));
                     ImGui::SameLine();
@@ -720,14 +720,14 @@ namespace osw {
 
                     if (dash_on) {
                         ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.06f, 0.65f, 0.43f, 1.0f));
-                        if (ImGui::Button("DASH: ATTIVA (ON)", ImVec2(150.0f, 26.0f))) {
+                        if (ImGui::Button((active_cfg.lingua=="en")?"DASH: ACTIVE (ON)":(active_cfg.lingua=="de")?"DASH: AKTIV (AN)":(active_cfg.lingua=="fr")?"DASH: ACTIVE (ON)":(active_cfg.lingua=="es")?"DASH: ACTIVA (ON)":"DASH: ATTIVA (ON)", ImVec2(150.0f, 26.0f))) {
                             web_server.stop();
                             panel_open_time = glfwGetTime();
                         }
                         ImGui::PopStyleColor();
                     } else {
                         ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.55f, 0.18f, 0.18f, 1.0f));
-                        if (ImGui::Button("DASH: SPENTA (OFF)", ImVec2(150.0f, 26.0f))) {
+                        if (ImGui::Button((active_cfg.lingua=="en")?"DASH: OFF":(active_cfg.lingua=="de")?"DASH: AUS (OFF)":(active_cfg.lingua=="fr")?"DASH: ARRETEE (OFF)":(active_cfg.lingua=="es")?"DASH: APAGADA (OFF)":"DASH: SPENTA (OFF)", ImVec2(150.0f, 26.0f))) {
                             web_server.start(web_port);
                             web_server.set_default_dash(dash_ids[selected_dash]);
                             panel_open_time = glfwGetTime();
@@ -751,25 +751,25 @@ namespace osw {
                             panel_open_time = glfwGetTime();
                             if (!web_server.is_running()) web_server.start(web_port);
                             web_server.set_default_dash(dash_ids[selected_dash]);
-                            status_feedback = std::string("Dash selezionata: ") + dash_labels[i];
+                            status_feedback = std::string(((active_cfg.lingua=="en")?"Selected dash: ":(active_cfg.lingua=="de")?"Gewaehltes Dash: ":(active_cfg.lingua=="fr")?"Dash selectionne : ":(active_cfg.lingua=="es")?"Dash seleccionado: ":"Dash selezionata: ")) + dash_labels[i];
                         }
                         ImGui::PopStyleColor();
                     }
 
                     float act_w = (ImGui::GetContentRegionAvail().x - 8.0f) * 0.5f;
-                    if (ImGui::Button("APRI SU MONITOR / BROWSER", ImVec2(act_w, 26.0f))) {
+                    if (ImGui::Button((active_cfg.lingua=="en")?"OPEN ON MONITOR / BROWSER":(active_cfg.lingua=="de")?"AUF MONITOR / BROWSER OEFFNEN":(active_cfg.lingua=="fr")?"OUVRIR SUR ECRAN / NAVIGATEUR":(active_cfg.lingua=="es")?"ABRIR EN MONITOR / NAVEGADOR":"APRI SU MONITOR / BROWSER", ImVec2(act_w, 26.0f))) {
                         panel_open_time = glfwGetTime();
                         if (!web_server.is_running()) web_server.start(web_port);
                         web_server.set_default_dash(dash_ids[selected_dash]);
                         std::string cmd = "gio open \"" + full_loc_url + "\" >/dev/null 2>&1 || firefox --new-window \"" + full_loc_url + "\" >/dev/null 2>&1 || setsid -f xdg-open \"" + full_loc_url + "\" >/dev/null 2>&1";
                         (void)std::system(cmd.c_str());
-                        status_feedback = "Aperta nel browser!";
+                        status_feedback = (active_cfg.lingua=="en")?"Opened in browser!":(active_cfg.lingua=="de")?"Im Browser geoeffnet!":(active_cfg.lingua=="fr")?"Ouvert dans le navigateur !":(active_cfg.lingua=="es")?"Abierto en el navegador!":"Aperta nel browser!";
                     }
                     ImGui::SameLine(0.0f, 8.0f);
-                    if (ImGui::Button("COPIA URL (iPad / Telefono)", ImVec2(act_w, 26.0f))) {
+                    if (ImGui::Button((active_cfg.lingua=="en")?"COPY URL (iPad / Phone)":(active_cfg.lingua=="de")?"URL KOPIEREN (iPad / Handy)":(active_cfg.lingua=="fr")?"COPIER URL (iPad / Telephone)":(active_cfg.lingua=="es")?"COPIAR URL (iPad / Telefono)":"COPIA URL (iPad / Telefono)", ImVec2(act_w, 26.0f))) {
                         panel_open_time = glfwGetTime();
                         ImGui::SetClipboardText(full_net_url.c_str());
-                        status_feedback = "URL copiato negli appunti!";
+                        status_feedback = (active_cfg.lingua=="en")?"URL copied to clipboard!":(active_cfg.lingua=="de")?"URL in Zwischenablage kopiert!":(active_cfg.lingua=="fr")?"URL copiee dans le presse-papiers !":(active_cfg.lingua=="es")?"URL copiada al portapapeles!":"URL copiato negli appunti!";
                     }
 
                     if (!status_feedback.empty()) {
@@ -783,8 +783,8 @@ namespace osw {
                 std::string target_str = detected_disp.empty() ? "Auto / Local" : (detected_disp + ":" + std::to_string(active_cfg.porta_disp));
                 std::string porta_str = (active_cfg.porta_gioco == 0) ? "Auto-Sniffer UDP" : std::to_string(active_cfg.porta_gioco);
                 ImGui::Text("Target UDP: %s  |  Game UDP: %s", target_str.c_str(), porta_str.c_str());
-                ImGui::Text("Rete LiveDash: %s  [%s]", full_net_url.c_str(), dash_on ? "ATTIVA" : "SPENTA");
-                if (ImGui::Button("CONFIGURA / SCEGLI LIVE DASH (iPad / Monitor)", ImVec2(-1, 30.0f))) {
+                ImGui::Text((active_cfg.lingua=="en")?"LiveDash Network: %s  [%s]":(active_cfg.lingua=="de")?"LiveDash-Netzwerk: %s  [%s]":(active_cfg.lingua=="fr")?"Reseau LiveDash : %s  [%s]":(active_cfg.lingua=="es")?"Red LiveDash: %s  [%s]":"Rete LiveDash: %s  [%s]", full_net_url.c_str(), dash_on ? ((active_cfg.lingua=="en")?"ACTIVE":(active_cfg.lingua=="de")?"AKTIV":(active_cfg.lingua=="fr")?"ACTIVE":(active_cfg.lingua=="es")?"ACTIVA":"ATTIVA") : ((active_cfg.lingua=="en")?"OFF":(active_cfg.lingua=="de")?"AUS":(active_cfg.lingua=="fr")?"ARRETEE":(active_cfg.lingua=="es")?"APAGADA":"SPENTA"));
+                if (ImGui::Button((active_cfg.lingua=="en")?"CONFIGURE / CHOOSE LIVE DASH (iPad / Monitor)":(active_cfg.lingua=="de")?"LIVE DASH KONFIGURIEREN / WAEHLEN (iPad / Monitor)":(active_cfg.lingua=="fr")?"CONFIGURER / CHOISIR LIVE DASH (iPad / Ecran)":(active_cfg.lingua=="es")?"CONFIGURAR / ELEGIR LIVE DASH (iPad / Monitor)":"CONFIGURA / SCEGLI LIVE DASH (iPad / Monitor)", ImVec2(-1, 30.0f))) {
                     ip_wifi = osw::rileva_ip_wifi();
                     ip_lan  = osw::rileva_ip_cablato();
                     ip_pc   = osw::rileva_ip_pc();
@@ -836,7 +836,7 @@ namespace osw {
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
         glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
 
-        const int win_w = 740, win_h = 700;
+        const int win_w = 780, win_h = 825;
         GLFWwindow* window = glfwCreateWindow(win_w, win_h, "OpenSimWheel Hub v1.7.1 - Setup Wizard", nullptr, nullptr);
         if (!window) { glfwTerminate(); return false; }
         center_glfw_window(window, win_w, win_h);
@@ -874,7 +874,7 @@ namespace osw {
             glfwGetWindowSize(window, &ww, &wh);
             if (ww <= 0) ww = dw;
             if (wh <= 0) wh = dh;
-            float top_offset = show_shm_popup ? 196.0f : 0.0f;
+            float top_offset = show_shm_popup ? 246.0f : 0.0f;
             ImGui::SetNextWindowPos(ImVec2(0.0f, top_offset));
             ImGui::SetNextWindowSize(ImVec2((float)ww, (float)wh - top_offset));
             ImGui::Begin("##InstallerWizard", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove);
@@ -918,7 +918,7 @@ namespace osw {
 
             if (!result_log.empty()) {
                 ImGui::Spacing();
-                ImGui::BeginChild("##SetupLog", ImVec2(-1, 130), true);
+                ImGui::BeginChild("##SetupLog", ImVec2(-1, 210), true);
                 ImGui::TextWrapped("%s", result_log.c_str());
                 ImGui::EndChild();
             }
@@ -936,7 +936,7 @@ namespace osw {
                     auto run_sim_script = [&](const char* script_rel, const char* label) {
                         std::string full = root_pkg + "/scripts/" + script_rel;
                         if (std::filesystem::exists(full)) {
-                            std::string cmd = "bash "" + full + "" </dev/null 2>&1";
+                            std::string cmd = "bash \"" + full + "\" </dev/null 2>&1";
                             FILE* fp = ::popen(cmd.c_str(), "r");
                             if (fp) {
                                 char line[256];
@@ -962,8 +962,24 @@ namespace osw {
                 ImGui::SameLine();
             }
 
-            const char* btn_close = (lc == "it") ? "CHIUDI / AVVIA" : "CLOSE / FINISH";
+            const char* btn_close = (lc == "it") ? "CHIUDI / AVVIA" :
+                                    (lc == "de") ? "SCHLIESSEN / STARTEN" :
+                                    (lc == "fr") ? "FERMER / DEMARRER" :
+                                    (lc == "es") ? "CERRAR / INICIAR" :
+                                                   "CLOSE / LAUNCH";
             if (ImGui::Button(btn_close, ImVec2(done_setup ? -1.0f : bw, 38.0f))) {
+                wiz_cfg.set("UI", "lingua", langs[idx_l]);
+                wiz_cfg.save(wiz_ini);
+                const char* home_env = std::getenv("HOME");
+                if (home_env && *home_env) {
+                    std::string u_ini = std::string(home_env) + "/.config/OpenSimWheel/config.ini";
+                    IniConfig ucfg; ucfg.load(u_ini);
+                    ucfg.set("UI", "lingua", langs[idx_l]);
+                    ucfg.save(u_ini);
+                }
+                if (std::filesystem::exists(root_pkg + "/cpp/build")) {
+                    wiz_cfg.save(root_pkg + "/cpp/build/config.ini");
+                }
                 glfwSetWindowShouldClose(window, GLFW_TRUE);
             }
 
@@ -975,7 +991,7 @@ namespace osw {
                 else {
                     if (popup_font) ImGui::PushFont(popup_font);
                     ImGui::SetNextWindowPos(ImVec2(8.0f, 8.0f), ImGuiCond_Always);
-                    ImGui::SetNextWindowSize(ImVec2((float)ww - 16.0f, 180.0f), ImGuiCond_Always);
+                    ImGui::SetNextWindowSize(ImVec2((float)ww - 16.0f, 230.0f), ImGuiCond_Always);
                     ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.06f, 0.09f, 0.14f, 0.98f));
                     ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.22f, 0.74f, 0.97f, 0.95f));
                     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 2.0f);
