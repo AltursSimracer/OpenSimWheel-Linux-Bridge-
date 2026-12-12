@@ -156,13 +156,8 @@ Opening the root URL `http://<PC-IP>:8080/` automatically selects the optimal da
 - **GT3 / Touring Layout (`livedash_gt3.html`):** Automatically loaded for **ACC**, **Assetto Corsa (AC)**, **Assetto Corsa EVO (ACE)**, **RaceRoom (RRRE)**, and **Project Motor Racing (PMR)**.
 - **Manual Override URLs:** You can always open a specific layout directly via `/hybrid`, `/gt3`, `/classic`, or `/timing`.
 
-🏎️ Thrustmaster SF1000 Display for Linux
-
 Language / Lingua / Sprache / Idioma / Langue:
 🇬🇧 English | 🇮🇹 Italiano | 🇩🇪 Deutsch | 🇪🇸 Español | 🇫🇷 Français
-
-📸 Preview / Anteprima
-
 
 🇬🇧 English
 
