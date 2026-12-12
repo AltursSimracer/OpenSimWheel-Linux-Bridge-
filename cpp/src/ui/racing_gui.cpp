@@ -836,7 +836,7 @@ namespace osw {
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
         glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
 
-        const int win_w = 740, win_h = 640;
+        const int win_w = 740, win_h = 700;
         GLFWwindow* window = glfwCreateWindow(win_w, win_h, "OpenSimWheel Hub v1.7.1 - Setup Wizard", nullptr, nullptr);
         if (!window) { glfwTerminate(); return false; }
         center_glfw_window(window, win_w, win_h);
@@ -874,8 +874,9 @@ namespace osw {
             glfwGetWindowSize(window, &ww, &wh);
             if (ww <= 0) ww = dw;
             if (wh <= 0) wh = dh;
-            ImGui::SetNextWindowPos(ImVec2(0, 0));
-            ImGui::SetNextWindowSize(ImVec2((float)ww, (float)wh));
+            float top_offset = show_shm_popup ? 196.0f : 0.0f;
+            ImGui::SetNextWindowPos(ImVec2(0.0f, top_offset));
+            ImGui::SetNextWindowSize(ImVec2((float)ww, (float)wh - top_offset));
             ImGui::Begin("##InstallerWizard", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove);
 
             std::string lc = langs[idx_l];
@@ -973,8 +974,8 @@ namespace osw {
                 if (rem <= 0) { show_shm_popup = false; }
                 else {
                     if (popup_font) ImGui::PushFont(popup_font);
-                    ImGui::SetNextWindowPos(ImVec2(ww * 0.5f, 12.0f), ImGuiCond_Always, ImVec2(0.5f, 0.0f));
-                    ImGui::SetNextWindowSize(ImVec2(ww * 0.88f, 0.0f), ImGuiCond_Always);
+                    ImGui::SetNextWindowPos(ImVec2(8.0f, 8.0f), ImGuiCond_Always);
+                    ImGui::SetNextWindowSize(ImVec2((float)ww - 16.0f, 180.0f), ImGuiCond_Always);
                     ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.06f, 0.09f, 0.14f, 0.98f));
                     ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.22f, 0.74f, 0.97f, 0.95f));
                     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 2.0f);
