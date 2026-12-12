@@ -611,9 +611,9 @@ namespace osw {
             selected_dash = 2;
         }
 
-        const char* dash_ids[]    = { "auto", "gt3", "hybrid", "classic", "timing" };
-        const char* dash_labels[] = { "AUTO", "GT3", "HYBRID", "CLASSIC", "TIMING" };
-        const char* dash_files[]  = { "", "livedash_gt3.html", "livedash_hybrid.html", "livedash_classic.html", "timing.html" };
+        const char* dash_ids[]    = { "auto", "gt3", "hybrid", "70s", "80s", "classic", "timing" };
+        const char* dash_labels[] = { "AUTO", "GT3", "HYBRID", "70s", "80s", "CLASSIC", "TIMING" };
+        const char* dash_files[]  = { "", "livedash_gt3.html", "livedash_hybrid.html", "livedash_70s_road.html", "livedash_80s_race.html", "livedash_classic.html", "timing.html" };
         web_server.set_default_dash(dash_ids[selected_dash]);
 
         constexpr double kPanelTimeoutSec = 20.0;
@@ -737,8 +737,8 @@ namespace osw {
                     ImGui::SameLine();
                     ImGui::TextColored(ImVec4(0.30f, 0.85f, 0.45f, 1.0f), "%s", full_net_url.c_str());
 
-                    float chip_w = (ImGui::GetContentRegionAvail().x - 4.0f * 6.0f) / 5.0f;
-                    for (int i = 0; i < 5; ++i) {
+                    float chip_w = (ImGui::GetContentRegionAvail().x - 6.0f * 5.0f) / 7.0f;
+                    for (int i = 0; i < 7; ++i) {
                         if (i > 0) ImGui::SameLine(0.0f, 6.0f);
                         bool is_sel = (selected_dash == i);
                         if (is_sel) {

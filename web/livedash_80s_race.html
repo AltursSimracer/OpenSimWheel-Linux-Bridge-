@@ -1,0 +1,12 @@
+    document.getElementById('fl-b').className = 'f-lamp' + (fl === 4 ? ' blu' : '');
+    document.getElementById('fl-r').className = 'f-lamp' + (fl === 3 || d.pit_limiter ? ' red' : '');
+    document.getElementById('fl-g').className = 'f-lamp' + (fl === 1 ? ' grn' : '');
+    drawMini80('g-oil80', d.oil_temp || 96, 150, 'OLIO', '°C', 125);
+    drawMini80('g-wat80', d.water_temp || d.engine_temp || 88, 130, 'ACQUA', '°C', 105);
+    drawMini80('g-fue80', d.fuel || 0, 100, 'BENZINA', 'L', null);
+  } catch(e) {}
+}
+setInterval(poll, 50); poll();
+</script>
+</body>
+</html>

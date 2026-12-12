@@ -331,6 +331,10 @@ namespace osw {
                     fname = "livedash_gt3.html";
                 } else if (default_dash_ == "hybrid") {
                     fname = "livedash_hybrid.html";
+                } else if (default_dash_ == "70s") {
+                    fname = "livedash_70s_road.html";
+                } else if (default_dash_ == "80s") {
+                    fname = "livedash_80s_race.html";
                 } else if (default_dash_ == "classic") {
                     fname = "livedash_classic.html";
                 } else if (default_dash_ == "timing") {
@@ -349,6 +353,8 @@ namespace osw {
             }
             if (path == "/gt3" || path == "/gt3.html" || path == "/livedash_gt3.html") fname = "livedash_gt3.html";
             else if (path == "/hybrid" || path == "/hybrid.html" || path == "/livedash_hybrid.html") fname = "livedash_hybrid.html";
+            else if (path == "/70s" || path == "/70s.html" || path == "/livedash_70s_road.html") fname = "livedash_70s_road.html";
+            else if (path == "/80s" || path == "/80s.html" || path == "/livedash_80s_race.html") fname = "livedash_80s_race.html";
             else if (path == "/classic" || path == "/classic.html" || path == "/livedash_classic.html") fname = "livedash_classic.html";
             else if (path == "/timing" || path == "/timing.html") fname = "timing.html";
             else if (path == "/laps" || path == "/laps.html") fname = "laps.html";
