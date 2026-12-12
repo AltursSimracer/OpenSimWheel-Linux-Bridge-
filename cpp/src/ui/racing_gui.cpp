@@ -877,7 +877,7 @@ namespace osw {
             float top_offset = show_shm_popup ? 246.0f : 0.0f;
             ImGui::SetNextWindowPos(ImVec2(0.0f, top_offset));
             ImGui::SetNextWindowSize(ImVec2((float)ww, (float)wh - top_offset));
-            ImGui::Begin("##InstallerWizard", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove);
+            ImGui::Begin("##InstallerWizard", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus | (show_shm_popup ? ImGuiWindowFlags_NoInputs : 0));
 
             std::string lc = langs[idx_l];
             const char* title_txt = (lc == "it") ? "CONFIGURAZIONE SIMULATORI - OPENSIMWHEEL v1.7.1" :
@@ -995,6 +995,7 @@ namespace osw {
                     ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.06f, 0.09f, 0.14f, 0.98f));
                     ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.22f, 0.74f, 0.97f, 0.95f));
                     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 2.0f);
+                    ImGui::SetNextWindowFocus();
                     ImGui::Begin("##ShmNoticeOverlay", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
                     const char* p_tit = (lc=="it")?"INFORMATIVA OPEN SOURCE & ACCESSO TELEMETRIA":(lc=="de")?"OPEN-SOURCE-HINWEIS & TELEMETRIE-ZUGRIFF":(lc=="fr")?"NOTICE OPEN SOURCE & ACCES TELEMETRIE":(lc=="es")?"AVISO OPEN SOURCE Y ACCESO A TELEMETRIA":"OPEN SOURCE NOTICE & TELEMETRY ACCESS";
                     const char* p_msg = (lc=="it")?"OpenSimWheel Hub e' 100% Open Source (GPL-3.0) e non installa alcun plugin esterno nei giochi. Per leggere la telemetria in tempo reale dei 7 simulatori (LMU, rF2, ACC, AC, ACE, RRRE, PMR) accede esclusivamente in locale alla Shared Memory (/dev/shm) senza raccogliere dati personali.":
