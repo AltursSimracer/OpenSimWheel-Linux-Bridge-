@@ -1,19 +1,17 @@
-# OpenSimWheel Linux Bridge — Riepilogo & Roadmap Prossima Release
+# OpenSimWheel Linux Bridge — Riepilogo & Roadmap Sviluppi Futuri
 
-## Completato (Release Attuale)
-- Nuove Live Dash: Alfa Cockpit (/alfa), Classic 60/70 (/classic), Pit Wall Timing (/timing) con Battle Radar, Stint Analyzer (/laps) con grafico SVG ed export CSV.
-- Navigazione rapida unificata tra tutte le 6 pagine web (incluse GT3 e Hybrid).
-- Server C++ (web_server.cpp) e finestra ImGui (racing_gui.cpp) aggiornati a 720x640 con selettore completo.
-- SHA256SUMS.txt aggiornato e Golden Vault sigillato.
+## Completato (Release v1.7.1)
+- **Trasparenza Open Source & Zero Sniffer:** Popup informativo in 5 lingue (`IT`, `EN`, `DE`, `FR`, `ES`) e garanzia privacy/sicurezza nell'intestazione del progetto (zero plugin esterni, solo lettura locale `/dev/shm`).
+- **GUI Motorsport & Localizzazione 5 Lingue:** Font vettoriali TrueType nitidi, traduzione completa in 5 lingue del **Wizard Manettini Volante (`TC / BB / ABS / DRS`)**, di **Pit-Wall Launcher** e di **Pit-Wall Live**.
+- **Dashboard Dedicata Display 7" (`1024x600`):** Nuova interfaccia touch ad alto contrasto (`web/dash_7inch.html`) con 3 modalità rapide (`TIMING + LAPS`, `SOLO TIMING`, `SOLO LAPS`).
+- **Installer Universale Multi-Distro Linux:** Supporto automatico per **Fedora/Nobara**, **Debian/Ubuntu/Mint**, **Arch/Manjaro/SteamOS** e **openSUSE** con regole `udev` e permessi seriali (`dialout` / `uucp`).
+- **Integrità & Sicurezza:** `SHA256SUMS.txt` verificato al 100% e **Golden Vault** AES-256 sigillato con PIN.
 
-## Prossima Release (In Programma)
-1. Integrazione Arduino (USB Seriale /dev/ttyACM*):
-   - Invio telemetria C++ -> Arduino (RPM, Marcia, Velocità, Bandiere, Riserva).
-   - Supporto strisce LED WS2812B (Shift Lights) + display 7-segmenti/OLED per marcia.
-   - Selettore porta seriale e test hardware nella GUI ImGui.
-2. Nuove Dashboard Web:
-   - Dash Formula 1 (volante F1 con ERS/DRS e delta live).
-   - Dash Rally / WRC (marcia gigante e temperature).
-   - Grafico telemetria pedali (Gas/Freno/Frizione) e sterzo in tempo reale.
-3. Gestione Dati:
-   - Esportazione automatica dei giri a fine sessione nella cartella logs/.
+## In Lavorazione / Prossima Release (Hardware Expansion)
+1. **Integrazione Arduino UNO Q 2.0 + Display SPI `480x320` (`ILI9488`) [IN LAVORAZIONE]:**
+   - Visualizzazione telemetrica hardware a bassa latenza (marcia, RPM, bandiere FIA, Delta-T, gomme e parametri vettura) tramite collegamento seriale USB / UART e `BridgeUDP` (`20779`).
+   - Ottimizzazione firmware dedicato per display SPI `480x320` (`ILI9488`) e selezione rapida della porta seriale nella GUI.
+2. **Integrazione Microcontrollore ESP32 [IN LAVORAZIONE]:**
+   - Supporto nativo per moduli telemetrici compatti **ESP32** su volanti DIY, DDU secondari e barre LED shift lights (`WS2812B`) via seriale USB o Wi-Fi UDP a bassa latenza.
+3. **Nuove Dashboard Web & Analisi Dati:**
+   - Nuovi layout dedicati (Formula / Open-Wheel e Rally/WRC) ed esportazione automatica dei log di sessione.
