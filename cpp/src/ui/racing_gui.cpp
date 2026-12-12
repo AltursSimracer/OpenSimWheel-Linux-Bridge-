@@ -70,6 +70,33 @@ namespace osw {
         c[ImGuiCol_Separator]      = ImVec4(0.220f, 0.280f, 0.360f, 0.60f);
     }
 
+    static ImFont* g_popup_font = nullptr;
+
+    static void setup_crisp_font() {
+        ImGuiIO& io = ImGui::GetIO();
+        g_popup_font = nullptr;
+        const char* candidates[] = {
+            "/usr/share/fonts/liberation-sans-fonts/LiberationSans-Regular.ttf",
+            "/usr/share/fonts/liberation/LiberationSans-Regular.ttf",
+            "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf",
+            "/usr/share/fonts/TTF/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/google-noto/NotoSans-Regular.ttf",
+            "/usr/share/fonts/noto/NotoSans-Regular.ttf"
+        };
+        for (const char* fp : candidates) {
+            if (std::filesystem::exists(fp)) {
+                if (io.Fonts->AddFontFromFileTTF(fp, 16.5f) != nullptr) {
+                    g_popup_font = io.Fonts->AddFontFromFileTTF(fp, 18.5f);
+                    io.FontGlobalScale = 1.0f;
+                    return;
+                }
+            }
+        }
+        io.Fonts->AddFontDefault();
+        io.FontGlobalScale = 1.15f;
+    }
+
     static std::string detect_sim_code_gui() {
 #ifndef _WIN32
         std::error_code ec;
@@ -160,7 +187,7 @@ namespace osw {
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
         ImGui::GetIO().IniFilename = nullptr;
-        ImGui::GetIO().FontGlobalScale = 1.15f;
+        setup_crisp_font();
         apply_motorsport_theme();
 
         ImGui_ImplGlfw_InitForOpenGL(window, true);
@@ -602,7 +629,7 @@ namespace osw {
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
         ImGui::GetIO().IniFilename = nullptr;
-        ImGui::GetIO().FontGlobalScale = 1.15f;
+        setup_crisp_font();
         apply_motorsport_theme();
 
         ImGui_ImplGlfw_InitForOpenGL(window, true);
@@ -850,7 +877,23 @@ namespace osw {
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
         glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
 
-        const int win_w = 720, win_h = 540;
+        bool hide_wiz_popup = false;
+        {
+            std::ifstream fcfg("config.ini");
+            std::string line;
+            while (std::getline(fcfg, line)) {
+                if (line.find("hide_shm_notice=1") != std::string::npos || line.find("hide_shm_notice = 1") != std::string::npos) {
+                    hide_wiz_popup = true;
+                    break;
+                }
+            }
+        }
+        bool show_wiz_popup = !hide_wiz_popup;
+        bool dont_show_wiz = hide_wiz_popup;
+        constexpr double kWizPopupSec = 40.0;
+        double wiz_popup_start = 0.0;
+
+        const int win_w = 740, win_h = show_wiz_popup ? 765 : 540;
         GLFWwindow* window = glfwCreateWindow(win_w, win_h, "OpenSimWheel Hub v1.7.1 - Setup Wizard", nullptr, nullptr);
         if (!window) { glfwTerminate(); return false; }
         center_glfw_window(window, win_w, win_h);
@@ -860,7 +903,7 @@ namespace osw {
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
         ImGui::GetIO().IniFilename = nullptr;
-        ImGui::GetIO().FontGlobalScale = 1.15f;
+        setup_crisp_font();
         apply_motorsport_theme();
 
         ImGui_ImplGlfw_InitForOpenGL(window, true);
@@ -875,6 +918,7 @@ namespace osw {
         bool opt_kernel = false;
         bool done_setup = false;
         std::string result_log;
+        wiz_popup_start = glfwGetTime();
 
         while (!glfwWindowShouldClose(window)) {
             glfwWaitEventsTimeout(0.15);
@@ -887,9 +931,10 @@ namespace osw {
             glfwGetWindowSize(window, &ww, &wh);
             if (ww <= 0) ww = dw;
             if (wh <= 0) wh = dh;
-            ImGui::SetNextWindowPos(ImVec2(0, 0));
-            ImGui::SetNextWindowSize(ImVec2((float)ww, (float)wh));
-            ImGui::Begin("##InstallerWizard", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove);
+            float top_offset = show_wiz_popup ? 218.0f : 0.0f;
+            ImGui::SetNextWindowPos(ImVec2(0.0f, top_offset));
+            ImGui::SetNextWindowSize(ImVec2((float)ww, std::max(300.0f, (float)wh - top_offset)));
+            ImGui::Begin("##InstallerWizard", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus);
 
             std::string lc = langs[idx_l];
             const char* title_txt = (lc == "it") ? "CONFIGURAZIONE SIMULATORI - OPENSIMWHEEL v1.7.1" :
@@ -980,9 +1025,124 @@ namespace osw {
             }
 
             ImGui::End();
+
+            if (show_wiz_popup) {
+                double rem = kWizPopupSec - (glfwGetTime() - wiz_popup_start);
+                if (rem <= 0.0) {
+                    show_wiz_popup = false;
+                    glfwSetWindowSize(window, 720, 540);
+                } else {
+                    const char* p_title = "INFORMAZIONE OPEN SOURCE - PARAMETRI KERNEL & /dev/shm";
+                    const char* p_body =
+                        "Perche' spuntare 'Ottimizza parametri Kernel Shared Memory' qui sotto?\n"
+                        "Consente al motore nativo OpenSimWheel (zero plugin esterni) di leggere "
+                        "direttamente dalla memoria condivisa (/dev/shm) la telemetria in tempo reale "
+                        "di tutti e 7 i simulatori (LMU, rF2, ACC, AC, ACE, RRRE, PMR).\n"
+                        "Filosofia Open Source: tutto gira al 100% in locale sul tuo PC, nessun dato viene inviato.";
+                    const char* p_chk = "Non mostrare piu' questo avviso";
+                    const char* p_timer = "Chiusura automatica in %ds";
+
+                    if (lc == "en") {
+                        p_title = "OPEN SOURCE NOTICE - KERNEL & /dev/shm PARAMETERS";
+                        p_body =
+                            "Why check 'Optimize Linux Kernel Shared Memory parameters' below?\n"
+                            "It allows the native OpenSimWheel engine (zero external plugins) to read "
+                            "real-time telemetry directly from Shared Memory (/dev/shm) across all "
+                            "7 simulators (LMU, rF2, ACC, AC, ACE, RRRE, PMR).\n"
+                            "Open Source philosophy: 100% local on your PC, zero data sent online.";
+                        p_chk = "Do not show this notice again";
+                        p_timer = "Auto-closing in %ds";
+                    } else if (lc == "de") {
+                        p_title = "OPEN-SOURCE-HINWEIS - KERNEL & /dev/shm PARAMETER";
+                        p_body =
+                            "Warum unten 'Linux-Kernel Shared-Memory-Parameter optimieren' aktivieren?\n"
+                            "Damit kann die native OpenSimWheel-Engine (ohne externe Plugins) Echtzeit-Telemetrie "
+                            "direkt aus dem Shared Memory (/dev/shm) aller 7 Simulatoren "
+                            "(LMU, rF2, ACC, AC, ACE, RRRE, PMR) lesen.\n"
+                            "Open-Source-Prinzip: 100% lokal auf Ihrem PC, keine Datenuebertragung.";
+                        p_chk = "Diesen Hinweis nicht mehr anzeigen";
+                        p_timer = "Automatische Schliessung in %ds";
+                    } else if (lc == "fr") {
+                        p_title = "AVIS OPEN SOURCE - PARAMETRES NOYAU & /dev/shm";
+                        p_body =
+                            "Pourquoi cocher 'Optimiser les parametres noyau Shared Memory' ci-dessous ?\n"
+                            "Cela permet au moteur natif OpenSimWheel (sans plugin externe) de lire "
+                            "la telemetrie en temps reel depuis la memoire partagee (/dev/shm) des "
+                            "7 simulateurs (LMU, rF2, ACC, AC, ACE, RRRE, PMR).\n"
+                            "Philosophie Open Source : 100% local sur votre PC, aucune donnee envoyee.";
+                        p_chk = "Ne plus afficher cet avis";
+                        p_timer = "Fermeture automatique dans %ds";
+                    } else if (lc == "es") {
+                        p_title = "AVISO OPEN SOURCE - PARAMETROS KERNEL & /dev/shm";
+                        p_body =
+                            "Por que marcar 'Optimizar parametros del kernel Shared Memory' abajo?\n"
+                            "Permite al motor nativo OpenSimWheel (sin plugins externos) leer "
+                            "la telemetria en tiempo real desde la memoria compartida (/dev/shm) de los "
+                            "7 simuladores (LMU, rF2, ACC, AC, ACE, RRRE, PMR).\n"
+                            "Filosofia Open Source: 100% local en tu PC, no se envian datos online.";
+                        p_chk = "No volver a mostrar este aviso";
+                        p_timer = "Cierre automatico en %ds";
+                    }
+
+                    ImGui::SetNextWindowPos(ImVec2(8.0f, 6.0f), ImGuiCond_Always);
+                    ImGui::SetNextWindowSize(ImVec2((float)ww - 16.0f, 204.0f), ImGuiCond_Always);
+                    ImGui::SetNextWindowBgAlpha(1.00f);
+
+                    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 10.0f);
+                    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16.0f, 12.0f));
+                    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 2.5f);
+                    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.06f, 0.09f, 0.14f, 1.00f));
+                    ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(1.00f, 0.68f, 0.10f, 1.00f));
+
+                    ImGuiWindowFlags pop_flags = ImGuiWindowFlags_NoDecoration |
+                                                 ImGuiWindowFlags_NoSavedSettings |
+                                                 ImGuiWindowFlags_NoFocusOnAppearing |
+                                                 ImGuiWindowFlags_NoNav |
+                                                 ImGuiWindowFlags_NoMove;
+
+                    if (ImGui::Begin("##WizardShmOpenSourcePopup", nullptr, pop_flags)) {
+                        if (g_popup_font) ImGui::PushFont(g_popup_font);
+                        ImGui::TextColored(ImVec4(1.00f, 0.78f, 0.20f, 1.0f), "%s", p_title);
+                        ImGui::SameLine(ImGui::GetWindowWidth() - 38.0f);
+                        if (ImGui::SmallButton("X##wizshmclose")) {
+                            show_wiz_popup = false;
+                            glfwSetWindowSize(window, 720, 540);
+                        }
+
+                        ImGui::Separator();
+                        ImGui::Spacing();
+
+                        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.00f, 1.00f, 1.00f, 1.00f));
+                        ImGui::PushTextWrapPos(ImGui::GetWindowWidth() - 16.0f);
+                        ImGui::TextUnformatted(p_body);
+                        ImGui::PopTextWrapPos();
+                        ImGui::PopStyleColor();
+
+                        ImGui::Spacing();
+                        if (ImGui::Checkbox(p_chk, &dont_show_wiz)) {
+                            std::ofstream fout("config.ini", std::ios::app);
+                            if (fout.is_open()) {
+                                fout << "\nhide_shm_notice=" << (dont_show_wiz ? "1" : "0") << "\n";
+                            }
+                        }
+
+                        ImGui::Spacing();
+                        char tbuf[48];
+                        std::snprintf(tbuf, sizeof(tbuf), p_timer, (int)std::ceil(rem));
+                        ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(1.00f, 0.68f, 0.10f, 0.90f));
+                        ImGui::ProgressBar(static_cast<float>(rem / kWizPopupSec), ImVec2(-1.0f, 16.0f), tbuf);
+                        ImGui::PopStyleColor();
+                        if (g_popup_font) ImGui::PopFont();
+                    }
+                    ImGui::End();
+                    ImGui::PopStyleColor(2);
+                    ImGui::PopStyleVar(3);
+                }
+            }
+
             ImGui::Render();
             glViewport(0, 0, dw, dh);
-            glClearColor(0.05f, 0.07f, 0.10f, 1.0f);
+            glClearColor(0.03f, 0.04f, 0.06f, 1.0f);
             glClear(GL_COLOR_BUFFER_BIT);
             ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
             glfwSwapBuffers(window);
