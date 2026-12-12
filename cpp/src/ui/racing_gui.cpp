@@ -611,9 +611,9 @@ namespace osw {
             selected_dash = 2;
         }
 
-        const char* dash_ids[]    = { "auto", "gt3", "hybrid", "70s", "80s", "classic", "timing" };
-        const char* dash_labels[] = { "AUTO", "GT3", "HYBRID", "70s", "80s", "CLASSIC", "TIMING" };
-        const char* dash_files[]  = { "", "livedash_gt3.html", "livedash_hybrid.html", "livedash_70s_road.html", "livedash_80s_race.html", "livedash_classic.html", "timing.html" };
+        const char* dash_ids[]    = { "auto", "gt3", "hybrid", "dtm", "70s", "80s", "classic" };
+        const char* dash_labels[] = { "AUTO", "GT3", "HYBRID", "DTM 90s", "70s", "80s", "CLASSIC" };
+        const char* dash_files[]  = { "", "livedash_gt3.html", "livedash_hybrid.html", "livedash_dtm90s.html", "livedash_70s_road.html", "livedash_80s_race.html", "livedash_classic.html" };
         web_server.set_default_dash(dash_ids[selected_dash]);
 
         constexpr double kPanelTimeoutSec = 20.0;

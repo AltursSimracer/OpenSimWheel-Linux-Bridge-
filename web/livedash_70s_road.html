@@ -134,6 +134,19 @@ function drawDial(id, val, maxVal, title, unit, step, redFrom, subText) {
   ctx.strokeStyle = '#aaa'; ctx.lineWidth = 2; ctx.stroke();
 }
 let odoKm = 482.6;
+function render70(d) {
+    const maxRpm = d.max_rpm > 1000 ? Math.ceil(d.max_rpm/1000)*1000 : 8000;
+    const rpm = d.rpm || 0, spd = Math.round(d.speed || 0);
+    const wat = Math.round(d.water_temp || d.engine_temp || 86);
+    const oil = Math.round(d.oil_temp || 94);
+    const fuel = Math.round(d.fuel || 45);
+    drawDial('c-rpm', rpm, maxRpm, 'GIRI / MIN', 'x 1000', 1000, maxRpm*0.85, rpm + ' RPM');
+    drawDial('c-spd', spd, 300, 'VELOCITA', 'KM/H', 30, null, spd + ' KM/H');
+    drawDial('c-wat', wat, 130, 'ACQUA', '°C', 30, 105, wat + '°');
+    drawDial('c-oil', oil, 150, 'OLIO', '°C', 30, 125, oil + '°');
+    drawDial('c-fue', fuel, 100, 'BENZINA', 'LITRI', 20, null, fuel + ' L');
+}
+render70({});
 async function poll() {
   try {
     const res = await fetch('/api/telemetry'); const d = await res.json();
