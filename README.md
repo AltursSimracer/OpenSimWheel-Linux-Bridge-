@@ -13,6 +13,12 @@ Routes real-time telemetry (**RPM, shift LEDs, gears, speed, fuel & remaining la
 - **USB HID Steering Wheels & LEDs** (native Linux & Windows HID output, including PXN GT One / VD10).
 - **Built-in Web Live Dash + PitWall Timing** (`http://<PC-IP>:8080` and `/timing`), accessible from any PC, tablet, or smartphone browser with zero extra hardware.
 
+> **100% Open Source & Zero Data Collection (Privacy & Security Guarantee):**  
+> **OpenSimWheel Hub** is 100% free, open-source (`GPL-3.0`), and contains **no external sniffers, trackers, telemetry-harvesting modules, or hidden internet connections** that can steal or transmit personal data from your PC. Network scanning operates strictly inside your local LAN/Wi-Fi subnet solely to detect your own sim-racing wheels and displays.
+>  
+> **100% Open Source e Zero Raccolta Dati (Garanzia Privacy e Sicurezza):**  
+> **OpenSimWheel Hub** è completamente gratuito e Open Source (`GPL-3.0`): **non contiene sniffer esterni, tracker o connessioni nascoste verso Internet** in grado di sottrarre o inviare dati dal tuo PC. La scansione di rete opera esclusivamente nella tua rete locale (LAN/Wi-Fi) al solo scopo di rilevare i tuoi volanti e display da sim-racing.
+
 ---
 
 ## What's New in v1.7.1
@@ -64,9 +70,13 @@ Routes real-time telemetry (**RPM, shift LEDs, gears, speed, fuel & remaining la
 
 ## Screenshots / Interface Preview
 
-| Pit-Wall Launcher (Dear ImGui) | Pit-Wall Live Status (Battery / ERS / KERS) | Web Live Dash & Telemetry |
-| :---: | :---: | :---: |
-| ![Pit-Wall Launcher (Dear ImGui)](docs/images/pitwall_launcher.png) | ![Pit-Wall Live Status (Battery / ERS / KERS)](docs/images/pitwall_live.png) | ![Web Live Dash & Telemetry](docs/images/web_livedash.png) |
+| Setup Wizard & Open Source Notice | Pit-Wall Launcher (Dear ImGui) |
+| :---: | :---: |
+| ![Setup Wizard & Open Source Notice](docs/images/setup_wizard.png) | ![Pit-Wall Launcher (Dear ImGui)](docs/images/pitwall_launcher.png) |
+
+| Pit-Wall Live Status (Battery / ERS / KERS) | Web Live Dash & Telemetry |
+| :---: | :---: |
+| ![Pit-Wall Live Status (Battery / ERS / KERS)](docs/images/pitwall_live.png) | ![Web Live Dash & Telemetry](docs/images/web_livedash.png) |
 
 ---
 
