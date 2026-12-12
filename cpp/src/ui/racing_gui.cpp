@@ -70,33 +70,6 @@ namespace osw {
         c[ImGuiCol_Separator]      = ImVec4(0.220f, 0.280f, 0.360f, 0.60f);
     }
 
-    static ImFont* g_popup_font = nullptr;
-
-    static void setup_crisp_font() {
-        ImGuiIO& io = ImGui::GetIO();
-        g_popup_font = nullptr;
-        const char* candidates[] = {
-            "/usr/share/fonts/liberation-sans-fonts/LiberationSans-Regular.ttf",
-            "/usr/share/fonts/liberation/LiberationSans-Regular.ttf",
-            "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf",
-            "/usr/share/fonts/TTF/DejaVuSans.ttf",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-            "/usr/share/fonts/google-noto/NotoSans-Regular.ttf",
-            "/usr/share/fonts/noto/NotoSans-Regular.ttf"
-        };
-        for (const char* fp : candidates) {
-            if (std::filesystem::exists(fp)) {
-                if (io.Fonts->AddFontFromFileTTF(fp, 16.5f) != nullptr) {
-                    g_popup_font = io.Fonts->AddFontFromFileTTF(fp, 18.5f);
-                    io.FontGlobalScale = 1.0f;
-                    return;
-                }
-            }
-        }
-        io.Fonts->AddFontDefault();
-        io.FontGlobalScale = 1.15f;
-    }
-
     static std::string detect_sim_code_gui() {
 #ifndef _WIN32
         std::error_code ec;
@@ -187,7 +160,7 @@ namespace osw {
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
         ImGui::GetIO().IniFilename = nullptr;
-        setup_crisp_font();
+        ImGui::GetIO().FontGlobalScale = 1.15f;
         apply_motorsport_theme();
 
         ImGui_ImplGlfw_InitForOpenGL(window, true);
@@ -245,134 +218,101 @@ namespace osw {
                 ::pclose(fp);
             }
 #endif
-        }).detach();
+        float fx = p.x + 14.0f, fy = p.y + 24.0f, sq = 8.0f;
+        for (int r = 0; r < 3; ++r) {
+            for (int c = 0; c < 4; ++c) {
+                ImU32 sc = ((r + c) % 2 == 0) ? IM_COL32(245, 248, 255, 255) : IM_COL32(20, 25, 35, 255);
+                dl->AddRectFilled(ImVec2(fx + c * sq, fy + r * sq), ImVec2(fx + (c + 1) * sq, fy + (r + 1) * sq), sc);
+            }
+        }
+        dl->AddRect(ImVec2(fx, fy), ImVec2(fx + 4 * sq, fy + 3 * sq), IM_COL32(148, 163, 184, 180));
 
-        bool wiz_open = false;
-        int wiz_step = 0;
-        std::string wiz_dev_path;
-        int wiz_btns[7] = {28, 29, 30, 31, 36, 37, 4};
-        std::vector<int> wiz_fds;
-        std::vector<std::string> wiz_paths;
-        const char* wiz_prompts[7] = {
-            "1/7: Gira o premi [ TC - ] (Decremento TC)",
-            "2/7: Gira o premi [ TC + ] (Incremento TC)",
-            "3/7: Gira o premi [ BB - ] (Brake Bias -)",
-            "4/7: Gira o premi [ BB + ] (Brake Bias +)",
-            "5/7: Gira o premi [ ABS - ] (Decremento ABS)",
-            "6/7: Gira o premi [ ABS + ] (Incremento ABS)",
-            "7/7: Premi il pulsante [ DRS ]"
+        dl->AddText(ImVec2(fx + 42.0f, p.y + 21.0f), IM_COL32(248, 250, 252, 255), title.c_str());
+        dl->AddText(ImVec2(fx + 42.0f, p.y + 40.0f), IM_COL32(56, 189, 248, 255), subtitle.c_str());
+        ImGui::Dummy(ImVec2(w, h + 4.0f));
+    }
+
+    bool show_racing_launcher(
+        IniConfig& cfg,
+        const std::string& ini_path,
+        const std::map<std::string, std::string>& mappa_lingue,
+        const std::vector<std::string>& elenco_sim,
+        LauncherConfig& out_cfg,
+        std::map<std::string, std::string>& out_testi
+    ) {
+        if (!glfwInit()) return false;
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
+        glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
+
+        const int win_w = 740, win_h = 580;
+        GLFWwindow* window = glfwCreateWindow(win_w, win_h, "OpenSimWheel - Pit-Wall Launcher", nullptr, nullptr);
+        if (!window) { glfwTerminate(); return false; }
+        center_glfw_window(window, win_w, win_h);
+        glfwMakeContextCurrent(window); glfwSetWindowAttrib(window, GLFW_FLOATING, GLFW_TRUE);
+        glfwSwapInterval(1);
+
+        IMGUI_CHECKVERSION();
+        ImGui::CreateContext();
+        ImGui::GetIO().IniFilename = nullptr;
+        ImGui::GetIO().FontGlobalScale = 1.15f;
+        apply_motorsport_theme();
+
+        ImGui_ImplGlfw_InitForOpenGL(window, true);
+        ImGui_ImplOpenGL3_Init("#version 130");
+
+        char buf_nic[64]{}, buf_disp[64]{}, buf_vport[16]{}, buf_gport[16]{};
+        std::snprintf(buf_nic, sizeof(buf_nic), "%s", out_cfg.ip_nic.c_str());
+        std::snprintf(buf_disp, sizeof(buf_disp), "%s", out_cfg.ip_display.c_str());
+        std::snprintf(buf_vport, sizeof(buf_vport), "%u", out_cfg.porta_disp);
+        std::snprintf(buf_gport, sizeof(buf_gport), "%u", out_cfg.porta_gioco);
+
+        const std::vector<std::string> output_modes = {
+            "Auto / Tutti (UDP + USB + Web)",
+            "Solo Web Live Dash",
+            "Dispositivo UDP (Volante/App/Display)",
+            "Periferica USB HID (Volante/LED)",
+            "Dispositivo Seriale (MCU/Arduino)"
         };
 
-        bool user_picked_sim = false;
-        double last_sim_scan_gui = -5.0;
-        while (!glfwWindowShouldClose(window)) {
-            if (!user_picked_sim && (glfwGetTime() - last_sim_scan_gui) >= 0.6) {
-                last_sim_scan_gui = glfwGetTime();
-                std::string det_code = detect_sim_code_gui();
-                if (!det_code.empty()) {
-                    for (int i = 0; i < (int)elenco_sim.size(); ++i) {
-                        std::string up = elenco_sim[i];
-                        std::transform(up.begin(), up.end(), up.begin(), [](unsigned char c) { return std::toupper(c); });
-                        if (up.rfind(det_code + " ", 0) == 0 || up.find("(" + det_code + ")") != std::string::npos) {
-                            idx_sim = i;
-                            break;
-                        }
+        int idx_out = 0;
+        for (int i = 0; i < (int)output_modes.size(); ++i)
+            if (output_modes[i] == out_cfg.output_mode) idx_out = i;
+
+        int idx_sim = 0;
+        for (int i = 0; i < (int)elenco_sim.size(); ++i)
+            if (elenco_sim[i] == out_cfg.sim_selezionato) idx_sim = i;
+
+        std::vector<std::string> lang_keys, lang_labels;
+        for (const auto& [k, lbl] : mappa_lingue) {
+            lang_keys.push_back(k);
+            lang_labels.push_back(lbl);
+        }
+        int idx_lang = 0;
+        for (int i = 0; i < (int)lang_keys.size(); ++i)
+            if (lang_keys[i] == out_cfg.lingua) idx_lang = i;
+
+        out_testi = ottieni_testi_lingua(cfg, out_cfg.lingua);
+        bool started = false;
+
+        std::mutex upd_mtx;
+        std::string latest_release_tag;
+        std::thread([&]() {
+#ifndef _WIN32
+            FILE* fp = ::popen("curl -fsSL --max-time 2 https://github.com 2>/dev/null | grep -oE '\"tag_name\":[[:space:]]*\"[^\"]+\"' | head -n1 | cut -d'\"' -f4", "r");
+            if (fp) {
+                char buf[64]{};
+                if (std::fgets(buf, sizeof(buf), fp)) {
+                    std::string tag(buf);
+                    while (!tag.empty() && (tag.back() == '\n' || tag.back() == '\r' || tag.back() == ' ')) tag.pop_back();
+                    if (!tag.empty() && tag != "v1.7.1") {
+                        std::lock_guard<std::mutex> lk(upd_mtx);
+                        latest_release_tag = tag;
                     }
                 }
+                ::pclose(fp);
             }
-            glfwWaitEventsTimeout(0.25);
-            ImGui_ImplOpenGL3_NewFrame();
-            ImGui_ImplGlfw_NewFrame();
-            ImGui::NewFrame();
-
-            int dw = 0, dh = 0, ww = 0, wh = 0;
-            glfwGetFramebufferSize(window, &dw, &dh);
-            glfwGetWindowSize(window, &ww, &wh);
-            if (ww <= 0) ww = dw;
-            if (wh <= 0) wh = dh;
-            ImGui::SetNextWindowPos(ImVec2(0, 0));
-            ImGui::SetNextWindowSize(ImVec2((float)ww, (float)wh));
-            ImGui::Begin("##MainLauncher", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove);
-
-            draw_racing_banner(out_testi["title"], "MOTORSPORT TELEMETRY ENGINE  |  LOW-CPU CORE");
-            {
-                std::string new_tag;
-                { std::lock_guard<std::mutex> lk(upd_mtx); new_tag = latest_release_tag; }
-                if (!new_tag.empty()) {
-                    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.10f, 0.55f, 0.25f, 1.0f));
-                    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.15f, 0.70f, 0.35f, 1.0f));
-                    std::string upd_lbl = "NUOVO AGGIORNAMENTO DISPONIBILE: " + new_tag + "  (Clicca per scaricare)";
-                    if (ImGui::Button(upd_lbl.c_str(), ImVec2(-1, 26))) {
-                        (void)std::system("gio open 'https://github.com' >/dev/null 2>&1 || setsid -f xdg-open 'https://github.com' >/dev/null 2>&1");
-                    }
-                    ImGui::PopStyleColor(2);
-                }
-            }
-
-            ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.08f, 0.14f, 0.20f, 1.00f));
-            ImGui::BeginChild("##NoticeBox", ImVec2(-1, 40), true);
-            ImGui::TextWrapped("%s", out_testi["text"].c_str());
-            ImGui::EndChild();
-            ImGui::PopStyleColor();
-
-            if (ImGui::BeginTable("##FormGrid", 2, ImGuiTableFlags_SizingStretchProp)) {
-                ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, 210.0f);
-                ImGui::TableSetupColumn("Input", ImGuiTableColumnFlags_WidthStretch);
-
-                auto row_input = [&](const std::string& lbl, const char* id, char* buf, size_t sz, const char* hint) {
-                    ImGui::TableNextRow();
-                    ImGui::TableSetColumnIndex(0);
-                    ImGui::AlignTextToFramePadding();
-                    ImGui::Text("%s", lbl.c_str());
-                    ImGui::TableSetColumnIndex(1);
-                    ImGui::SetNextItemWidth(-1);
-                    ImGui::InputTextWithHint(id, hint, buf, sz);
-                };
-
-                row_input(out_testi["label_nic"], "##nic", buf_nic, sizeof(buf_nic), "Auto (Ethernet / Wi-Fi)");
-                {
-                    std::string ip_lan = osw::rileva_ip_cablato();
-                    std::string ip_wlan = osw::rileva_ip_wifi();
-                    ImGui::TableNextRow();
-                    ImGui::TableSetColumnIndex(0);
-                    ImGui::TextColored(ImVec4(0.30f, 0.85f, 0.45f, 1.0f), "LiveDash Cablato (LAN)");
-                    ImGui::TableSetColumnIndex(1);
-                    if (!ip_lan.empty()) {
-                        ImGui::TextColored(ImVec4(0.30f, 0.85f, 0.45f, 1.0f), "http://%s:8080/", ip_lan.c_str());
-                        if (ImGui::IsItemHovered()) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-                        if (ImGui::IsItemClicked()) {
-                            std::string u = "gio open \"http://" + ip_lan + ":8080/\" >/dev/null 2>&1 || setsid -f xdg-open \"http://" + ip_lan + ":8080/\" >/dev/null 2>&1";
-                            (void)std::system(u.c_str());
-                        }
-                    } else {
-                        ImGui::TextDisabled("Non collegato");
-                    }
-
-                    ImGui::TableNextRow();
-                    ImGui::TableSetColumnIndex(0);
-                    ImGui::TextColored(ImVec4(0.35f, 0.78f, 1.0f, 1.0f), "LiveDash Wi-Fi (WLAN)");
-                    ImGui::TableSetColumnIndex(1);
-                    if (!ip_wlan.empty())
-                        ImGui::TextColored(ImVec4(0.35f, 0.78f, 1.0f, 1.0f), "http://%s:8080/", ip_wlan.c_str());
-                    else
-                        ImGui::TextDisabled("Non collegato");
-                }
-                row_input(out_testi["label_ip"], "##disp", buf_disp, sizeof(buf_disp), "Auto / IP Display (es. 192.168.1.25)");
-                row_input(out_testi["label_vport"], "##vport", buf_vport, sizeof(buf_vport), "20777");
-                row_input(out_testi["label_gport"], "##gport", buf_gport, sizeof(buf_gport), "0 = Auto-Sniffer");
-                {
-                    static int shift_pct = std::clamp(cfg.get_int("NETWORK", "SHIFT_PCT", 94), 85, 99);
-                    ImGui::TableNextRow();
-                    ImGui::TableSetColumnIndex(0);
-                    ImGui::AlignTextToFramePadding();
-                    ImGui::TextColored(ImVec4(0.95f, 0.72f, 0.25f, 1.0f), "LED Shift Point (%%)");
-                    ImGui::TableSetColumnIndex(1);
-                    ImGui::SetNextItemWidth(-1.0f);
-                    if (ImGui::SliderInt("##shiftpct", &shift_pct, 85, 99, "%d%%")) {
-                        cfg.set("NETWORK", "SHIFT_PCT", std::to_string(shift_pct));
-                        cfg.save(ini_path);
-                    }
-                }
+#endif
 
                 auto row_combo = [&](const std::string& lbl, const char* id, const std::vector<std::string>& items, int& idx, bool is_lang) {
                     ImGui::TableNextRow();
@@ -629,7 +569,7 @@ namespace osw {
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
         ImGui::GetIO().IniFilename = nullptr;
-        setup_crisp_font();
+        ImGui::GetIO().FontGlobalScale = 1.15f;
         apply_motorsport_theme();
 
         ImGui_ImplGlfw_InitForOpenGL(window, true);
@@ -877,23 +817,7 @@ namespace osw {
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
         glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
 
-        bool hide_wiz_popup = false;
-        {
-            std::ifstream fcfg("config.ini");
-            std::string line;
-            while (std::getline(fcfg, line)) {
-                if (line.find("hide_shm_notice=1") != std::string::npos || line.find("hide_shm_notice = 1") != std::string::npos) {
-                    hide_wiz_popup = true;
-                    break;
-                }
-            }
-        }
-        bool show_wiz_popup = !hide_wiz_popup;
-        bool dont_show_wiz = hide_wiz_popup;
-        constexpr double kWizPopupSec = 40.0;
-        double wiz_popup_start = 0.0;
-
-        const int win_w = 740, win_h = show_wiz_popup ? 765 : 540;
+        const int win_w = 720, win_h = 540;
         GLFWwindow* window = glfwCreateWindow(win_w, win_h, "OpenSimWheel Hub v1.7.1 - Setup Wizard", nullptr, nullptr);
         if (!window) { glfwTerminate(); return false; }
         center_glfw_window(window, win_w, win_h);
@@ -903,7 +827,7 @@ namespace osw {
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
         ImGui::GetIO().IniFilename = nullptr;
-        setup_crisp_font();
+        ImGui::GetIO().FontGlobalScale = 1.15f;
         apply_motorsport_theme();
 
         ImGui_ImplGlfw_InitForOpenGL(window, true);
@@ -918,7 +842,6 @@ namespace osw {
         bool opt_kernel = false;
         bool done_setup = false;
         std::string result_log;
-        wiz_popup_start = glfwGetTime();
 
         while (!glfwWindowShouldClose(window)) {
             glfwWaitEventsTimeout(0.15);
@@ -931,10 +854,9 @@ namespace osw {
             glfwGetWindowSize(window, &ww, &wh);
             if (ww <= 0) ww = dw;
             if (wh <= 0) wh = dh;
-            float top_offset = show_wiz_popup ? 218.0f : 0.0f;
-            ImGui::SetNextWindowPos(ImVec2(0.0f, top_offset));
-            ImGui::SetNextWindowSize(ImVec2((float)ww, std::max(300.0f, (float)wh - top_offset)));
-            ImGui::Begin("##InstallerWizard", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus);
+            ImGui::SetNextWindowPos(ImVec2(0, 0));
+            ImGui::SetNextWindowSize(ImVec2((float)ww, (float)wh));
+            ImGui::Begin("##InstallerWizard", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove);
 
             std::string lc = langs[idx_l];
             const char* title_txt = (lc == "it") ? "CONFIGURAZIONE SIMULATORI - OPENSIMWHEEL v1.7.1" :
@@ -1025,124 +947,9 @@ namespace osw {
             }
 
             ImGui::End();
-
-            if (show_wiz_popup) {
-                double rem = kWizPopupSec - (glfwGetTime() - wiz_popup_start);
-                if (rem <= 0.0) {
-                    show_wiz_popup = false;
-                    glfwSetWindowSize(window, 720, 540);
-                } else {
-                    const char* p_title = "INFORMAZIONE OPEN SOURCE - PARAMETRI KERNEL & /dev/shm";
-                    const char* p_body =
-                        "Perche' spuntare 'Ottimizza parametri Kernel Shared Memory' qui sotto?\n"
-                        "Consente al motore nativo OpenSimWheel (zero plugin esterni) di leggere "
-                        "direttamente dalla memoria condivisa (/dev/shm) la telemetria in tempo reale "
-                        "di tutti e 7 i simulatori (LMU, rF2, ACC, AC, ACE, RRRE, PMR).\n"
-                        "Filosofia Open Source: tutto gira al 100% in locale sul tuo PC, nessun dato viene inviato.";
-                    const char* p_chk = "Non mostrare piu' questo avviso";
-                    const char* p_timer = "Chiusura automatica in %ds";
-
-                    if (lc == "en") {
-                        p_title = "OPEN SOURCE NOTICE - KERNEL & /dev/shm PARAMETERS";
-                        p_body =
-                            "Why check 'Optimize Linux Kernel Shared Memory parameters' below?\n"
-                            "It allows the native OpenSimWheel engine (zero external plugins) to read "
-                            "real-time telemetry directly from Shared Memory (/dev/shm) across all "
-                            "7 simulators (LMU, rF2, ACC, AC, ACE, RRRE, PMR).\n"
-                            "Open Source philosophy: 100% local on your PC, zero data sent online.";
-                        p_chk = "Do not show this notice again";
-                        p_timer = "Auto-closing in %ds";
-                    } else if (lc == "de") {
-                        p_title = "OPEN-SOURCE-HINWEIS - KERNEL & /dev/shm PARAMETER";
-                        p_body =
-                            "Warum unten 'Linux-Kernel Shared-Memory-Parameter optimieren' aktivieren?\n"
-                            "Damit kann die native OpenSimWheel-Engine (ohne externe Plugins) Echtzeit-Telemetrie "
-                            "direkt aus dem Shared Memory (/dev/shm) aller 7 Simulatoren "
-                            "(LMU, rF2, ACC, AC, ACE, RRRE, PMR) lesen.\n"
-                            "Open-Source-Prinzip: 100% lokal auf Ihrem PC, keine Datenuebertragung.";
-                        p_chk = "Diesen Hinweis nicht mehr anzeigen";
-                        p_timer = "Automatische Schliessung in %ds";
-                    } else if (lc == "fr") {
-                        p_title = "AVIS OPEN SOURCE - PARAMETRES NOYAU & /dev/shm";
-                        p_body =
-                            "Pourquoi cocher 'Optimiser les parametres noyau Shared Memory' ci-dessous ?\n"
-                            "Cela permet au moteur natif OpenSimWheel (sans plugin externe) de lire "
-                            "la telemetrie en temps reel depuis la memoire partagee (/dev/shm) des "
-                            "7 simulateurs (LMU, rF2, ACC, AC, ACE, RRRE, PMR).\n"
-                            "Philosophie Open Source : 100% local sur votre PC, aucune donnee envoyee.";
-                        p_chk = "Ne plus afficher cet avis";
-                        p_timer = "Fermeture automatique dans %ds";
-                    } else if (lc == "es") {
-                        p_title = "AVISO OPEN SOURCE - PARAMETROS KERNEL & /dev/shm";
-                        p_body =
-                            "Por que marcar 'Optimizar parametros del kernel Shared Memory' abajo?\n"
-                            "Permite al motor nativo OpenSimWheel (sin plugins externos) leer "
-                            "la telemetria en tiempo real desde la memoria compartida (/dev/shm) de los "
-                            "7 simuladores (LMU, rF2, ACC, AC, ACE, RRRE, PMR).\n"
-                            "Filosofia Open Source: 100% local en tu PC, no se envian datos online.";
-                        p_chk = "No volver a mostrar este aviso";
-                        p_timer = "Cierre automatico en %ds";
-                    }
-
-                    ImGui::SetNextWindowPos(ImVec2(8.0f, 6.0f), ImGuiCond_Always);
-                    ImGui::SetNextWindowSize(ImVec2((float)ww - 16.0f, 204.0f), ImGuiCond_Always);
-                    ImGui::SetNextWindowBgAlpha(1.00f);
-
-                    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 10.0f);
-                    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16.0f, 12.0f));
-                    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 2.5f);
-                    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.06f, 0.09f, 0.14f, 1.00f));
-                    ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(1.00f, 0.68f, 0.10f, 1.00f));
-
-                    ImGuiWindowFlags pop_flags = ImGuiWindowFlags_NoDecoration |
-                                                 ImGuiWindowFlags_NoSavedSettings |
-                                                 ImGuiWindowFlags_NoFocusOnAppearing |
-                                                 ImGuiWindowFlags_NoNav |
-                                                 ImGuiWindowFlags_NoMove;
-
-                    if (ImGui::Begin("##WizardShmOpenSourcePopup", nullptr, pop_flags)) {
-                        if (g_popup_font) ImGui::PushFont(g_popup_font);
-                        ImGui::TextColored(ImVec4(1.00f, 0.78f, 0.20f, 1.0f), "%s", p_title);
-                        ImGui::SameLine(ImGui::GetWindowWidth() - 38.0f);
-                        if (ImGui::SmallButton("X##wizshmclose")) {
-                            show_wiz_popup = false;
-                            glfwSetWindowSize(window, 720, 540);
-                        }
-
-                        ImGui::Separator();
-                        ImGui::Spacing();
-
-                        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.00f, 1.00f, 1.00f, 1.00f));
-                        ImGui::PushTextWrapPos(ImGui::GetWindowWidth() - 16.0f);
-                        ImGui::TextUnformatted(p_body);
-                        ImGui::PopTextWrapPos();
-                        ImGui::PopStyleColor();
-
-                        ImGui::Spacing();
-                        if (ImGui::Checkbox(p_chk, &dont_show_wiz)) {
-                            std::ofstream fout("config.ini", std::ios::app);
-                            if (fout.is_open()) {
-                                fout << "\nhide_shm_notice=" << (dont_show_wiz ? "1" : "0") << "\n";
-                            }
-                        }
-
-                        ImGui::Spacing();
-                        char tbuf[48];
-                        std::snprintf(tbuf, sizeof(tbuf), p_timer, (int)std::ceil(rem));
-                        ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(1.00f, 0.68f, 0.10f, 0.90f));
-                        ImGui::ProgressBar(static_cast<float>(rem / kWizPopupSec), ImVec2(-1.0f, 16.0f), tbuf);
-                        ImGui::PopStyleColor();
-                        if (g_popup_font) ImGui::PopFont();
-                    }
-                    ImGui::End();
-                    ImGui::PopStyleColor(2);
-                    ImGui::PopStyleVar(3);
-                }
-            }
-
             ImGui::Render();
             glViewport(0, 0, dw, dh);
-            glClearColor(0.03f, 0.04f, 0.06f, 1.0f);
+            glClearColor(0.05f, 0.07f, 0.10f, 1.0f);
             glClear(GL_COLOR_BUFFER_BIT);
             ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
             glfwSwapBuffers(window);
