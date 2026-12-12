@@ -836,7 +836,7 @@ namespace osw {
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
         glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
 
-        const int win_w = 720, win_h = 540;
+        const int win_w = 740, win_h = 640;
         GLFWwindow* window = glfwCreateWindow(win_w, win_h, "OpenSimWheel Hub v1.7.1 - Setup Wizard", nullptr, nullptr);
         if (!window) { glfwTerminate(); return false; }
         center_glfw_window(window, win_w, win_h);
@@ -973,7 +973,7 @@ namespace osw {
                 if (rem <= 0) { show_shm_popup = false; }
                 else {
                     if (popup_font) ImGui::PushFont(popup_font);
-                    ImGui::SetNextWindowPos(ImVec2(ww * 0.5f, wh * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+                    ImGui::SetNextWindowPos(ImVec2(ww * 0.5f, 12.0f), ImGuiCond_Always, ImVec2(0.5f, 0.0f));
                     ImGui::SetNextWindowSize(ImVec2(ww * 0.88f, 0.0f), ImGuiCond_Always);
                     ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.06f, 0.09f, 0.14f, 0.98f));
                     ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.22f, 0.74f, 0.97f, 0.95f));
